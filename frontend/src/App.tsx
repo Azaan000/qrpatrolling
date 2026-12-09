@@ -5,7 +5,9 @@ import Register from './pages/Register'
 import GuardDashboard from './pages/guard/Dashboard'
 import PatrolRound from './pages/guard/PatrolRound'
 import AdminDashboard from './pages/admin/Dashboard'
-import CheckpointManagement from './pages/admin/CheckpointManagement'
+import CheckpointManagement from './pages/admin/Checkpoints'
+import QRCodeDownload from './pages/admin/QRCodeDownload'
+import LiveBoard from './pages/admin/LiveBoard'
 import GuardManagement from './pages/admin/GuardManagement'
 import GuardApproval from './pages/admin/GuardApproval'
 import Reports from './pages/admin/Reports'
@@ -24,6 +26,8 @@ function App() {
 
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />
+      <Route path="/admin/qr-codes" element={<AdminRoute><QRCodeDownload /></AdminRoute>} />
+      <Route path="/admin/live-board" element={<AdminRoute><LiveBoard /></AdminRoute>} />
       <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />
       <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
       <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />

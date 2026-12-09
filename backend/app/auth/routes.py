@@ -3,7 +3,7 @@ from datetime import datetime
 from flask import Blueprint, request, jsonify, make_response
 from flask_jwt_extended import (
     verify_jwt_in_request, get_jwt, get_jwt_identity,
-    set_refresh_cookies, unset_jwt_cookies,
+    set_access_cookies, set_refresh_cookies, unset_jwt_cookies,
 )
 from app.extensions import db, limiter
 from app.models.user import User, UserRole, UserStatus
@@ -78,6 +78,7 @@ def register():
             "user": user.to_dict(),
             "access_token": tokens["access_token"],
         }), 201)
+        set_access_cookies(resp, tokens["access_token"])
         set_refresh_cookies(resp, tokens["refresh_token"])
         return resp
 
@@ -117,6 +118,7 @@ def login():
         "user": user.to_dict(),
         "access_token": tokens["access_token"],
     }))
+    set_access_cookies(resp, tokens["access_token"])
     set_refresh_cookies(resp, tokens["refresh_token"])
     return resp
 
@@ -142,6 +144,7 @@ def refresh():
 
     tokens = rotate_refresh_token(jti, user)
     resp = make_response(jsonify({"access_token": tokens["access_token"]}))
+    set_access_cookies(resp, tokens["access_token"])
     set_refresh_cookies(resp, tokens["refresh_token"])
     return resp
 

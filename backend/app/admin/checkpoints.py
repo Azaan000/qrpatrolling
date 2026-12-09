@@ -1,5 +1,6 @@
 import json
 import secrets
+import base64
 from flask import Blueprint, request, jsonify, send_file, current_app
 from flask_jwt_extended import verify_jwt_in_request
 from io import BytesIO
@@ -16,35 +17,14 @@ checkpoints_bp = Blueprint("checkpoints", __name__)
 @checkpoints_bp.route("/checkpoints", methods=["GET"])
 def list_checkpoints():
     site_id = request.headers.get("X-Site-Id") or 1
-    checkpoints = Checkpoint.query.filter_by(site_id=site_id).order_by(Checkpoint.order).all()
-    return jsonify({"checkpoints": [
-        {
-            "id": cp.id,
-            "order": cp.order,
-            "name": cp.name,
-            "area": cp.area,
-            "map_x": cp.map_x,
-            "map_y": cp.map_y,
-            "min_walk_seconds": cp.min_walk_seconds,
-            "to_next_ft": cp.to_next_ft,
-        }
-        for cp in checkpoints
-    ]})
+    checkpoints = Checkpoint.query.filter_by(site_id=site_id, active=True).order_by(Checkpoint.order).all()
+    return jsonify({"checkpoints": [cp.to_dict() for cp in checkpoints]})
 
 
 @checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["GET"])
 def get_checkpoint(cp_id):
     cp = Checkpoint.query.get_or_404(cp_id)
-    return jsonify({
-        "id": cp.id,
-        "order": cp.order,
-        "name": cp.name,
-        "area": cp.area,
-        "map_x": cp.map_x,
-        "map_y": cp.map_y,
-        "min_walk_seconds": cp.min_walk_seconds,
-        "to_next_ft": cp.to_next_ft,
-    })
+    return jsonify(cp.to_dict())
 
 
 @checkpoints_bp.route("/checkpoints", methods=["POST"])
@@ -52,42 +32,82 @@ def get_checkpoint(cp_id):
 def create_checkpoint():
     site_id = request.headers.get("X-Site-Id") or 1
     data = request.get_json(silent=True) or {}
+
+    # Check for required fields
+    if not data.get("name") or not data.get("qr_code"):
+        return jsonify({"error": "name and qr_code are required"}), 400
+
+    # Check for duplicate QR code
+    existing = Checkpoint.query.filter_by(site_id=site_id, qr_code=data["qr_code"]).first()
+    if existing:
+        return jsonify({"error": "QR code already exists"}), 400
+
     cp = Checkpoint(
         site_id=site_id,
-        order=data.get("order", 1),
-        name=data.get("name", "New Checkpoint"),
+        order=data.get("sequence", data.get("order", 1)),
+        name=data["name"],
+        qr_code=data["qr_code"],
         area=data.get("area", ""),
+        location=data.get("location"),
+        floor=data.get("floor"),
+        instructions=data.get("instructions"),
         map_x=data.get("map_x", 0.0),
         map_y=data.get("map_y", 0.0),
         min_walk_seconds=data.get("min_walk_seconds", 0),
         to_next_ft=data.get("to_next_ft", 0),
+        active=True
     )
     db.session.add(cp)
     db.session.commit()
-    return jsonify({"checkpoint": {"id": cp.id}}), 201
+    return jsonify(cp.to_dict()), 201
 
 
-@checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["PATCH"])
+@checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["PATCH", "PUT"])
 @require_admin
 def update_checkpoint(cp_id):
     cp = Checkpoint.query.get_or_404(cp_id)
     data = request.get_json(silent=True) or {}
 
-    for field in ["order", "name", "area", "map_x", "map_y", "min_walk_seconds", "to_next_ft"]:
-        if field in data:
-            setattr(cp, field, data[field])
+    # Check for duplicate QR code if changing
+    if "qr_code" in data and data["qr_code"] != cp.qr_code:
+        existing = Checkpoint.query.filter_by(site_id=cp.site_id, qr_code=data["qr_code"]).first()
+        if existing:
+            return jsonify({"error": "QR code already exists"}), 400
+
+    # Update fields
+    if "sequence" in data:
+        cp.order = data["sequence"]
+    if "order" in data:
+        cp.order = data["order"]
+    if "name" in data:
+        cp.name = data["name"]
+    if "qr_code" in data:
+        cp.qr_code = data["qr_code"]
+    if "area" in data:
+        cp.area = data["area"]
+    if "location" in data:
+        cp.location = data["location"]
+    if "floor" in data:
+        cp.floor = data["floor"]
+    if "instructions" in data:
+        cp.instructions = data["instructions"]
+    if "map_x" in data:
+        cp.map_x = data["map_x"]
+    if "map_y" in data:
+        cp.map_y = data["map_y"]
 
     db.session.commit()
-    return jsonify({"checkpoint": {"id": cp.id}})
+    return jsonify(cp.to_dict())
 
 
 @checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["DELETE"])
 @require_admin
 def delete_checkpoint(cp_id):
     cp = Checkpoint.query.get_or_404(cp_id)
-    db.session.delete(cp)
+    # Soft delete
+    cp.active = False
     db.session.commit()
-    return jsonify({"deleted": True})
+    return jsonify({"message": "Checkpoint deleted"}), 200
 
 
 @checkpoints_bp.route("/checkpoints/<int:cp_id>/qr", methods=["GET"])
@@ -139,3 +159,29 @@ def get_qr_sheet():
     buffer.seek(0)
     return send_file(buffer, mimetype="application/pdf", as_attachment=True,
                      download_name="qr-checkpoints.pdf")
+
+
+@checkpoints_bp.route("/checkpoints/qr-data", methods=["GET"])
+def get_qr_data():
+    """Get QR code data as base64 for all checkpoints"""
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
+
+    site_id = request.headers.get("X-Site-Id") or 1
+    host = request.args.get("host", "http://localhost:5173")
+    checkpoints = Checkpoint.query.filter_by(site_id=site_id, active=True).order_by(Checkpoint.order).all()
+
+    result = []
+    for cp in checkpoints:
+        # Generate QR code image
+        png_data = generate_qr_image(cp, host)
+        img_base64 = base64.b64encode(png_data).decode('utf-8')
+
+        result.append({
+            "checkpoint": cp.to_dict(),
+            "qr_image": f"data:image/png;base64,{img_base64}"
+        })
+
+    return jsonify({"checkpoints": result})

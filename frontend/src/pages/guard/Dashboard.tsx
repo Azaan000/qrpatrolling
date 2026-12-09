@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useQuery } from '@tanstack/react-query'
-import { roundsApi, Round } from '../../api/rounds'
+import { roundsApi } from '../../api/rounds'
 
 export default function GuardDashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [currentTime, setCurrentTime] = useState(new Date())
 
-  const { data: roundStatus, isLoading, refetch } = useQuery({
+  const { data: roundStatus, isLoading } = useQuery({
     queryKey: ['currentRound'],
     queryFn: roundsApi.getCurrentRound,
     refetchInterval: 10000, // Poll every 10 seconds
@@ -55,40 +55,45 @@ export default function GuardDashboard() {
   const hasActiveRound = roundStatus?.round?.status === 'active'
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy relative overflow-hidden">
+      {/* Animated Background Orbs */}
+      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
+      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
+
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow">
+      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-3xl font-bold gradient-text">
                 Guard Dashboard
               </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Welcome, {user?.name}
+              <p className="text-sm text-slate-400 mt-1 flex items-center">
+                <span className="w-2 h-2 bg-neon-green rounded-full mr-2 animate-pulse"></span>
+                Welcome back, <span className="font-semibold text-cyan-400 ml-1">{user?.name}</span>
               </p>
             </div>
-            <button
-              onClick={logout}
-              className="btn btn-secondary text-sm"
-            >
+            <button onClick={logout} className="btn btn-secondary">
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
               Logout
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Current Time */}
-        <div className="card mb-6 text-center">
-          <div className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
+        <div className="card-premium backdrop-blur-2xl mb-6 text-center">
+          <div className="text-5xl font-bold gradient-text mb-2 font-mono">
             {currentTime.toLocaleTimeString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit'
             })}
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-sm text-slate-400 font-medium">
             {currentTime.toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
@@ -100,34 +105,40 @@ export default function GuardDashboard() {
 
         {/* Active Round Status */}
         {hasActiveRound && roundStatus && (
-          <div className="card mb-6 bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-500">
+          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-blue-500/10 to-purple-500/10 border-2 border-blue-500/50">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-blue-900 dark:text-blue-100">
+              <h2 className="text-2xl font-bold gradient-text flex items-center">
+                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
                 Active Patrol Round
               </h2>
-              <span className="px-3 py-1 bg-blue-600 text-white rounded-full text-sm font-medium">
+              <span className="badge badge-primary text-sm py-2 px-4 animate-pulse">
                 In Progress
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Started</p>
-                <p className="font-semibold text-gray-900 dark:text-white">
+              <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started</p>
+                <p className="font-bold text-xl text-white">
                   {new Date(roundStatus.round.start_time).toLocaleTimeString()}
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Progress</p>
-                <p className="font-semibold text-gray-900 dark:text-white">
+              <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Progress</p>
+                <p className="font-bold text-xl text-white">
                   {roundStatus.round.scanned_checkpoints} / {roundStatus.round.total_checkpoints} checkpoints
                 </p>
               </div>
             </div>
 
             {roundStatus.missed_checkpoints.length > 0 && (
-              <div className="mb-4 p-3 bg-yellow-100 dark:bg-yellow-900/30 rounded">
-                <p className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+              <div className="mb-4 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl backdrop-blur-sm">
+                <p className="text-sm font-semibold text-amber-300 flex items-center">
+                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
                   ⚠️ {roundStatus.missed_checkpoints.length} checkpoint(s) missed
                 </p>
               </div>
@@ -135,66 +146,89 @@ export default function GuardDashboard() {
 
             <button
               onClick={handleContinuePatrol}
-              className="w-full btn btn-primary text-lg py-3"
+              className="w-full btn btn-primary text-lg py-4 group"
             >
-              Continue Patrol →
+              <span className="flex items-center justify-center">
+                <svg className="w-6 h-6 mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+                Continue Patrol
+              </span>
             </button>
           </div>
         )}
 
         {/* Start New Patrol */}
         {!hasActiveRound && (
-          <div className="card mb-6 text-center">
-            <div className="mb-4">
-              <svg className="w-16 h-16 mx-auto text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
+          <div className="card-premium backdrop-blur-2xl mb-6 text-center">
+            <div className="mb-6">
+              <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-3xl mb-4 icon-glow">
+                <svg className="w-20 h-20 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+            <h2 className="text-2xl font-bold gradient-text mb-3">
               Ready to Start Patrol
             </h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
+            <p className="text-slate-400 mb-8 text-lg">
               Begin your patrol round by scanning checkpoints
             </p>
             <button
               onClick={handleStartPatrol}
-              className="btn btn-primary text-lg py-3 px-8"
+              className="btn btn-primary text-lg py-4 px-10 group"
             >
-              Start New Patrol Round
+              <span className="flex items-center justify-center">
+                <svg className="w-6 h-6 mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Start New Patrol Round
+              </span>
             </button>
           </div>
         )}
 
         {/* Recent History */}
         {history && history.length > 0 && (
-          <div className="card">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          <div className="card-premium backdrop-blur-2xl">
+            <h2 className="text-2xl font-bold gradient-text mb-6 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
               Recent Patrol History
             </h2>
             <div className="space-y-3">
               {history.map((round) => (
                 <div
                   key={round.id}
-                  className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded"
+                  className="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-all backdrop-blur-sm"
                 >
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">
-                      Round #{round.id}
-                    </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {new Date(round.start_time).toLocaleString()}
-                    </p>
+                  <div className="flex items-center flex-1">
+                    <div className="p-3 bg-slate-700/50 rounded-lg mr-4">
+                      <svg className="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-white text-lg">
+                        Round #{round.id}
+                      </p>
+                      <p className="text-sm text-slate-400">
+                        {new Date(round.start_time).toLocaleString()}
+                      </p>
+                    </div>
                   </div>
                   <div className="text-right">
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      round.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200' :
-                      round.status === 'missed' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200' :
-                      round.status === 'overdue' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-200' :
-                      'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200'
+                    <span className={`badge text-xs font-semibold py-2 px-3 ${
+                      round.status === 'completed' ? 'badge-success' :
+                      round.status === 'missed' ? 'badge-danger' :
+                      round.status === 'overdue' ? 'badge-warning' :
+                      'badge-primary'
                     }`}>
                       {round.status}
                     </span>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-slate-400 mt-2">
                       {round.scanned_checkpoints}/{round.total_checkpoints} scanned
                     </p>
                   </div>

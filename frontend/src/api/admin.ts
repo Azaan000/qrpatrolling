@@ -4,8 +4,11 @@ export interface Guard {
   id: number
   username: string
   name: string
+  email?: string
+  phone?: string
   device_id?: string
   active: boolean
+  status?: string
   created_at: string
 }
 

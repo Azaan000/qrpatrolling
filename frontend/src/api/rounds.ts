@@ -9,6 +9,7 @@ export interface Checkpoint {
   instructions?: string
   site_id: number
   active: boolean
+  sequence: number
 }
 
 export interface Round {

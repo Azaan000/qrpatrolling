@@ -7,6 +7,7 @@ from app.extensions import db
 from app.models.user import User
 from app.models.round import Round, RoundStatus
 from app.models.checkpoint import Checkpoint
+from app.models.scan import Scan
 from app.auth.decorators import require_active_guard, get_current_user
 from app.rounds.validator import validate_scan
 from app.sse import broadcast_event
@@ -167,3 +168,204 @@ def scan_checkpoint():
             "reason": result.reason,
             "scan": result.scan.to_dict() if result.scan else None,
         }), 422
+
+
+@rounds_bp.route("/rounds/current", methods=["GET"])
+@require_active_guard
+def get_current_round():
+    """Get the guard's current active round with status"""
+    user = get_current_user()
+
+    # Find the most recent open or in_progress round for this guard
+    round_obj = Round.query.filter(
+        (Round.assigned_guard_id == user.id) | (Round.actual_guard_id == user.id),
+        Round.status.in_([RoundStatus.open, RoundStatus.in_progress])
+    ).order_by(Round.scheduled_for.desc()).first()
+
+    if not round_obj:
+        return jsonify({"error": "No active round found"}), 404
+
+    # Get all checkpoints for this site
+    checkpoints = Checkpoint.query.filter_by(
+        site_id=user.site_id,
+        active=True
+    ).order_by(Checkpoint.order).all()
+
+    # Get scans for this round
+    scans = round_obj.scans.order_by(Scan.server_time).all()
+    scanned_checkpoint_ids = [s.checkpoint_id for s in scans]
+
+    # Determine next checkpoint
+    next_checkpoint = None
+    for cp in checkpoints:
+        if cp.id not in scanned_checkpoint_ids:
+            next_checkpoint = cp
+            break
+
+    # Determine missed and remaining checkpoints
+    missed_checkpoints = []
+    remaining_checkpoints = []
+
+    for cp in checkpoints:
+        if cp.id not in scanned_checkpoint_ids:
+            remaining_checkpoints.append(cp)
+
+    return jsonify({
+        "round": round_obj.to_dict(),
+        "next_checkpoint": next_checkpoint.to_dict() if next_checkpoint else None,
+        "missed_checkpoints": [cp.to_dict() for cp in missed_checkpoints],
+        "remaining_checkpoints": [cp.to_dict() for cp in remaining_checkpoints],
+        "scans": [s.to_dict() for s in scans]
+    })
+
+
+@rounds_bp.route("/rounds/start", methods=["POST"])
+@require_active_guard
+def start_round():
+    """Start a new patrol round"""
+    user = get_current_user()
+
+    # Check if guard already has an active round
+    existing = Round.query.filter(
+        (Round.assigned_guard_id == user.id) | (Round.actual_guard_id == user.id),
+        Round.status.in_([RoundStatus.open, RoundStatus.in_progress])
+    ).first()
+
+    if existing:
+        return jsonify({"error": "You already have an active round"}), 400
+
+    # Create new round
+    now = datetime.utcnow()
+    new_round = Round(
+        site_id=user.site_id,
+        assigned_guard_id=user.id,
+        actual_guard_id=user.id,
+        scheduled_for=now,
+        window_opens=now,
+        must_start_by=now,
+        status=RoundStatus.open
+    )
+
+    db.session.add(new_round)
+    db.session.commit()
+
+    # Broadcast event
+    broadcast_event("round_started", {
+        "round": new_round.to_dict(),
+        "guard": user.name
+    })
+
+    return jsonify(new_round.to_dict()), 201
+
+
+@rounds_bp.route("/rounds/<int:round_id>/scan", methods=["POST"])
+@require_active_guard
+def scan_checkpoint_by_round(round_id):
+    """Scan a checkpoint for a specific round"""
+    user = get_current_user()
+
+    # Verify round belongs to this guard
+    round_obj = Round.query.get_or_404(round_id)
+    if round_obj.assigned_guard_id != user.id and round_obj.actual_guard_id != user.id:
+        return jsonify({"error": "Access denied"}), 403
+
+    if round_obj.status not in [RoundStatus.open, RoundStatus.in_progress]:
+        return jsonify({"error": "Round is not active"}), 400
+
+    data = request.get_json(silent=True) or {}
+    qr_code = data.get("qr_code")
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+    notes = data.get("notes")
+
+    if not qr_code:
+        return jsonify({"error": "qr_code is required"}), 400
+
+    # Find checkpoint by QR code
+    checkpoint = Checkpoint.query.filter_by(
+        qr_code=qr_code,
+        site_id=user.site_id,
+        active=True
+    ).first()
+
+    if not checkpoint:
+        return jsonify({"error": "Invalid QR code"}), 404
+
+    # Check if already scanned in this round
+    from app.models.scan import Scan
+    existing_scan = Scan.query.filter_by(
+        round_id=round_id,
+        checkpoint_id=checkpoint.id
+    ).first()
+
+    if existing_scan:
+        return jsonify({"error": "Checkpoint already scanned in this round"}), 400
+
+    # Create scan
+    import uuid
+    scan = Scan(
+        round_id=round_id,
+        checkpoint_id=checkpoint.id,
+        guard_id=user.id,
+        server_time=datetime.utcnow(),
+        client_time=data.get('client_time'),
+        idempotency_key=str(uuid.uuid4())
+    )
+
+    db.session.add(scan)
+
+    # Update round status
+    if round_obj.status == RoundStatus.open:
+        round_obj.status = RoundStatus.in_progress
+        round_obj.started_at = datetime.utcnow()
+
+    db.session.commit()
+
+    # Broadcast event
+    broadcast_event("checkpoint_scanned", {
+        "scan": scan.to_dict(),
+        "round": round_obj.to_dict(),
+        "checkpoint": checkpoint.to_dict()
+    })
+
+    return jsonify(scan.to_dict()), 201
+
+
+@rounds_bp.route("/rounds/<int:round_id>/end", methods=["POST"])
+@require_active_guard
+def end_round(round_id):
+    """End a patrol round"""
+    user = get_current_user()
+
+    # Verify round belongs to this guard
+    round_obj = Round.query.get_or_404(round_id)
+    if round_obj.assigned_guard_id != user.id and round_obj.actual_guard_id != user.id:
+        return jsonify({"error": "Access denied"}), 403
+
+    if round_obj.status not in [RoundStatus.open, RoundStatus.in_progress]:
+        return jsonify({"error": "Round is not active"}), 400
+
+    # Count scanned checkpoints
+    scans_count = round_obj.scans.count()
+    total_checkpoints = Checkpoint.query.filter_by(
+        site_id=user.site_id,
+        active=True
+    ).count()
+
+    # Determine completion status
+    if scans_count >= total_checkpoints:
+        round_obj.status = RoundStatus.complete
+    else:
+        round_obj.status = RoundStatus.incomplete
+
+    round_obj.end_time = datetime.utcnow()
+
+    db.session.commit()
+
+    # Broadcast event
+    broadcast_event("round_ended", {
+        "round": round_obj.to_dict(),
+        "complete": round_obj.status == RoundStatus.complete
+    })
+
+    return jsonify(round_obj.to_dict())

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
 import QRScanner from '../../components/QRScanner'
+import FloorMap from '../../components/FloorMap'
 
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
@@ -85,65 +86,141 @@ export default function PatrolRound() {
   const { round, next_checkpoint, missed_checkpoints, remaining_checkpoints, scans } = roundStatus
   const progress = (round.scanned_checkpoints / round.total_checkpoints) * 100
 
+  // Get all checkpoints for the floor map
+  const { data: allCheckpoints = [] } = useQuery({
+    queryKey: ['checkpoints'],
+    queryFn: () => roundsApi.getCurrentRound().then(data => [
+      ...data.remaining_checkpoints,
+      ...data.missed_checkpoints,
+      ...(data.next_checkpoint ? [data.next_checkpoint] : [])
+    ]),
+    staleTime: 60000
+  })
+
+  // Calculate guard position (last scanned checkpoint)
+  const guardPosition = scans.length > 0
+    ? (() => {
+        const lastScan = scans[scans.length - 1]
+        const checkpoint = allCheckpoints.find(cp => cp.id === lastScan.checkpoint_id)
+        if (!checkpoint) return undefined
+
+        // Use default positions from FloorMap
+        const defaultPositions: { [key: number]: { x: number; y: number } } = {
+          1: { x: 345, y: 945 },
+          2: { x: 100, y: 700 },
+          3: { x: 310, y: 262 },
+          4: { x: 715, y: 238 },
+          5: { x: 1275, y: 218 },
+          6: { x: 1325, y: 905 }
+        }
+
+        return defaultPositions[checkpoint.sequence] || undefined
+      })()
+    : undefined
+
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20 relative overflow-hidden">
+      {/* Animated Background Orbs */}
+      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
+      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
+
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow sticky top-0 z-10">
+      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigate('/guard')}
-              className="text-blue-600 hover:text-blue-700"
+              className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
             >
-              ← Back
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              Back
             </button>
             <div className="text-center flex-1">
-              <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+              <h1 className="text-lg font-bold gradient-text">
                 Patrol Round #{round.id}
               </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="text-sm text-slate-400 flex items-center justify-center">
+                <span className="w-2 h-2 bg-neon-green rounded-full mr-2 animate-pulse"></span>
                 Started: {new Date(round.start_time).toLocaleTimeString()}
               </p>
             </div>
-            <div className="w-16"></div>
+            <div className="w-20"></div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 relative z-10">
+        {/* Floor Map */}
+        {allCheckpoints.length > 0 && (
+          <div className="mb-6">
+            <div className="card-premium backdrop-blur-2xl">
+              <h2 className="text-lg font-bold gradient-text mb-4 flex items-center">
+                <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Floor Map - Live Position
+              </h2>
+              <FloorMap
+                checkpoints={allCheckpoints.map(cp => ({
+                  ...cp,
+                  x: 0,
+                  y: 0,
+                  sequence: cp.sequence || cp.id
+                }))}
+                scans={scans.map(s => ({
+                  checkpoint_id: s.checkpoint_id,
+                  timestamp: s.timestamp
+                }))}
+                currentCheckpointId={next_checkpoint?.id}
+                guardPosition={guardPosition}
+                showRoute={true}
+                interactive={false}
+              />
+            </div>
+          </div>
+        )}
         {/* Progress */}
-        <div className="card mb-6">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        <div className="card-premium backdrop-blur-2xl mb-6">
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-sm font-semibold text-cyan-300 uppercase tracking-wide">
               Progress
             </span>
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span className="text-sm font-semibold text-cyan-300">
               {round.scanned_checkpoints} / {round.total_checkpoints}
             </span>
           </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4">
+          <div className="w-full bg-slate-900/50 rounded-full h-6 border border-slate-700/50 overflow-hidden">
             <div
-              className="bg-blue-600 h-4 rounded-full transition-all duration-300"
+              className="bg-gradient-to-r from-cyan-500 to-blue-600 h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
               style={{ width: `${progress}%` }}
-            ></div>
+            >
+              {progress > 10 && (
+                <span className="text-xs font-bold text-white">{Math.round(progress)}%</span>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Missed Checkpoints Alert */}
         {missed_checkpoints.length > 0 && (
-          <div className="card bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-500 mb-6">
+          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-2 border-amber-500/50">
             <div className="flex items-start">
-              <svg className="w-6 h-6 text-yellow-600 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
+              <div className="p-3 bg-amber-500/20 rounded-xl mr-4 icon-glow">
+                <svg className="w-6 h-6 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+              </div>
               <div>
-                <h3 className="font-bold text-yellow-900 dark:text-yellow-100">
+                <h3 className="font-bold text-amber-300 text-lg mb-2">
                   Missed Checkpoints ({missed_checkpoints.length})
                 </h3>
-                <ul className="mt-2 space-y-1">
+                <ul className="space-y-2">
                   {missed_checkpoints.map((cp) => (
-                    <li key={cp.id} className="text-sm text-yellow-800 dark:text-yellow-200">
-                      • {cp.name} - {cp.location || 'No location'}
+                    <li key={cp.id} className="text-sm text-amber-200 flex items-center">
+                      <span className="w-2 h-2 bg-amber-400 rounded-full mr-2"></span>
+                      {cp.name} - {cp.location || 'No location'}
                     </li>
                   ))}
                 </ul>
@@ -154,51 +231,68 @@ export default function PatrolRound() {
 
         {/* Next Checkpoint */}
         {next_checkpoint && (
-          <div className="card mb-6 bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-500">
-            <h2 className="text-lg font-bold text-blue-900 dark:text-blue-100 mb-3">
-              📍 Next Checkpoint
-            </h2>
-            <div className="space-y-2">
-              <p className="text-xl font-bold text-gray-900 dark:text-white">
-                {next_checkpoint.name}
-              </p>
-              {next_checkpoint.location && (
-                <p className="text-gray-700 dark:text-gray-300">
-                  📌 {next_checkpoint.location}
+          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border-2 border-cyan-500/50">
+            <div className="flex items-start mb-4">
+              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 icon-glow">
+                <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-bold gradient-text mb-2">
+                  Next Checkpoint
+                </h2>
+                <p className="text-2xl font-bold text-white mb-2">
+                  {next_checkpoint.name}
                 </p>
-              )}
-              {next_checkpoint.floor && (
-                <p className="text-gray-700 dark:text-gray-300">
-                  🏢 Floor: {next_checkpoint.floor}
-                </p>
-              )}
-              {next_checkpoint.instructions && (
-                <div className="mt-3 p-3 bg-white dark:bg-gray-800 rounded">
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Instructions:
+                {next_checkpoint.location && (
+                  <p className="text-slate-300 flex items-center mb-1">
+                    <svg className="w-4 h-4 mr-2 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                    </svg>
+                    {next_checkpoint.location}
                   </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {next_checkpoint.instructions}
+                )}
+                {next_checkpoint.floor && (
+                  <p className="text-slate-300 flex items-center">
+                    <svg className="w-4 h-4 mr-2 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Floor: {next_checkpoint.floor}
                   </p>
-                </div>
-              )}
+                )}
+                {next_checkpoint.instructions && (
+                  <div className="mt-3 p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                    <p className="text-sm font-semibold text-cyan-300 mb-1 uppercase tracking-wide">
+                      Instructions:
+                    </p>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {next_checkpoint.instructions}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
 
         {/* QR Scanner */}
-        <div className="card mb-6">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+        <div className="card-premium backdrop-blur-2xl mb-6">
+          <h2 className="text-lg font-bold gradient-text mb-4 flex items-center">
+            <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
             Scan Checkpoint QR Code
           </h2>
 
           {!showScanner ? (
             <button
               onClick={() => setShowScanner(true)}
-              className="w-full btn btn-primary text-lg py-4"
+              className="w-full btn btn-primary text-lg py-4 group"
               disabled={scanMutation.isPending}
             >
-              <svg className="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
               </svg>
               Scan QR Code
@@ -208,7 +302,7 @@ export default function PatrolRound() {
               <QRScanner onScan={handleScan} />
 
               <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-semibold text-cyan-300 mb-2">
                   Notes (optional)
                 </label>
                 <textarea
@@ -224,34 +318,41 @@ export default function PatrolRound() {
 
           {scanMutation.isPending && (
             <div className="mt-4 text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">Processing scan...</p>
+              <div className="spinner rounded-full h-8 w-8 mx-auto"></div>
+              <p className="text-sm text-slate-400 mt-2">Processing scan...</p>
             </div>
           )}
         </div>
 
         {/* Scanned Checkpoints */}
         {scans.length > 0 && (
-          <div className="card mb-6">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+          <div className="card-premium backdrop-blur-2xl mb-6">
+            <h2 className="text-lg font-bold gradient-text mb-4">
               Scanned Checkpoints ({scans.length})
             </h2>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {scans.slice().reverse().map((scan) => (
                 <div
                   key={scan.id}
-                  className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded"
+                  className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-500/10 to-green-500/10 rounded-xl border border-emerald-500/30 backdrop-blur-sm"
                 >
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">
-                      ✓ {scan.checkpoint_name}
-                    </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {new Date(scan.timestamp).toLocaleTimeString()}
-                    </p>
+                  <div className="flex items-center flex-1">
+                    <div className="p-2 bg-emerald-500/20 rounded-lg mr-3 icon-glow">
+                      <svg className="w-5 h-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-white">
+                        {scan.checkpoint_name}
+                      </p>
+                      <p className="text-sm text-slate-400">
+                        {new Date(scan.timestamp).toLocaleTimeString()}
+                      </p>
+                    </div>
                   </div>
-                  <svg className="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  <svg className="w-6 h-6 text-neon-green" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
                 </div>
               ))}
@@ -261,21 +362,21 @@ export default function PatrolRound() {
 
         {/* Remaining Checkpoints */}
         {remaining_checkpoints.length > 0 && (
-          <div className="card mb-6">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+          <div className="card-premium backdrop-blur-2xl mb-6">
+            <h2 className="text-lg font-bold gradient-text mb-4">
               Remaining Checkpoints ({remaining_checkpoints.length})
             </h2>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {remaining_checkpoints.map((cp) => (
                 <div
                   key={cp.id}
-                  className="p-3 bg-gray-50 dark:bg-gray-700 rounded"
+                  className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 backdrop-blur-sm hover:border-slate-600 transition-colors"
                 >
-                  <p className="font-medium text-gray-900 dark:text-white">
+                  <p className="font-semibold text-white mb-1">
                     {cp.name}
                   </p>
                   {cp.location && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-slate-400">
                       {cp.location}
                     </p>
                   )}
@@ -289,9 +390,21 @@ export default function PatrolRound() {
         <button
           onClick={handleEndRound}
           disabled={endRoundMutation.isPending}
-          className="w-full btn btn-danger text-lg py-4"
+          className="w-full btn btn-danger text-lg py-4 font-bold"
         >
-          {endRoundMutation.isPending ? 'Ending...' : 'End Patrol Round'}
+          {endRoundMutation.isPending ? (
+            <span className="flex items-center justify-center">
+              <div className="spinner rounded-full h-6 w-6 mr-3"></div>
+              Ending Round...
+            </span>
+          ) : (
+            <span className="flex items-center justify-center">
+              <svg className="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              End Patrol Round
+            </span>
+          )}
         </button>
       </main>
     </div>

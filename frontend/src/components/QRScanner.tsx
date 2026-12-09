@@ -6,7 +6,7 @@ interface QRScannerProps {
   onError?: (error: string) => void
 }
 
-export default function QRScanner({ onScan, onError }: QRScannerProps) {
+export default function QRScanner({ onScan }: QRScannerProps) {
   const [scanning, setScanning] = useState(false)
 
   useEffect(() => {
