@@ -1,0 +1,94 @@
+import csv
+import json
+from io import StringIO
+from flask import Blueprint, request, jsonify, Response
+from flask_jwt_extended import verify_jwt_in_request
+from datetime import datetime, timedelta
+from app.extensions import db
+from app.models.round import Round, RoundStatus
+from app.models.shift import Shift
+from app.models.user import User
+from app.auth.decorators import require_admin
+
+reports_bp = Blueprint("reports", __name__)
+
+
+@reports_bp.route("/reports", methods=["GET"])
+def get_reports():
+    """Guard-level summary with date range filter."""
+    site_id = request.headers.get("X-Site-Id") or 1
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+    guard_id = request.args.get("guard_id")
+    fmt = request.args.get("format", "json")
+
+    # Parse dates
+    try:
+        d_from = datetime.strptime(date_from, "%Y-%m-%d") if date_from else datetime.utcnow().replace(hour=0, minute=0)
+        d_to = datetime.strptime(date_to, "%Y-%m-%d") if date_to else d_from + timedelta(days=1)
+    except ValueError:
+        d_from = datetime.utcnow().replace(hour=0, minute=0)
+        d_to = d_from + timedelta(days=1)
+
+    query = Round.query.filter(
+        Round.site_id == site_id,
+        Round.scheduled_for >= d_from,
+        Round.scheduled_for < d_to,
+    )
+
+    if guard_id:
+        query = query.filter(
+            (Round.assigned_guard_id == int(guard_id)) | (Round.actual_guard_id == int(guard_id))
+        )
+
+    rounds = query.all()
+
+    # Aggregate by guard
+    guard_stats = {}
+    for r in rounds:
+        guard = r.assigned_guard or r.actual_guard
+        if not guard:
+            continue
+        gid = guard.id
+        if gid not in guard_stats:
+            guard_stats[gid] = {
+                "guard_id": gid,
+                "guard_name": guard.name,
+                "assigned": 0,
+                "completed": 0,
+                "incomplete": 0,
+                "missed": 0,
+                "total_duration_sec": 0,
+            }
+        st = guard_stats[gid]
+        st["assigned"] += 1
+        if r.status == RoundStatus.complete:
+            st["completed"] += 1
+            if r.started_at and r.closed_at:
+                st["total_duration_sec"] += (r.closed_at - r.started_at).total_seconds()
+        elif r.status == RoundStatus.incomplete:
+            st["incomplete"] += 1
+        elif r.status == RoundStatus.missed:
+            st["missed"] += 1
+
+    # Compute compliance %
+    for st in guard_stats.values():
+        total = st["assigned"]
+        st["compliance_pct"] = round(100 * st["completed"] / total, 1) if total else 0
+        st["avg_duration_sec"] = round(st["total_duration_sec"] / st["completed"]) if st["completed"] else 0
+
+    if fmt == "csv":
+        output = StringIO()
+        w = csv.writer(output)
+        w.writerow(["guard_name", "assigned", "completed", "incomplete", "missed",
+                    "compliance_pct", "avg_duration_sec"])
+        for st in guard_stats.values():
+            w.writerow([
+                st["guard_name"], st["assigned"], st["completed"], st["incomplete"],
+                st["missed"], st["compliance_pct"], st["avg_duration_sec"],
+            ])
+        output.seek(0)
+        return Response(output.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=report.csv"})
+
+    return jsonify({"reports": list(guard_stats.values())})

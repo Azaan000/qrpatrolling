@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor Patrol Plan</title>
+<meta name="description" content="Six QR checkpoints on the ground floor layout, with patrol route and distances.">
+<style>
+:root{
+  --asphalt:#1d2025;--concrete:#e4e6e8;--blue:#1b4f9c;--yellow:#f4c20d;--green:#1f7a45;--red:#c8321e;
+  --muted:#464c54;--line:#b4b9bf;
+  --head:"Franklin Gothic Medium","Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--concrete);color:var(--asphalt);font:1rem/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.1}
+h1{font-size:clamp(2rem,4.6vw,3.2rem);max-width:20ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:26px 0 18px}
+.lede{margin-top:12px;max-width:64ch;color:var(--muted);font-size:1.1rem}
+.layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:22px;align-items:start;padding-bottom:30px}
+.mapbox{background:#fff;border:2px solid var(--asphalt);border-radius:6px;padding:10px}
+.mapbox svg{display:block;width:100%;height:auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.btn{font:600 1rem/1 var(--body);padding:13px 18px;border:2px solid var(--asphalt);background:var(--asphalt);color:#fff;border-radius:4px;cursor:pointer}
+.btn:hover:not(:disabled){background:var(--blue);border-color:var(--blue)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-quiet{background:transparent;color:var(--asphalt)}
+.btn-quiet:hover:not(:disabled){background:var(--asphalt);border-color:var(--asphalt);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.note{margin-top:10px;font-size:.9rem;color:var(--muted);max-width:80ch}
+.list{list-style:none;margin:0;padding:0;border:2px solid var(--asphalt);border-radius:6px;background:#fff;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.cp-btn{all:unset;box-sizing:border-box;display:grid;grid-template-columns:36px 1fr;gap:12px;padding:13px 14px;width:100%;cursor:pointer}
+.cp-btn:hover{background:#f1f3f5}
+.cp-btn:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.cp-btn[aria-pressed="true"]{background:#fff6cf}
+.num{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font:700 1.05rem/34px var(--head);text-align:center;border:3px solid var(--yellow)}
+.cp-btn strong{display:block;font-family:var(--head);font-size:1.15rem}
+.cp-btn span.d{display:block;color:var(--muted);font-size:.93rem}
+.next{margin-top:6px;font-size:.88rem;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:2px solid var(--asphalt);border-radius:6px;padding:10px 12px}
+.stat b{display:block;font:700 1.7rem/1.1 var(--head);font-variant-numeric:tabular-nums}
+.stat span{font-size:.85rem;color:var(--muted)}
+.notes{margin:14px 0 0;background:#fff;border:2px solid var(--asphalt);border-radius:6px;overflow:hidden}
+.notes h3{font-size:1.1rem;padding:10px 14px;border-bottom:2px solid var(--asphalt)}
+.notes>p{padding:12px 14px;margin:0;color:var(--muted);font-size:.93rem}
+#toasts{display:flex;flex-direction:column}
+.toast{padding:9px 14px;border-left:6px solid var(--blue);border-bottom:1px solid #e4e6e8;font-size:.9rem;line-height:1.35}
+.toast b{display:block;font-size:.97rem}
+.toast span{color:var(--muted);font-variant-numeric:tabular-nums}
+.toast.done{border-left-color:var(--green);background:#e3f3ea}
+.toast.bad{border-left-color:var(--red);background:#fbe5e1}
+.scanlog{margin-top:14px;background:#fff;border:2px solid var(--asphalt);border-radius:6px;overflow:hidden}
+.scanlog h3{font-size:1.1rem;padding:10px 14px;border-bottom:2px solid var(--asphalt)}
+.scanlog table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+.scanlog td{padding:8px 14px;border-bottom:1px solid #e4e6e8}
+.scanlog p{padding:12px 14px;margin:0;color:var(--muted);font-size:.93rem}
+.ok{color:var(--green);font-weight:600}
+.bad{color:var(--red);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:.88rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.checks{background:#fff;border:2px solid var(--asphalt);border-radius:6px;padding:16px 18px;margin:0 0 40px}
+.checks h2{font-size:1.4rem;margin-bottom:8px}
+.checks ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+.checks li{margin-bottom:6px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Ground floor patrol plan</h1>
+  <p class="lede">Six QR checkpoints on the 225 ft ground floor layout. The guard walks one loop and returns to Gate #01. Scanning Gate #01 again closes the round, and the manager is notified of every scan as it happens.</p>
+</header>
+
+<div class="wrap layout">
+  <div>
+    <div class="stats">
+      <div class="stat"><b>6</b><span>Checkpoints</span></div>
+      <div class="stat"><b id="tot">-</b><span>One round, approx.</span></div>
+      <div class="stat"><b id="elapsed">0</b><span>Rounds completed in demo</span></div>
+    </div>
+    <div class="mapbox">
+      <svg id="map" viewBox="40 140 1470 870" role="img" aria-label="Ground floor layout with six numbered checkpoints and a patrol route from Gate 1 on the left around the floor to the right-hand gate"></svg>
+    </div>
+    <div class="controls">
+      <button class="btn" id="play">Play patrol</button>
+      <button class="btn btn-quiet" id="skip">Play with a missed checkpoint</button>
+      <button class="btn btn-quiet" id="reset">Reset</button>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:#f4c20d"></i>Main aisle</span>
+      <span><i style="background:#e9a89b"></i>Machines</span>
+      <span><i style="background:#6fb3e0"></i>Utilities</span>
+      <span><i style="background:#9ccc5a"></i>Weaving machines</span>
+      <span><i style="background:#1b4f9c"></i>Checkpoint</span>
+    </div>
+    <p class="note">The route continues from checkpoint 6 back along the bottom aisle to Gate #01. Layout redrawn from the photographed floor plan, so shapes are simplified. Checkpoint positions follow the marks on the map and should be confirmed on site. Distances use the 225 ft scale on the plan and are approximate.</p>
+  </div>
+
+  <aside>
+    <ol class="list" id="list"></ol>
+    <div class="notes" aria-live="polite">
+      <h3>Manager notifications (demo)</h3>
+      <p id="noteempty">Press Play patrol to see notifications arrive.</p>
+      <div id="toasts"></div>
+    </div>
+    <div class="scanlog">
+      <h3>Manager log (demo)</h3>
+      <p id="logempty">Press Play patrol to see scans appear.</p>
+      <table id="logtable" hidden><tbody id="logrows"></tbody></table>
+    </div>
+  </aside>
+</div>
+
+<div class="wrap">
+  <section class="checks">
+    <h2>How scans are verified on this floor</h2>
+    <ul>
+      <li><strong>A round closes at Gate #01.</strong> The round is complete when Checkpoint 1 is scanned again after checkpoints 2 to 6. If any checkpoint was skipped, the round is marked incomplete and the manager is alerted.</li>
+      <li><strong>Signed QR code.</strong> Each sticker holds a secret token. A copied or invented code is rejected.</li>
+      <li><strong>Server time.</strong> The scan time comes from the server, not the phone.</li>
+      <li><strong>Minimum walking time.</strong> Scans that arrive faster than a person can walk between two checkpoints are flagged. The route distances here set those limits.</li>
+      <li><strong>Indoor location.</strong> GPS is unreliable inside a building, so this site relies on the signed code and walking time rather than a GPS radius.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var svg=document.getElementById('map');
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(tag,a,parent){var e=document.createElementNS(NS,tag);for(var k in a){e.setAttribute(k,a[k]);}(parent||svg).appendChild(e);return e;}
+  function txt(x,y,s,o,parent){
+    o=o||{};
+    var t=el('text',{x:x,y:y,'text-anchor':o.anchor||'middle','dominant-baseline':'central','font-size':o.fs||20,
+      'font-weight':o.w||600,fill:o.fill||'#1d2025','font-family':'Arial,Helvetica,sans-serif'},parent);
+    if(o.v){t.setAttribute('transform','rotate(-90 '+x+' '+y+')');}
+    if(o.halo){t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',6);t.setAttribute('paint-order','stroke');}
+    t.textContent=s;return t;
+  }
+  function box(x,y,w,h,fill,label,o){
+    o=o||{};
+    el('rect',{x:x,y:y,width:w,height:h,rx:o.rx==null?5:o.rx,fill:fill,stroke:o.stroke||'#00000033','stroke-width':1.5});
+    if(label){txt(x+w/2,y+h/2,label,{v:o.v,fs:o.fs||18,fill:o.fill});}
+  }
+
+  var SALMON='#e9a89b',BLUE='#6fb3e0',GREEN='#9ccc5a',ORANGE='#eaa24e',RED='#d4604a',PEACH='#f2bfa6',MINT='#a9dcc0';
+
+  /* defs: grid + hatch */
+  var defs=el('defs',{});
+  var pg=el('pattern',{id:'grid',width:14,height:14,patternUnits:'userSpaceOnUse'},defs);
+  el('path',{d:'M14 0H0V14',fill:'none',stroke:'#b6dcc4','stroke-width':1},pg);
+  var ph=el('pattern',{id:'hatch',width:14,height:14,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:14,height:14,fill:'#8db0ea'},ph);
+  el('line',{x1:0,y1:0,x2:0,y2:14,stroke:'#fff','stroke-width':4,opacity:.55},ph);
+
+  /* floor */
+  el('rect',{x:60,y:200,width:1420,height:790,fill:'#d9efe0',stroke:'#1d2025','stroke-width':3});
+  el('rect',{x:60,y:200,width:1420,height:790,fill:'url(#grid)'});
+
+  /* section bands and headers */
+  var zones=[
+    {x:60,w:235,name:'Rexene plant',who:'Khurram'},
+    {x:295,w:355,name:'Stenter machine',who:'Lab Hamza'},
+    {x:650,w:200,name:'Dyeing and chemicals',who:'Danish'},
+    {x:850,w:415,name:'Weaving',who:''},
+    {x:1265,w:215,name:'Inspection',who:'Murad / Amir'}
+  ];
+  zones.forEach(function(z,i){
+    if(i>0){el('line',{x1:z.x,y1:200,x2:z.x,y2:990,stroke:'#1d2025','stroke-width':2,'stroke-dasharray':'10 8',opacity:.45});}
+    txt(z.x+z.w/2,166,z.name,{fs:26,w:700});
+    if(z.who){txt(z.x+z.w/2,188,'name on map: '+z.who,{fs:17,w:400,fill:'#464c54'});}
+  });
+
+  /* yellow aisles */
+  el('rect',{x:272,y:256,width:1080,height:604,fill:'none',stroke:'#f4c20d','stroke-width':22,opacity:.9});
+  el('line',{x1:685,y1:256,x2:685,y2:860,stroke:'#f4c20d','stroke-width':16,opacity:.9});
+  el('line',{x1:1062,y1:256,x2:1062,y2:860,stroke:'#f4c20d','stroke-width':16,opacity:.9});
+
+  /* Rexene plant */
+  box(125,237,90,26,SALMON,'Winder',{fs:15});
+  box(125,275,90,265,SALMON,'Heating chamber 2',{v:true,fs:20});
+  box(125,585,90,26,SALMON,'2nd coating head',{fs:12});
+  box(125,628,90,26,SALMON,'Winder',{fs:15});
+  box(125,668,90,182,SALMON,'Heating chamber 1',{v:true,fs:20});
+  box(125,857,90,28,SALMON,'1st coating head',{fs:12});
+  box(58,705,30,165,RED,'Electric panel',{v:true,fs:15,fill:'#fff'});
+
+  /* Stenter */
+  box(395,280,185,56,SALMON,'Padder');
+  box(395,346,185,40,SALMON,'Entry');
+  box(395,396,185,305,SALMON,'5 heating chambers',{fs:22});
+  box(395,714,185,60,SALMON,'Exit');
+  box(618,355,36,96,RED,'Electric panel',{v:true,fs:13,fill:'#fff'});
+
+  /* Dyeing */
+  el('ellipse',{cx:722,cy:296,rx:40,ry:26,fill:BLUE,stroke:'#00000033'});
+  txt(722,296,'Hydro',{fs:17});
+  box(690,360,135,32,RED,'Dyeing MC-1',{fs:16,fill:'#fff'});
+  box(690,418,135,30,RED,'Dyeing MC-2',{fs:16,fill:'#fff'});
+  box(830,282,30,218,'#fff','Dyeing machine area',{v:true,fs:17});
+  box(748,512,34,300,'#fff','Rexene chemical area',{v:true,fs:18});
+  [595,634,673].forEach(function(y){box(692,y,40,28,ORANGE);});
+  box(836,560,26,62,ORANGE);box(836,632,26,58,ORANGE);
+
+  /* Weaving */
+  box(860,258,395,32,'#fff','Weaving machine area',{fs:20});
+  [320,445,570].forEach(function(y){
+    box(925,y,36,56,GREEN);box(985,y,36,56,GREEN);
+    txt(973,y+76,'25 x 18 ft',{fs:15,w:500,fill:'#464c54'});
+  });
+  box(925,695,36,56,BLUE);box(985,695,36,56,BLUE);
+  box(1100,310,60,40,BLUE);box(1175,310,50,40,BLUE);
+  box(1095,540,145,230,'url(#hatch)',null,{stroke:'#5b86d6'});
+  var wt=txt(1167,655,'Weaving extension area',{v:true,fs:22,fill:'#fff',halo:false});
+  wt.setAttribute('stroke','#2d5bb5');wt.setAttribute('stroke-width',5);wt.setAttribute('paint-order','stroke');
+  box(1060,196,170,32,PEACH,'Worker washroom',{fs:16});
+
+  /* Inspection */
+  box(1315,285,40,355,'#fff','Inspection area',{v:true,fs:22});
+  box(1405,196,62,84,PEACH,'Stairs',{fs:15});
+  box(1410,298,34,38,BLUE);box(1410,352,34,34,BLUE);
+  box(1395,540,56,45,BLUE);box(1395,590,56,66,BLUE);
+
+  /* bottom row */
+  box(60,940,130,50,'#bfe3e8','Stairs',{fs:16});
+  box(225,930,62,48,BLUE,'Cargo lift',{fs:13});
+  box(297,925,98,40,PEACH,'Gate #01',{fs:16});
+  box(445,912,215,72,SALMON,'KE sub station',{fs:18});
+  box(665,920,76,50,BLUE,'Boiler',{fs:15});
+  box(805,925,66,45,MINT,'Server room',{fs:12});
+  box(937,928,56,45,BLUE,'Steam',{fs:13});
+  box(1005,930,80,38,MINT,'Tumbler',{fs:14});
+  box(1210,925,86,42,'#f4c20d','Security and fire',{fs:11});
+  box(1305,920,72,46,PEACH,'Gate #01',{fs:15});
+  box(1425,925,55,48,BLUE,'Cargo lift',{fs:13});
+  txt(970,872,'Underground tank 33 x 55 ft',{fs:17,w:500,fill:'#464c54'});
+
+  /* route */
+  var pts=[[345,945],[345,905],[100,905],[100,700],[100,262],[310,262],[715,238],[1275,218],[1275,905],[1325,905],[345,905],[345,945]];
+  var cps=[
+    {n:1,name:'Gate #01 (left)',area:'Entry, bottom left',near:'Next to the stairs and cargo lift',vi:0,lx:0,ly:-44},
+    {n:2,name:'Rexene plant',area:'Left wall',near:'Heating chambers and electric panel',vi:3,lx:62,ly:0,anchor:'start'},
+    {n:3,name:'Stenter side',area:'Top left corner of the aisle',near:'Padder and stenter entry',vi:5,lx:0,ly:-40},
+    {n:4,name:'Dyeing area',area:'Top, above Hydro',near:'Hydro tank, dyeing machines',vi:6,lx:0,ly:-40},
+    {n:5,name:'Weaving and inspection',area:'Top right',near:'End of weaving machine area, inspection',vi:7,lx:0,ly:-40},
+    {n:6,name:'Right gate and security',area:'Bottom right',near:'Security and fire office, gate #01',vi:9,lx:0,ly:-44}
+  ];
+  var route=el('polyline',{points:pts.map(function(p){return p.join(',');}).join(' '),fill:'none',stroke:'#1b4f9c','stroke-width':7,
+    'stroke-dasharray':'4 14','stroke-linecap':'round',opacity:.85});
+  var trail=el('polyline',{points:'',fill:'none',stroke:'#1b4f9c','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'});
+
+  /* segment lengths */
+  var cum=[0];for(var i=1;i<pts.length;i++){var dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1];cum.push(cum[i-1]+Math.hypot(dx,dy));}
+  var total=cum[cum.length-1];
+  var FT=225/1410; /* feet per map unit, from the 225 ft scale */
+  function ft(px){return px*FT;}
+  cps.forEach(function(c,k){c.at=cum[c.vi];c.x=pts[c.vi][0];c.y=pts[c.vi][1];
+    c.toNext=k<cps.length-1?(cum[cps[k+1].vi]-cum[c.vi]):(total-cum[c.vi]);});
+  var totFt=Math.round(ft(total)/10)*10;
+  document.getElementById('tot').textContent='~'+totFt+' ft';
+
+  /* markers */
+  var markers=cps.map(function(c){
+    var g=el('g',{tabindex:-1});
+    c.circle=el('circle',{cx:c.x,cy:c.y,r:30,fill:'#1b4f9c',stroke:'#f4c20d','stroke-width':6},g);
+    txt(c.x,c.y+1,String(c.n),{fs:28,w:700,fill:'#fff'},g);
+    g.setAttribute('style','cursor:pointer');
+    var tt=document.createElementNS(NS,'title');tt.textContent='Checkpoint '+c.n+': '+c.name;g.appendChild(tt);
+    g.addEventListener('click',function(){select(c.n-1);});
+    return g;
+  });
+  var ring=el('circle',{cx:0,cy:0,r:42,fill:'none',stroke:'#c8321e','stroke-width':5,opacity:0});
+  var guard=el('circle',{cx:pts[0][0],cy:pts[0][1],r:13,fill:'#fff',stroke:'#c8321e','stroke-width':6,opacity:0});
+
+  /* list */
+  var list=document.getElementById('list');
+  var btns=cps.map(function(c,k){
+    var li=document.createElement('li');
+    var b=document.createElement('button');b.className='cp-btn';b.type='button';b.setAttribute('aria-pressed','false');
+    var tgt=k<cps.length-1?'checkpoint '+cps[k+1].n:'Gate #01 (closes the round)';
+    var nxt='To '+tgt+': about '+Math.round(ft(c.toNext))+' ft ('+Math.round(ft(c.toNext)*0.3048)+' m), fastest walk '+Math.round(ft(c.toNext)*0.3048/1.4)+' s';
+    b.innerHTML='<span class="num">'+c.n+'</span><span><strong>'+c.name+'</strong><span class="d">'+c.area+'. '+c.near+'.</span><span class="d next">'+nxt+'</span></span>';
+    b.addEventListener('click',function(){select(k);});
+    li.appendChild(b);list.appendChild(li);return b;
+  });
+  function select(k){
+    btns.forEach(function(b,j){b.setAttribute('aria-pressed',j===k?'true':'false');});
+    ring.setAttribute('cx',cps[k].x);ring.setAttribute('cy',cps[k].y);ring.setAttribute('opacity',1);
+  }
+
+  /* demo */
+  var play=document.getElementById('play'),skipBtn=document.getElementById('skip'),reset=document.getElementById('reset');
+  var logt=document.getElementById('logtable'),logr=document.getElementById('logrows'),loge=document.getElementById('logempty');
+  var doneEl=document.getElementById('elapsed'),toasts=document.getElementById('toasts'),noteEmpty=document.getElementById('noteempty');
+  var running=false,raf=0,round=0,completed=0;
+  var events=cps.map(function(c,k){return {k:k,at:c.at};});
+  events.push({k:0,at:total,final:true});
+  var BLUE_C='#1b4f9c',GREEN_C='#1f7a45',RED_C='#c8321e';
+
+  function pointAt(d){
+    for(var i=1;i<cum.length;i++){
+      if(d<=cum[i]){var t=(d-cum[i-1])/(cum[i]-cum[i-1]);return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t,i];}
+    }
+    var l=pts[pts.length-1];return [l[0],l[1],pts.length-1];
+  }
+  function trailTo(d){
+    var p=pointAt(d),arr=[];
+    for(var i=0;i<p[2];i++){arr.push(pts[i].join(','));}
+    arr.push(p[0]+','+p[1]);trail.setAttribute('points',arr.join(' '));
+    guard.setAttribute('cx',p[0]);guard.setAttribute('cy',p[1]);
+  }
+  function pad(n){return (n<10?'0':'')+n;}
+  function secsAt(d){return Math.round(ft(d)*0.3048/1.1);}
+  function clock(d){
+    var s=(21+round)*3600+secsAt(d);
+    return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
+  }
+  function dur(s){return Math.floor(s/60)+' min '+pad(s%60)+' s';}
+  function addLog(time,label,cls,text){
+    logt.hidden=false;loge.hidden=true;
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+time+'</td><td>'+label+'</td><td class="'+cls+'">'+text+'</td>';
+    logr.appendChild(tr);
+  }
+  function notify(kind,title,sub){
+    noteEmpty.hidden=true;
+    var d=document.createElement('div');d.className='toast '+kind;
+    d.innerHTML='<b>'+title+'</b><span>'+sub+'</span>';
+    toasts.insertBefore(d,toasts.firstChild);
+    while(toasts.children.length>6){toasts.removeChild(toasts.lastChild);}
+  }
+  function mark(k,col){cps[k].circle.setAttribute('fill',col);}
+  function resetMarks(){cps.forEach(function(c,k){mark(k,BLUE_C);});}
+  function clearAll(){
+    cancelAnimationFrame(raf);running=false;play.disabled=false;skipBtn.disabled=false;
+    trail.setAttribute('points','');guard.setAttribute('opacity',0);resetMarks();
+    logr.innerHTML='';logt.hidden=true;loge.hidden=false;
+    toasts.innerHTML='';noteEmpty.hidden=false;
+    round=0;completed=0;doneEl.textContent='0';play.textContent='Play patrol';
+    ring.setAttribute('opacity',0);btns.forEach(function(b){b.setAttribute('aria-pressed','false');});
+  }
+  function run(skip){
+    if(running){return;}
+    running=true;round++;play.disabled=true;skipBtn.disabled=true;
+    trail.setAttribute('points','');resetMarks();guard.setAttribute('opacity',1);
+    var total_ms=reduced?0:11000,t0=performance.now(),next=0,scanned=0,missed=[];
+    function step(t){
+      var k=total_ms?Math.min(1,(t-t0)/total_ms):1,d=total*k;
+      trailTo(d);
+      while(next<events.length&&d>=events[next].at-0.5){
+        var ev=events[next],c=cps[ev.k],tm=clock(ev.at);
+        if(ev.final){
+          select(0);
+          if(missed.length){
+            mark(missed[0]-1,RED_C);
+            addLog(tm,'Round '+round+' closed at Gate #01','bad','Incomplete');
+            notify('bad','Round '+round+' incomplete','Missed checkpoint '+missed.join(', ')+'. Back at Gate #01 at '+tm+'. Manager alerted.');
+          }else{
+            mark(0,GREEN_C);
+            addLog(tm,'Round '+round+' closed at Gate #01','ok','Complete');
+            notify('done','Round '+round+' complete','All 6 checkpoints scanned. Back at Gate #01 at '+tm+'. Time: '+dur(secsAt(total))+'.');
+            completed++;doneEl.textContent=String(completed);
+          }
+        }else if(c.n===skip){
+          missed.push(c.n);
+        }else{
+          scanned++;mark(ev.k,GREEN_C);select(ev.k);
+          if(ev.k===0){
+            addLog(tm,'Round '+round+' started, checkpoint 1','ok','Accepted');
+            notify('scan','Round '+round+' started','Checkpoint 1, Gate #01. '+tm+'. Guard A');
+          }else{
+            addLog(tm,'Round '+round+', checkpoint '+c.n,'ok','Accepted');
+            notify('scan','Checkpoint '+c.n+' scanned',c.name+'. '+tm+'. Guard A');
+          }
+        }
+        next++;
+      }
+      if(k<1){raf=requestAnimationFrame(step);}
+      else{running=false;play.disabled=false;skipBtn.disabled=false;play.textContent='Play next round';}
+    }
+    raf=requestAnimationFrame(step);
+  }
+  play.addEventListener('click',function(){run(0);});
+  skipBtn.addEventListener('click',function(){run(4);});
+  reset.addEventListener('click',clearAll);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authApi, User, LoginRequest } from '../api/client'
+
+interface AuthContextType {
+  user: User | null
+  loading: boolean
+  login: (data: LoginRequest) => Promise<void>
+  logout: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    checkAuth()
+  }, [])
+
+  const checkAuth = async () => {
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      setLoading(false)
+      return
+    }
+
+    try {
+      const userData = await authApi.me()
+      setUser(userData)
+    } catch (error) {
+      console.error('Auth check failed:', error)
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const login = async (data: LoginRequest) => {
+    const response = await authApi.login(data)
+    localStorage.setItem('access_token', response.access_token)
+    setUser(response.user)
+
+    // Redirect based on actual user role from response
+    if (response.user.role === 'admin') {
+      navigate('/admin')
+    } else if (response.user.role === 'guard') {
+      navigate('/guard')
+    } else {
+      // Fallback - shouldn't happen but safety check
+      navigate('/')
+    }
+  }
+
+  const logout = async () => {
+    try {
+      await authApi.logout()
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
+    setUser(null)
+    navigate('/login')
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
