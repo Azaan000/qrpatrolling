@@ -71,8 +71,8 @@ export const roundsApi = {
   },
 
   getRoundHistory: async (limit = 10): Promise<Round[]> => {
-    const response = await apiClient.get('/rounds/history', { params: { limit } })
-    return response.data
+    const response = await apiClient.get('/rounds', { params: { limit } })
+    return response.data.rounds || []
   },
 }
 
@@ -81,7 +81,7 @@ export const checkpointsApi = {
     const response = await apiClient.get('/checkpoints', {
       params: siteId ? { site_id: siteId } : undefined,
     })
-    return response.data
+    return response.data.checkpoints || response.data || []
   },
 
   getById: async (id: number): Promise<Checkpoint> => {

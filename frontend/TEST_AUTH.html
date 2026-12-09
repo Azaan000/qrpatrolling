@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; }
+        pre { background: #f4f4f4; padding: 10px; border-radius: 4px; }
+        button { margin: 5px; padding: 10px; }
+        .log { margin: 10px 0; padding: 10px; background: #e8f4f8; border-left: 3px solid #2196F3; }
+        .error { background: #ffebee; border-left-color: #f44336; }
+    </style>
+</head>
+<body>
+    <h1>QR Patrol Auth Test</h1>
+
+    <div>
+        <h2>Test Login</h2>
+        <button onclick="testLogin()">Login as Admin</button>
+        <button onclick="testMe()">Test /me endpoint</button>
+        <button onclick="clearLogs()">Clear</button>
+    </div>
+
+    <div id="logs"></div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+
+        function log(message, isError = false) {
+            const div = document.createElement('div');
+            div.className = isError ? 'log error' : 'log';
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            document.getElementById('logs').appendChild(div);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        async function testLogin() {
+            log('Starting login test...');
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: 'admin@demo.com',
+                        password: 'Admin1234!'
+                    })
+                });
+
+                log(`Response status: ${response.status}`);
+
+                const data = await response.json();
+                log(`Response data: <pre>${JSON.stringify(data, null, 2)}</pre>`);
+
+                if (data.access_token) {
+                    localStorage.setItem('access_token', data.access_token);
+                    log('✅ Access token saved to localStorage');
+                    log(`User role: ${data.user.role}`);
+                    log(`User status: ${data.user.status}`);
+                }
+            } catch (error) {
+                log(`❌ Login failed: ${error.message}`, true);
+                console.error(error);
+            }
+        }
+
+        async function testMe() {
+            log('Testing /me endpoint...');
+            const token = localStorage.getItem('access_token');
+
+            if (!token) {
+                log('❌ No access token found. Login first.', true);
+                return;
+            }
+
+            log(`Using token: ${token.substring(0, 20)}...`);
+
+            try {
+                const response = await fetch(`${API_URL}/auth/me`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                });
+
+                log(`Response status: ${response.status}`);
+
+                const data = await response.json();
+                log(`Response data: <pre>${JSON.stringify(data, null, 2)}</pre>`);
+
+                if (data.user) {
+                    log('✅ User data retrieved successfully');
+                } else if (data.error) {
+                    log(`❌ Error: ${data.error}`, true);
+                }
+            } catch (error) {
+                log(`❌ /me request failed: ${error.message}`, true);
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

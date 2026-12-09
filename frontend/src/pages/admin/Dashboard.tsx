@@ -9,28 +9,59 @@ import { apiClient } from '../../api/client'
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
 
-  const { data: guards } = useQuery({
+  console.log('AdminDashboard rendering, user:', user)
+
+  // Don't fetch data if queries might fail - just render the shell
+  const { data: guards, error: guardsError, isLoading: guardsLoading } = useQuery({
     queryKey: ['guards'],
     queryFn: adminApi.getGuards,
+    retry: false,
+    enabled: !!user, // Only run if user exists
   })
 
-  const { data: pendingGuards } = useQuery({
+  const { data: pendingGuards, error: pendingError } = useQuery({
     queryKey: ['pendingGuards'],
     queryFn: async () => {
       const response = await apiClient.get('/admin/guards/pending')
       return response.data
     },
+    retry: false,
+    enabled: !!user,
   })
 
-  const { data: checkpoints } = useQuery({
+  const { data: checkpoints, error: checkpointsError } = useQuery({
     queryKey: ['checkpoints'],
     queryFn: () => checkpointsApi.getAll(),
+    retry: false,
+    enabled: !!user,
   })
 
-  const { data: recentRounds } = useQuery({
+  const { data: recentRounds, error: roundsError } = useQuery({
     queryKey: ['recentRounds'],
     queryFn: () => roundsApi.getRoundHistory(10),
+    retry: false,
+    enabled: !!user,
   })
+
+  console.log('Dashboard data:', { guards, pendingGuards, checkpoints, recentRounds })
+  console.log('Dashboard errors:', { guardsError, pendingError, checkpointsError, roundsError })
+
+  // If there are critical errors, show them instead of blank screen
+  if (guardsError || checkpointsError) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="bg-white p-8 rounded-lg shadow-lg max-w-md">
+          <h2 className="text-2xl font-bold text-red-600 mb-4">Error Loading Dashboard</h2>
+          <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto">
+            {JSON.stringify({ guardsError, checkpointsError }, null, 2)}
+          </pre>
+          <button onClick={logout} className="mt-4 btn btn-primary w-full">
+            Logout
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">

@@ -29,7 +29,7 @@ export const adminApi = {
   // Guards
   getGuards: async (): Promise<Guard[]> => {
     const response = await apiClient.get('/admin/guards')
-    return response.data
+    return response.data.guards || []
   },
 
   createGuard: async (data: { username: string; name: string; password: string }): Promise<Guard> => {

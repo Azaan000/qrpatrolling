@@ -12,6 +12,8 @@ import Reports from './pages/admin/Reports'
 import RosterManagement from './pages/admin/RosterManagement'
 
 function App() {
+  console.log('App component rendering')
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
