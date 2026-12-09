@@ -33,25 +33,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Auth check failed:', error)
       localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
+      setUser(null)
     } finally {
       setLoading(false)
     }
   }
 
   const login = async (data: LoginRequest) => {
-    const response = await authApi.login(data)
-    localStorage.setItem('access_token', response.access_token)
-    setUser(response.user)
+    try {
+      console.log('Login API call starting...')
+      const response = await authApi.login(data)
+      console.log('Login response received:', { role: response.user.role, status: response.user.status })
 
-    // Redirect based on actual user role from response
-    if (response.user.role === 'admin') {
-      navigate('/admin')
-    } else if (response.user.role === 'guard') {
-      navigate('/guard')
-    } else {
-      // Fallback - shouldn't happen but safety check
-      navigate('/')
+      localStorage.setItem('access_token', response.access_token)
+      setUser(response.user)
+
+      console.log('User state updated, navigating based on role:', response.user.role)
+
+      // Use replace to avoid back button issues and ensure clean navigation
+      if (response.user.role === 'admin') {
+        console.log('Navigating to /admin')
+        navigate('/admin', { replace: true })
+      } else if (response.user.role === 'guard') {
+        console.log('Navigating to /guard')
+        navigate('/guard', { replace: true })
+      } else {
+        console.log('Unknown role, navigating to /')
+        navigate('/', { replace: true })
+      }
+    } catch (error) {
+      console.error('Login failed in useAuth:', error)
+      throw error
     }
   }
 
@@ -61,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Logout error:', error)
     }
+    localStorage.removeItem('access_token')
     setUser(null)
-    navigate('/login')
+    navigate('/login', { replace: true })
   }
 
   return (

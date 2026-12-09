@@ -79,6 +79,6 @@ export const authApi = {
 
   me: async (): Promise<User> => {
     const response = await apiClient.get('/auth/me')
-    return response.data
+    return response.data.user
   },
 }
