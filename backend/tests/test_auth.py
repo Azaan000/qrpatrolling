@@ -5,6 +5,9 @@ import pytest
 
 
 def test_first_user_becomes_admin(client, app):
+    # Set ALLOW_FIRST_ADMIN_SIGNUP to true for this test
+    app.config['ALLOW_FIRST_ADMIN_SIGNUP'] = True
+
     resp = client.post("/api/auth/register", json={
         "name": "First User",
         "email": "first@test.com",
@@ -40,10 +43,11 @@ def test_login_success(client, app, seed_site, seed_admin):
     assert resp.status_code == 200, resp.get_json()
     data = resp.get_json()
     assert "access_token" in data
+    assert "refresh_token" in data
     assert data["user"]["email"] == "admin@test.com"
-    # Refresh token set as cookie
+    # No cookies - header-only JWT
     set_cookie = resp.headers.get("Set-Cookie", "")
-    assert "refresh_token_cookie" in set_cookie
+    assert set_cookie == ""
 
 
 def test_login_wrong_password(client, app, seed_site, seed_admin):
@@ -99,11 +103,19 @@ def test_logout_clears_cookie(client, app, seed_site, seed_admin):
         "password": "Admin1234!",
     })
     assert login.status_code == 200
-    resp = client.post("/api/auth/logout")
+    refresh_token = login.get_json()["refresh_token"]
+
+    # Logout with refresh token in header
+    resp = client.post("/api/auth/logout", headers={
+        "Authorization": f"Bearer {refresh_token}"
+    })
     assert resp.status_code == 200
-    # Flask-JWT-Extended clears cookies on logout (access_token_cookie or refresh_token_cookie)
-    set_cookie = resp.headers.get("Set-Cookie", "")
-    assert "token_cookie" in set_cookie  # either cookie cleared
+
+    # Try to use refresh token after logout - should fail
+    refresh_resp = client.post("/api/auth/refresh", headers={
+        "Authorization": f"Bearer {refresh_token}"
+    })
+    assert refresh_resp.status_code == 401
 
 
 def test_role_enforcement_admin_can_access_guards(client, app, seed_site, seed_admin):

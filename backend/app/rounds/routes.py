@@ -240,8 +240,12 @@ def get_current_round():
 @rounds_bp.route("/rounds/start", methods=["POST"])
 @require_active_guard
 def start_round():
-    """Start a new patrol round"""
+    """
+    Start a new patrol round with proper scheduling window.
+    Creates a round that opens immediately and must be started within configured window.
+    """
     user = get_current_user()
+    from flask import current_app
 
     # Check if guard already has an active round
     existing = Round.query.filter(
@@ -252,15 +256,19 @@ def start_round():
     if existing:
         return jsonify({"error": "You already have an active round"}), 400
 
-    # Create new round
+    # Create new round with proper scheduling window
     now = datetime.utcnow()
+    window_minutes = current_app.config.get('ROUND_WINDOW_MINUTES', 15)
+    due_minutes = current_app.config.get('ROUND_DUE_MINUTES', 20)
+
     new_round = Round(
         site_id=user.site_id,
         assigned_guard_id=user.id,
         actual_guard_id=user.id,
         scheduled_for=now,
         window_opens=now,
-        must_start_by=now,
+        must_start_by=now + timedelta(minutes=window_minutes),
+        due_by=now + timedelta(minutes=due_minutes),
         status=RoundStatus.open
     )
 
@@ -303,7 +311,7 @@ def end_round(round_id):
     else:
         round_obj.status = RoundStatus.incomplete
 
-    round_obj.end_time = datetime.utcnow()
+    round_obj.closed_at = datetime.utcnow()
 
     db.session.commit()
 

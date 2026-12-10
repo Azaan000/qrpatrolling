@@ -152,3 +152,66 @@ def job_notify_queue():
             queue.process_pending()
         except Exception as e:
             logger.error(f"Error in job_notify_queue: {e}")
+
+
+def job_create_scheduled_rounds():
+    """
+    Every hour: create Round entries from Schedule entries for the next 24 hours
+    Looks at Schedule entries and creates corresponding Round entries if they don't exist
+    """
+    if not _flask_app:
+        return
+
+    with _flask_app.app_context():
+        try:
+            from app.models.schedule import Schedule, ScheduleStatus
+            from datetime import date
+
+            now = datetime.utcnow()
+            tomorrow = (now + timedelta(days=1)).date()
+
+            # Get schedules for today and tomorrow that are in scheduled status
+            schedules = Schedule.query.filter(
+                Schedule.status == ScheduleStatus.scheduled,
+                Schedule.scheduled_date >= date.today(),
+                Schedule.scheduled_date <= tomorrow
+            ).all()
+
+            created_count = 0
+            for schedule in schedules:
+                # Combine date and time to get scheduled_for datetime
+                scheduled_for = datetime.combine(schedule.scheduled_date, schedule.start_time)
+
+                # Check if round already exists for this schedule
+                existing = Round.query.filter(
+                    Round.site_id == schedule.site_id,
+                    Round.assigned_guard_id == schedule.guard_id,
+                    Round.scheduled_for == scheduled_for
+                ).first()
+
+                if not existing:
+                    # Get config values
+                    window_minutes = _flask_app.config.get('ROUND_WINDOW_MINUTES', 15)
+                    due_minutes = _flask_app.config.get('ROUND_DUE_MINUTES', 20)
+
+                    # Create new round
+                    new_round = Round(
+                        site_id=schedule.site_id,
+                        assigned_guard_id=schedule.guard_id,
+                        scheduled_for=scheduled_for,
+                        window_opens=scheduled_for,
+                        must_start_by=scheduled_for + timedelta(minutes=window_minutes),
+                        due_by=scheduled_for + timedelta(minutes=due_minutes),
+                        status=RoundStatus.scheduled
+                    )
+                    db.session.add(new_round)
+                    created_count += 1
+                    logger.info(f"Created scheduled round for guard {schedule.guard_id} at {scheduled_for}")
+
+            if created_count > 0:
+                db.session.commit()
+                logger.info(f"Created {created_count} scheduled rounds")
+
+        except Exception as e:
+            logger.error(f"Error in job_create_scheduled_rounds: {e}")
+            db.session.rollback()

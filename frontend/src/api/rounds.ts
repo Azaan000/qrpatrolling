@@ -14,15 +14,28 @@ export interface Checkpoint {
 
 export interface Round {
   id: number
-  guard_id: number
-  guard_name: string
-  start_time: string
-  end_time?: string
-  status: 'active' | 'completed' | 'missed' | 'overdue'
-  total_checkpoints: number
-  scanned_checkpoints: number
-  expected_checkpoints: number[]
-  scanned_checkpoint_ids: number[]
+  scheduled_for: string | null
+  window_opens: string | null
+  must_start_by: string | null
+  due_by: string | null
+  status: 'scheduled' | 'open' | 'in_progress' | 'complete' | 'incomplete' | 'missed'
+  started_at: string | null
+  closed_at: string | null
+  assigned_guard: {
+    id: number
+    name: string
+    email: string
+    role: string
+    status: string
+  } | null
+  actual_guard: {
+    id: number
+    name: string
+    email: string
+    role: string
+    status: string
+  } | null
+  is_demo: boolean
 }
 
 export interface Scan {

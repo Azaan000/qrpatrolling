@@ -4,6 +4,7 @@ from io import StringIO
 from flask import Blueprint, request, jsonify, Response
 from flask_jwt_extended import verify_jwt_in_request
 from datetime import datetime, timedelta
+import pytz
 from app.extensions import db
 from app.models.round import Round, RoundStatus
 from app.models.shift import Shift
@@ -26,12 +27,28 @@ def get_reports():
     guard_id = request.args.get("guard_id")
     fmt = request.args.get("format", "json")
 
-    # Parse dates
+    # Parse dates in site's timezone (Asia/Karachi)
+    site_tz = pytz.timezone('Asia/Karachi')
+
     try:
-        d_from = datetime.strptime(date_from, "%Y-%m-%d") if date_from else datetime.utcnow().replace(hour=0, minute=0)
-        d_to = datetime.strptime(date_to, "%Y-%m-%d") if date_to else d_from + timedelta(days=1)
+        if date_from:
+            # Parse as site timezone date and convert to UTC for database query
+            d_from_local = site_tz.localize(datetime.strptime(date_from, "%Y-%m-%d"))
+            d_from = d_from_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        else:
+            # Today in site timezone
+            now_local = datetime.now(site_tz).replace(hour=0, minute=0, second=0, microsecond=0)
+            d_from = now_local.astimezone(pytz.UTC).replace(tzinfo=None)
+
+        if date_to:
+            d_to_local = site_tz.localize(datetime.strptime(date_to, "%Y-%m-%d"))
+            d_to = d_to_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        else:
+            d_to = d_from + timedelta(days=1)
     except ValueError:
-        d_from = datetime.utcnow().replace(hour=0, minute=0)
+        # Fallback: today in site timezone
+        now_local = datetime.now(site_tz).replace(hour=0, minute=0, second=0, microsecond=0)
+        d_from = now_local.astimezone(pytz.UTC).replace(tzinfo=None)
         d_to = d_from + timedelta(days=1)
 
     query = Round.query.filter(

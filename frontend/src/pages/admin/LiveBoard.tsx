@@ -40,40 +40,38 @@ export default function LiveBoard() {
   // Connect to SSE
   useEffect(() => {
     const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api'
-    const eventSource = new EventSource(`${apiUrl}/events`, {
-      withCredentials: true,
-    })
+    const token = localStorage.getItem('access_token')
+
+    if (!token) {
+      return
+    }
+
+    const eventSource = new EventSource(`${apiUrl}/events?token=${token}`)
 
     eventSource.onopen = () => {
-      console.log('SSE Connected')
       setConnected(true)
     }
 
     eventSource.addEventListener('connected', (e: MessageEvent) => {
-      console.log('Connected event:', e.data)
     })
 
     eventSource.addEventListener('round_started', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
-      console.log('Round started:', data)
       setEvents(prev => [{ type: 'round_started', data }, ...prev].slice(0, 50))
     })
 
     eventSource.addEventListener('checkpoint_scanned', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
-      console.log('Checkpoint scanned:', data)
       setEvents(prev => [{ type: 'checkpoint_scanned', data }, ...prev].slice(0, 50))
     })
 
     eventSource.addEventListener('round_ended', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
-      console.log('Round ended:', data)
       setEvents(prev => [{ type: 'round_ended', data }, ...prev].slice(0, 50))
     })
 
     eventSource.addEventListener('scan', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
-      console.log('Scan event:', data)
       setEvents(prev => [{ type: 'scan', data }, ...prev].slice(0, 50))
     })
 

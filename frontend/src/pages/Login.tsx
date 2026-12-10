@@ -22,9 +22,7 @@ export default function Login() {
         localStorage.setItem('device_id', deviceId)
       }
 
-      console.log('Attempting login for:', email)
       await login({ email, password, device_id: deviceId })
-      console.log('Login successful, navigating...')
     } catch (err: any) {
       console.error('Login error:', err)
       setError(err.response?.data?.error || 'Login failed. Please try again.')

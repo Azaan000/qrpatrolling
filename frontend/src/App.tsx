@@ -19,7 +19,6 @@ import ScheduleManagement from './pages/admin/ScheduleManagement'
 import LeaveManagement from './pages/admin/LeaveManagement'
 
 function App() {
-  console.log('App component rendering')
 
   return (
     <Routes>
@@ -51,7 +50,6 @@ function App() {
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
 
-  console.log('ProtectedRoute check:', { user: user?.email, role: user?.role, loading })
 
   if (loading) {
     return (
@@ -63,19 +61,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    console.log('No user, redirecting to login')
     return <Navigate to="/login" replace />
   }
 
   // If admin tries to access guard routes, redirect to admin dashboard
   if (user.role === 'admin') {
-    console.log('Admin accessing guard route, redirecting to /admin')
     return <Navigate to="/admin" replace />
   }
 
   // If guard is not approved, they shouldn't access routes
   if (user.status !== 'approved') {
-    console.log('Guard not approved, redirecting to login')
     return <Navigate to="/login" replace />
   }
 
@@ -85,7 +80,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
 
-  console.log('AdminRoute check:', { user: user?.email, role: user?.role, loading })
 
   if (loading) {
     return (
@@ -97,16 +91,13 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    console.log('No user in AdminRoute, redirecting to login')
     return <Navigate to="/login" replace />
   }
 
   if (user.role !== 'admin') {
-    console.log('Non-admin accessing admin route, redirecting to /guard')
     return <Navigate to="/guard" replace />
   }
 
-  console.log('Admin authenticated, rendering admin content')
   return <>{children}</>
 }
 

@@ -209,7 +209,7 @@ def reset_demo_data():
     # Delete demo rounds and their scans
     demo_rounds = Round.query.filter(
         Round.site_id == user.site_id,
-        Round.notes.like('%Demo%')
+        Round.is_demo == True
     ).all()
 
     rounds_deleted = 0

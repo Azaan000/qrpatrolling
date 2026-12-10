@@ -8,8 +8,8 @@ import queue
 import threading
 import time
 
-# In-memory SSE connections: {client_id: queue.Queue}
-_sse_queues: dict[str, queue.Queue] = {}
+# In-memory SSE connections: {client_id: {'queue': queue.Queue, 'site_id': int}}
+_sse_queues: dict[str, dict] = {}
 _lock = threading.Lock()
 
 
@@ -18,10 +18,13 @@ def get_client_id() -> str:
     return str(uuid.uuid4())
 
 
-def register_client(client_id: str) -> None:
-    """Add a client's queue."""
+def register_client(client_id: str, site_id: int) -> None:
+    """Add a client's queue with site_id."""
     with _lock:
-        _sse_queues[client_id] = queue.Queue(maxsize=100)
+        _sse_queues[client_id] = {
+            'queue': queue.Queue(maxsize=100),
+            'site_id': site_id
+        }
 
 
 def unregister_client(client_id: str) -> None:
@@ -31,13 +34,17 @@ def unregister_client(client_id: str) -> None:
 
 
 def broadcast_event(event_type: str, data: dict, site_id: int = None) -> None:
-    """Push an event to all connected clients (optionally filtered by site_id)."""
+    """Push an event to all connected clients filtered by site_id."""
     with _lock:
-        queues = list(_sse_queues.values())
+        clients = list(_sse_queues.items())
 
-    # TODO: Filter by site_id when client registration includes it
     event = f"event: {event_type}\ndata: {json.dumps(data)}\n\n"
-    for q in queues:
+    for client_id, client_data in clients:
+        # Filter by site_id if provided
+        if site_id is not None and client_data['site_id'] != site_id:
+            continue
+
+        q = client_data['queue']
         try:
             q.put_nowait(event)
         except queue.Full:
@@ -60,10 +67,10 @@ def stream_events():
         return jsonify({"error": "User not found"}), 404
 
     client_id = get_client_id()
-    register_client(client_id)
+    register_client(client_id, user.site_id)
 
     def event_stream():
-        q = _sse_queues[client_id]
+        q = _sse_queues[client_id]['queue']
         yield f"event: connected\ndata: {{\"client_id\": \"{client_id}\"}}\n\n"
 
         # 30-second keepalive ping

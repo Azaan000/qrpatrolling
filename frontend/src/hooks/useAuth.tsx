@@ -41,24 +41,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (data: LoginRequest) => {
     try {
-      console.log('Login API call starting...')
       const response = await authApi.login(data)
-      console.log('Login response received:', { role: response.user.role, status: response.user.status })
 
       localStorage.setItem('access_token', response.access_token)
       setUser(response.user)
 
-      console.log('User state updated, navigating based on role:', response.user.role)
-
       // Use replace to avoid back button issues and ensure clean navigation
       if (response.user.role === 'admin') {
-        console.log('Navigating to /admin')
         navigate('/admin', { replace: true })
       } else if (response.user.role === 'guard') {
-        console.log('Navigating to /guard')
         navigate('/guard', { replace: true })
       } else {
-        console.log('Unknown role, navigating to /')
         navigate('/', { replace: true })
       }
     } catch (error) {

@@ -115,6 +115,10 @@ def _start_scheduler(app, scheduler):
         sj.job_notify_queue,
         "interval", seconds=30, id="notify_queue", replace_existing=True,
     )
+    scheduler.add_job(
+        sj.job_create_scheduled_rounds,
+        "interval", hours=1, id="create_scheduled_rounds", replace_existing=True,
+    )
 
     if not scheduler.running:
         scheduler.start()

@@ -6,8 +6,6 @@ import { AuthProvider } from './hooks/useAuth'
 import App from './App'
 import './index.css'
 
-console.log('main.tsx loading...')
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -17,8 +15,6 @@ const queryClient = new QueryClient({
     },
   },
 })
-
-console.log('Rendering React app...')
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -31,5 +27,3 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </React.StrictMode>,
 )
-
-console.log('React app rendered')

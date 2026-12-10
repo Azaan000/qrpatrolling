@@ -16,7 +16,6 @@ export default function Register() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Register form submitted')
     setError('')
     setLoading(true)
 
@@ -255,7 +254,6 @@ export default function Register() {
               type="submit"
               disabled={loading}
               onClick={(e) => {
-                console.log('Button clicked!', e)
                 e.stopPropagation()
               }}
               className="w-full btn btn-primary py-4 text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed relative overflow-hidden group z-50"
