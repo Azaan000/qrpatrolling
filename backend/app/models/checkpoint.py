@@ -42,7 +42,6 @@ class Checkpoint(db.Model):
             "site_id": self.site_id,
             "sequence": self.order,  # Map 'order' to 'sequence' for frontend
             "name": self.name,
-            "qr_code": self.qr_code or f"CP-{self.id:04d}",
             "location": self.location or self.area,
             "floor": self.floor,
             "instructions": self.instructions,

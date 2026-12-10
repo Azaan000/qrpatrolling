@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Scan from './pages/Scan'
 import GuardDashboard from './pages/guard/Dashboard'
 import PatrolRound from './pages/guard/PatrolRound'
 import GuardLeaveRequest from './pages/guard/LeaveRequest'
@@ -24,6 +25,7 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/scan" element={<Scan />} />
 
       <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
       <Route path="/guard/patrol/:roundId" element={<ProtectedRoute><PatrolRound /></ProtectedRoute>} />

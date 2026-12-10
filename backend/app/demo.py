@@ -12,7 +12,7 @@ from app.models.round import Round, RoundStatus
 from app.models.scan import Scan
 from app.models.tokens import QrNonce
 from app.auth.decorators import get_current_user
-from app.security.qr_tokens import qr_token_manager
+from app.qr import sign_checkpoint_token, get_or_create_stable_nonce
 
 demo_bp = Blueprint('demo', __name__)
 
@@ -80,7 +80,7 @@ def simulate_round():
 
     for i, checkpoint in enumerate(checkpoints):
         # Generate realistic token and nonce
-        token, nonce = qr_token_manager.generate_token(checkpoint.id, checkpoint.token_secret)
+        token, nonce = sign_checkpoint_token(checkpoint.id, checkpoint.token_secret)
 
         # Record nonce as used
         qr_nonce = QrNonce(
@@ -177,8 +177,13 @@ def generate_qr_code(checkpoint_id):
         return jsonify({"error": "Access denied"}), 403
 
     # Generate signed QR data
-    from app.security.qr_tokens import generate_checkpoint_qr_data
-    qr_data = generate_checkpoint_qr_data(checkpoint.id, checkpoint.token_secret)
+    token, nonce = sign_checkpoint_token(checkpoint, get_or_create_stable_nonce(checkpoint))
+    qr_data = {
+        'token': token,
+        'nonce': nonce,
+        'checkpoint_id': checkpoint.id,
+        'url': f'/scan?t={token}&cp={checkpoint.id}&n={nonce}'
+    }
 
     return jsonify({
         'checkpoint': checkpoint.to_dict(),
