@@ -9,7 +9,7 @@ from app.models.round import Round, RoundStatus
 from app.models.checkpoint import Checkpoint
 from app.models.scan import Scan
 from app.auth.decorators import require_active_guard, get_current_user
-from app.rounds.enhanced_validator import validate_scan
+from app.rounds.validator import validate_scan
 from app.sse import broadcast_event
 
 rounds_bp = Blueprint("rounds", __name__)
@@ -164,19 +164,11 @@ def scan_checkpoint():
                     checkpoint_id=checkpoint_id,
                     guard_id=user.id
                 )
-            elif result.action == "round_completed":
+            elif result.action in ["round_complete", "round_incomplete"]:
                 send_notification(
                     site_id=user.site_id,
-                    event_type='round_completed',
-                    message=f"Round completed by {user.name}",
-                    round_id=result.round.id,
-                    guard_id=user.id
-                )
-            elif result.action == "round_incomplete":
-                send_notification(
-                    site_id=user.site_id,
-                    event_type='round_incomplete',
-                    message=f"Round incomplete - {user.name} did not scan all checkpoints",
+                    event_type='round_completed' if result.action == "round_complete" else 'round_incomplete',
+                    message=f"Round {'completed' if result.action == 'round_complete' else 'incomplete'} by {user.name}",
                     round_id=result.round.id,
                     guard_id=user.id
                 )
@@ -193,7 +185,6 @@ def scan_checkpoint():
         return jsonify({
             "valid": False,
             "reason": result.reason,
-            "scan": result.scan.to_dict() if result.scan else None,
         }), 422
 
 
@@ -283,79 +274,6 @@ def start_round():
     })
 
     return jsonify(new_round.to_dict()), 201
-
-
-@rounds_bp.route("/rounds/<int:round_id>/scan", methods=["POST"])
-@require_active_guard
-def scan_checkpoint_by_round(round_id):
-    """Scan a checkpoint for a specific round"""
-    user = get_current_user()
-
-    # Verify round belongs to this guard
-    round_obj = Round.query.get_or_404(round_id)
-    if round_obj.assigned_guard_id != user.id and round_obj.actual_guard_id != user.id:
-        return jsonify({"error": "Access denied"}), 403
-
-    if round_obj.status not in [RoundStatus.open, RoundStatus.in_progress]:
-        return jsonify({"error": "Round is not active"}), 400
-
-    data = request.get_json(silent=True) or {}
-    qr_code = data.get("qr_code")
-    latitude = data.get("latitude")
-    longitude = data.get("longitude")
-    notes = data.get("notes")
-
-    if not qr_code:
-        return jsonify({"error": "qr_code is required"}), 400
-
-    # Find checkpoint by QR code
-    checkpoint = Checkpoint.query.filter_by(
-        qr_code=qr_code,
-        site_id=user.site_id,
-        active=True
-    ).first()
-
-    if not checkpoint:
-        return jsonify({"error": "Invalid QR code"}), 404
-
-    # Check if already scanned in this round
-    from app.models.scan import Scan
-    existing_scan = Scan.query.filter_by(
-        round_id=round_id,
-        checkpoint_id=checkpoint.id
-    ).first()
-
-    if existing_scan:
-        return jsonify({"error": "Checkpoint already scanned in this round"}), 400
-
-    # Create scan
-    import uuid
-    scan = Scan(
-        round_id=round_id,
-        checkpoint_id=checkpoint.id,
-        guard_id=user.id,
-        server_time=datetime.utcnow(),
-        client_time=data.get('client_time'),
-        idempotency_key=str(uuid.uuid4())
-    )
-
-    db.session.add(scan)
-
-    # Update round status
-    if round_obj.status == RoundStatus.open:
-        round_obj.status = RoundStatus.in_progress
-        round_obj.started_at = datetime.utcnow()
-
-    db.session.commit()
-
-    # Broadcast event
-    broadcast_event("checkpoint_scanned", {
-        "scan": scan.to_dict(),
-        "round": round_obj.to_dict(),
-        "checkpoint": checkpoint.to_dict()
-    })
-
-    return jsonify(scan.to_dict()), 201
 
 
 @rounds_bp.route("/rounds/<int:round_id>/end", methods=["POST"])

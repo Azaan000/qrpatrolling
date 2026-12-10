@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from app.extensions import db
-from app.models.user import User, UserStatus
+from app.models.user import User, UserStatus, UserRole
 from app.models.checkpoint import Checkpoint
 from app.models.round import Round, RoundStatus
 from app.models.scan import Scan
@@ -51,6 +51,16 @@ def validate_scan(
     if not checkpoint:
         return _reject(guard, checkpoint_id, server_time, client_time,
                        idempotency_key, "Unknown checkpoint")
+
+    # ── Check site_id match ───────────────────────────────────────────────────
+    if checkpoint.site_id != guard.site_id:
+        return _reject(guard, checkpoint_id, server_time, client_time,
+                       idempotency_key, "Checkpoint not in your site")
+
+    # ── Check guard role ──────────────────────────────────────────────────────
+    if guard.role != UserRole.guard:
+        return _reject(guard, checkpoint_id, server_time, client_time,
+                       idempotency_key, "Only guards can scan checkpoints")
 
     # ── Rule 1: HMAC token ────────────────────────────────────────────────────
     if not verify_checkpoint_token(token, nonce, checkpoint):
