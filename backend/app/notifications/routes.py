@@ -6,6 +6,8 @@ from app.models.notification import Notification, NotificationStatus
 from app.notifications.queue import send_notification
 from app.extensions import db
 import os
+import hmac
+import hashlib
 
 notifications_bp = Blueprint('notifications', __name__)
 
@@ -101,12 +103,27 @@ def send_test_notification():
 def whatsapp_webhook():
     """
     WhatsApp webhook for delivery status updates
-    Called by WhatsApp Cloud API
+    Called by WhatsApp Cloud API with X-Hub-Signature-256 verification
     """
     try:
-        data = request.get_json()
+        # Verify X-Hub-Signature-256
+        signature = request.headers.get('X-Hub-Signature-256', '')
+        app_secret = os.getenv('WHATSAPP_APP_SECRET', '')
 
-        # Verify webhook (optional - add signature verification in production)
+        if app_secret:
+            # Compute expected signature
+            body = request.get_data()
+            expected_signature = 'sha256=' + hmac.new(
+                app_secret.encode('utf-8'),
+                body,
+                hashlib.sha256
+            ).hexdigest()
+
+            # Constant-time comparison to prevent timing attacks
+            if not hmac.compare_digest(signature, expected_signature):
+                return jsonify({'error': 'Invalid signature'}), 403
+
+        data = request.get_json()
         if not data:
             return jsonify({'error': 'No data'}), 400
 

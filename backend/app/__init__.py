@@ -18,6 +18,9 @@ def create_app(config=None):
     cfg = config or get_config()
     app.config.from_object(cfg)
 
+    # Validate critical config values (refuses to start with default secrets in production)
+    cfg.validate()
+
     # Init extensions
     db.init_app(app)
     migrate.init_app(app, db)

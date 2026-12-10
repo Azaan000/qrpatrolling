@@ -1,9 +1,8 @@
 import secrets
 from datetime import datetime
-from flask import Blueprint, request, jsonify, make_response
+from flask import Blueprint, request, jsonify
 from flask_jwt_extended import (
-    verify_jwt_in_request, get_jwt, get_jwt_identity,
-    set_access_cookies, set_refresh_cookies, unset_jwt_cookies,
+    verify_jwt_in_request, get_jwt, get_jwt_identity
 )
 from app.extensions import db, limiter
 from app.models.user import User, UserRole, UserStatus
@@ -79,13 +78,11 @@ def register():
 
     if status == UserStatus.approved:
         tokens = make_tokens(user)
-        resp = make_response(jsonify({
+        return jsonify({
             "user": user.to_dict(),
             "access_token": tokens["access_token"],
-        }), 201)
-        set_access_cookies(resp, tokens["access_token"])
-        set_refresh_cookies(resp, tokens["refresh_token"])
-        return resp
+            "refresh_token": tokens["refresh_token"],
+        }), 201
 
     return jsonify({"user": user.to_dict(), "message": "Account pending approval"}), 201
 
@@ -119,13 +116,11 @@ def login():
     db.session.commit()
 
     tokens = make_tokens(user)
-    resp = make_response(jsonify({
+    return jsonify({
         "user": user.to_dict(),
         "access_token": tokens["access_token"],
-    }))
-    set_access_cookies(resp, tokens["access_token"])
-    set_refresh_cookies(resp, tokens["refresh_token"])
-    return resp
+        "refresh_token": tokens["refresh_token"],
+    })
 
 
 @auth_bp.route("/refresh", methods=["POST", "OPTIONS"])
@@ -148,10 +143,10 @@ def refresh():
         return jsonify({"error": "User not found"}), 404
 
     tokens = rotate_refresh_token(jti, user)
-    resp = make_response(jsonify({"access_token": tokens["access_token"]}))
-    set_access_cookies(resp, tokens["access_token"])
-    set_refresh_cookies(resp, tokens["refresh_token"])
-    return resp
+    return jsonify({
+        "access_token": tokens["access_token"],
+        "refresh_token": tokens["refresh_token"],
+    })
 
 
 @auth_bp.route("/logout", methods=["POST", "OPTIONS"])
@@ -165,9 +160,7 @@ def logout():
             revoke_refresh_token(claims.get("jti", ""))
     except Exception:
         pass
-    resp = make_response(jsonify({"message": "Logged out"}))
-    unset_jwt_cookies(resp)
-    return resp
+    return jsonify({"message": "Logged out"})
 
 
 @auth_bp.route("/me", methods=["GET"])

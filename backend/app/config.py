@@ -22,10 +22,10 @@ class Config:
 
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
-    JWT_TOKEN_LOCATION = ["headers", "cookies"]
-    JWT_COOKIE_SECURE = False  # True in production (HTTPS)
+    JWT_TOKEN_LOCATION = ["headers"]  # Header-only auth (no cookies) for API security
+    JWT_COOKIE_SECURE = False
     JWT_COOKIE_SAMESITE = "Lax"
-    JWT_COOKIE_CSRF_PROTECT = False  # TODO: Enable CSRF protection or switch to header-only auth
+    JWT_COOKIE_CSRF_PROTECT = False  # N/A - using header-only auth
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
