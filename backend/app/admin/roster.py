@@ -4,18 +4,22 @@ from app.extensions import db
 from app.models.roster import Roster
 from app.models.shift import Shift
 from app.models.user import User, UserRole
-from app.auth.decorators import require_admin
+from app.auth.decorators import require_admin, get_current_user
 import json
 
 roster_bp = Blueprint("roster", __name__)
 
 
 @roster_bp.route("/roster", methods=["GET"])
+@require_admin
 def get_roster():
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
     shift_id = request.args.get("shift_id")
 
-    query = Roster.query.join(User).filter(User.site_id == site_id)
+    query = Roster.query.join(User).filter(User.site_id == user.site_id)
     if shift_id:
         query = query.filter(Roster.shift_id == int(shift_id))
 
@@ -37,7 +41,10 @@ def get_roster():
 @roster_bp.route("/roster", methods=["PUT"])
 @require_admin
 def update_roster():
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
     data = request.get_json(silent=True) or {}
     shift_id = data.get("shift_id")
     positions = data.get("positions", [])  # list of {user_id, rotation_position}

@@ -8,15 +8,19 @@ from app.extensions import db
 from app.models.round import Round, RoundStatus
 from app.models.shift import Shift
 from app.models.user import User
-from app.auth.decorators import require_admin
+from app.auth.decorators import require_admin, get_current_user
 
 reports_bp = Blueprint("reports", __name__)
 
 
 @reports_bp.route("/reports", methods=["GET"])
+@require_admin
 def get_reports():
     """Guard-level summary with date range filter."""
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
     guard_id = request.args.get("guard_id")
@@ -31,7 +35,7 @@ def get_reports():
         d_to = d_from + timedelta(days=1)
 
     query = Round.query.filter(
-        Round.site_id == site_id,
+        Round.site_id == user.site_id,
         Round.scheduled_for >= d_from,
         Round.scheduled_for < d_to,
     )

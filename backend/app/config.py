@@ -1,23 +1,42 @@
 import os
 from datetime import timedelta
+import sys
 
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "jwt-secret-change-in-production")
+
+    # Refuse to start with default secrets in production
+    @classmethod
+    def validate(cls):
+        """Validate critical config values before app starts."""
+        env = os.environ.get("FLASK_ENV", "development")
+        if env == "production":
+            if cls.SECRET_KEY == "dev-secret-change-in-production":
+                print("FATAL: SECRET_KEY must be changed in production!", file=sys.stderr)
+                sys.exit(1)
+            if cls.JWT_SECRET_KEY == "jwt-secret-change-in-production":
+                print("FATAL: JWT_SECRET_KEY must be changed in production!", file=sys.stderr)
+                sys.exit(1)
+
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
     JWT_TOKEN_LOCATION = ["headers", "cookies"]
     JWT_COOKIE_SECURE = False  # True in production (HTTPS)
     JWT_COOKIE_SAMESITE = "Lax"
-    JWT_COOKIE_CSRF_PROTECT = False  # handled manually
+    JWT_COOKIE_CSRF_PROTECT = False  # TODO: Enable CSRF protection or switch to header-only auth
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # First-user admin signup (only when explicitly enabled)
+    ALLOW_FIRST_ADMIN_SIGNUP = os.environ.get("ALLOW_FIRST_ADMIN_SIGNUP", "false").lower() == "true"
 
     WHATSAPP_PROVIDER = os.environ.get("WHATSAPP_PROVIDER", "mock")
     WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
     WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
     WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "verify-token")
+    WHATSAPP_APP_SECRET = os.environ.get("WHATSAPP_APP_SECRET", "")  # For X-Hub-Signature-256 verification
 
     TZ = os.environ.get("TZ", "Asia/Karachi")
 

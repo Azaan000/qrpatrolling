@@ -10,6 +10,7 @@ from reportlab.pdfgen import canvas as pdf_canvas
 from app.extensions import db
 from app.models.checkpoint import Checkpoint
 from app.auth.decorators import require_admin, get_current_user
+from app.models.user import UserRole
 
 checkpoints_bp = Blueprint("checkpoints", __name__)
 
@@ -147,13 +148,9 @@ def delete_checkpoint(checkpoint_id):
 
 
 @checkpoints_bp.route("/checkpoints/<int:checkpoint_id>/qr", methods=["GET"])
+@require_admin
 def get_checkpoint_qr(checkpoint_id):
-    """Generate QR code image for a checkpoint"""
-    try:
-        verify_jwt_in_request()
-    except Exception:
-        return jsonify({"error": "Authentication required"}), 401
-
+    """Generate QR code image for a checkpoint - admin only"""
     user = get_current_user()
     checkpoint = Checkpoint.query.get_or_404(checkpoint_id)
 
@@ -186,13 +183,9 @@ def get_checkpoint_qr(checkpoint_id):
 
 
 @checkpoints_bp.route("/checkpoints/qr-sheet", methods=["GET"])
+@require_admin
 def generate_qr_sheet():
-    """Generate PDF sheet with all checkpoint QR codes"""
-    try:
-        verify_jwt_in_request()
-    except Exception:
-        return jsonify({"error": "Authentication required"}), 401
-
+    """Generate PDF sheet with all checkpoint QR codes - admin only"""
     user = get_current_user()
 
     checkpoints = Checkpoint.query.filter_by(
@@ -282,13 +275,9 @@ def generate_qr_sheet():
 
 
 @checkpoints_bp.route("/checkpoints/qr-data", methods=["GET"])
+@require_admin
 def get_qr_data():
-    """Get QR code data as base64 for all checkpoints"""
-    try:
-        verify_jwt_in_request()
-    except Exception:
-        return jsonify({"error": "Authentication required"}), 401
-
+    """Get QR code data as base64 for all checkpoints - admin only"""
     user = get_current_user()
 
     checkpoints = Checkpoint.query.filter_by(

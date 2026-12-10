@@ -44,7 +44,12 @@ def register():
 
     # Decide role and status
     is_first_user = User.query.filter_by(site_id=site.id).count() == 0
-    if is_first_user:
+
+    # First-user admin signup only when ALLOW_FIRST_ADMIN_SIGNUP env var is true
+    from flask import current_app
+    allow_first_admin = current_app.config.get('ALLOW_FIRST_ADMIN_SIGNUP', False)
+
+    if is_first_user and allow_first_admin:
         role = UserRole.admin
         status = UserStatus.approved
         invited_by = None
