@@ -8,6 +8,10 @@ from .scan import Scan
 from .notification import Notification, NotificationStatus
 from .audit_log import AuditLog
 from .tokens import RefreshToken, QrNonce
+from .shift_template import ShiftTemplate
+from .schedule import Schedule, ScheduleStatus
+from .guard_availability import GuardAvailability
+from .leave_request import LeaveRequest, LeaveStatus
 
 __all__ = [
     "Site", "User", "UserRole", "UserStatus",
@@ -15,4 +19,6 @@ __all__ = [
     "Round", "RoundStatus", "Scan",
     "Notification", "NotificationStatus",
     "AuditLog", "RefreshToken", "QrNonce",
+    "ShiftTemplate", "Schedule", "ScheduleStatus",
+    "GuardAvailability", "LeaveRequest", "LeaveStatus",
 ]

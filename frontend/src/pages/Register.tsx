@@ -16,6 +16,7 @@ export default function Register() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    console.log('Register form submitted')
     setError('')
     setLoading(true)
 
@@ -70,7 +71,7 @@ export default function Register() {
         <div className="absolute top-20 left-20 w-72 h-72 bg-neon-green/20 rounded-full blur-3xl animate-float"></div>
         <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float" style={{animationDelay: '1s'}}></div>
 
-        <div className="max-w-md w-full relative z-10">
+        <div className="max-w-md w-full relative z-50">
           <div className="card-premium text-center backdrop-blur-2xl animate-slide-in">
             <div className="mb-6">
               <div className="inline-block p-5 bg-gradient-to-br from-neon-green/20 to-emerald-500/20 rounded-full mb-4 icon-glow">
@@ -104,11 +105,30 @@ export default function Register() {
       <div className="absolute inset-0 bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy"></div>
 
       {/* Floating Orbs */}
-      <div className="absolute top-20 left-20 w-72 h-72 bg-cyber-blue/20 rounded-full blur-3xl animate-float"></div>
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float" style={{animationDelay: '1s'}}></div>
-      <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-neon-green/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
+      <div className="absolute top-20 left-20 w-72 h-72 bg-cyber-blue/20 rounded-full blur-3xl animate-float pointer-events-none"></div>
+      <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '1s'}}></div>
+      <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-neon-green/10 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '2s'}}></div>
 
-      <div className="max-w-md w-full relative z-10">
+      <div className="max-w-md w-full relative z-50">
+        {/* Debug Test Button */}
+        <button
+          onClick={() => alert('TEST BUTTON WORKS!')}
+          style={{
+            position: 'fixed',
+            top: '10px',
+            right: '10px',
+            zIndex: 9999,
+            padding: '10px 20px',
+            background: 'red',
+            color: 'white',
+            border: 'none',
+            cursor: 'pointer',
+            pointerEvents: 'auto'
+          }}
+        >
+          TEST CLICK
+        </button>
+
         {/* Logo and Title */}
         <div className="text-center mb-8 float-animation">
           <div className="inline-block p-5 bg-gradient-to-br from-cyber-blue/20 to-electric-purple/20 rounded-3xl mb-6 backdrop-blur-sm border border-cyan-500/30">
@@ -234,7 +254,12 @@ export default function Register() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full btn btn-primary py-4 text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed relative overflow-hidden group"
+              onClick={(e) => {
+                console.log('Button clicked!', e)
+                e.stopPropagation()
+              }}
+              className="w-full btn btn-primary py-4 text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed relative overflow-hidden group z-50"
+              style={{ pointerEvents: 'auto', cursor: 'pointer', position: 'relative' }}
             >
               {loading ? (
                 <span className="flex items-center justify-center">

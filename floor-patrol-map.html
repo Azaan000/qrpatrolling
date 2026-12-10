@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Floor Patrol Plan</title>
-<meta name="description" content="Six QR checkpoints on the ground floor layout, with patrol route and distances.">
+<meta name="description" content="Seven QR checkpoints on the ground floor layout, with patrol route and distances.">
 <style>
 :root{
   --asphalt:#1d2025;--concrete:#e4e6e8;--blue:#1b4f9c;--yellow:#f4c20d;--green:#1f7a45;--red:#c8321e;
@@ -73,18 +73,18 @@ header{padding:26px 0 18px}
 <body>
 <header class="wrap">
   <h1>Ground floor patrol plan</h1>
-  <p class="lede">Six QR checkpoints on the 225 ft ground floor layout. The guard walks one loop and returns to Gate #01. Scanning Gate #01 again closes the round, and the manager is notified of every scan as it happens.</p>
+  <p class="lede">Seven QR checkpoints on the 225 ft ground floor layout. The guard walks one loop and returns to Gate #01. Scanning Gate #01 again closes the round, and the manager is notified of every scan as it happens.</p>
 </header>
 
 <div class="wrap layout">
   <div>
     <div class="stats">
-      <div class="stat"><b>6</b><span>Checkpoints</span></div>
+      <div class="stat"><b>7</b><span>Checkpoints</span></div>
       <div class="stat"><b id="tot">-</b><span>One round, approx.</span></div>
       <div class="stat"><b id="elapsed">0</b><span>Rounds completed in demo</span></div>
     </div>
     <div class="mapbox">
-      <svg id="map" viewBox="40 140 1470 870" role="img" aria-label="Ground floor layout with six numbered checkpoints and a patrol route from Gate 1 on the left around the floor to the right-hand gate"></svg>
+      <svg id="map" viewBox="40 140 1470 870" role="img" aria-label="Ground floor layout with seven numbered checkpoints and a patrol route from Gate 1 on the left around the floor, through the right-hand gate and the bottom aisle, and back to Gate 1"></svg>
     </div>
     <div class="controls">
       <button class="btn" id="play">Play patrol</button>
@@ -98,7 +98,7 @@ header{padding:26px 0 18px}
       <span><i style="background:#9ccc5a"></i>Weaving machines</span>
       <span><i style="background:#1b4f9c"></i>Checkpoint</span>
     </div>
-    <p class="note">The route continues from checkpoint 6 back along the bottom aisle to Gate #01. Layout redrawn from the photographed floor plan, so shapes are simplified. Checkpoint positions follow the marks on the map and should be confirmed on site. Distances use the 225 ft scale on the plan and are approximate.</p>
+    <p class="note">The route continues from checkpoint 6 back along the bottom aisle, through checkpoint 7, to Gate #01. Layout redrawn from the photographed floor plan, so shapes are simplified. Checkpoint positions follow the marks on the map and should be confirmed on site. Distances use the 225 ft scale on the plan and are approximate.</p>
   </div>
 
   <aside>
@@ -120,7 +120,7 @@ header{padding:26px 0 18px}
   <section class="checks">
     <h2>How scans are verified on this floor</h2>
     <ul>
-      <li><strong>A round closes at Gate #01.</strong> The round is complete when Checkpoint 1 is scanned again after checkpoints 2 to 6. If any checkpoint was skipped, the round is marked incomplete and the manager is alerted.</li>
+      <li><strong>A round closes at Gate #01.</strong> The round is complete when Checkpoint 1 is scanned again after checkpoints 2 to 7. If any checkpoint was skipped, the round is marked incomplete and the manager is alerted.</li>
       <li><strong>Signed QR code.</strong> Each sticker holds a secret token. A copied or invented code is rejected.</li>
       <li><strong>Server time.</strong> The scan time comes from the server, not the phone.</li>
       <li><strong>Minimum walking time.</strong> Scans that arrive faster than a person can walk between two checkpoints are flagged. The route distances here set those limits.</li>
@@ -242,14 +242,15 @@ header{padding:26px 0 18px}
   txt(970,872,'Underground tank 33 x 55 ft',{fs:17,w:500,fill:'#464c54'});
 
   /* route */
-  var pts=[[345,945],[345,905],[100,905],[100,700],[100,262],[310,262],[715,238],[1275,218],[1275,905],[1325,905],[345,905],[345,945]];
+  var pts=[[345,945],[345,905],[100,905],[100,700],[100,262],[310,262],[715,238],[1275,218],[1275,905],[1325,905],[700,905],[345,905],[345,945]];
   var cps=[
     {n:1,name:'Gate #01 (left)',area:'Entry, bottom left',near:'Next to the stairs and cargo lift',vi:0,lx:0,ly:-44},
     {n:2,name:'Rexene plant',area:'Left wall',near:'Heating chambers and electric panel',vi:3,lx:62,ly:0,anchor:'start'},
     {n:3,name:'Stenter side',area:'Top left corner of the aisle',near:'Padder and stenter entry',vi:5,lx:0,ly:-40},
     {n:4,name:'Dyeing area',area:'Top, above Hydro',near:'Hydro tank, dyeing machines',vi:6,lx:0,ly:-40},
     {n:5,name:'Weaving and inspection',area:'Top right',near:'End of weaving machine area, inspection',vi:7,lx:0,ly:-40},
-    {n:6,name:'Right gate and security',area:'Bottom right',near:'Security and fire office, gate #01',vi:9,lx:0,ly:-44}
+    {n:6,name:'Right gate and security',area:'Bottom right',near:'Security and fire office, gate #01',vi:9,lx:0,ly:-44},
+    {n:7,name:'Boiler and cooling tower',area:'Bottom middle, on the way back',near:'Oil heated boiler, cooling tower, RO tank',vi:10,lx:0,ly:-44}
   ];
   var route=el('polyline',{points:pts.map(function(p){return p.join(',');}).join(' '),fill:'none',stroke:'#1b4f9c','stroke-width':7,
     'stroke-dasharray':'4 14','stroke-linecap':'round',opacity:.85});
@@ -364,7 +365,7 @@ header{padding:26px 0 18px}
           }else{
             mark(0,GREEN_C);
             addLog(tm,'Round '+round+' closed at Gate #01','ok','Complete');
-            notify('done','Round '+round+' complete','All 6 checkpoints scanned. Back at Gate #01 at '+tm+'. Time: '+dur(secsAt(total))+'.');
+            notify('done','Round '+round+' complete','All '+cps.length+' checkpoints scanned. Back at Gate #01 at '+tm+'. Time: '+dur(secsAt(total))+'.');
             completed++;doneEl.textContent=String(completed);
           }
         }else if(c.n===skip){

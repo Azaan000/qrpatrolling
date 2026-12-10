@@ -35,6 +35,7 @@ def create_app(config=None):
     from app.notifications.routes import notifications_bp
     from app.sse import sse_bp
     from app.demo import demo_bp
+    from app.schedules import shift_templates_bp, schedules_bp, leave_requests_bp, availability_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(rounds_bp, url_prefix="/api")
@@ -46,6 +47,10 @@ def create_app(config=None):
     app.register_blueprint(notifications_bp, url_prefix="/api")
     app.register_blueprint(sse_bp, url_prefix="/api")
     app.register_blueprint(demo_bp, url_prefix="/api/demo")
+    app.register_blueprint(shift_templates_bp, url_prefix="/api")
+    app.register_blueprint(schedules_bp, url_prefix="/api")
+    app.register_blueprint(leave_requests_bp, url_prefix="/api")
+    app.register_blueprint(availability_bp, url_prefix="/api")
 
     # CORS headers for dev
     @app.after_request

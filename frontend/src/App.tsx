@@ -4,6 +4,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import GuardDashboard from './pages/guard/Dashboard'
 import PatrolRound from './pages/guard/PatrolRound'
+import GuardLeaveRequest from './pages/guard/LeaveRequest'
 import AdminDashboard from './pages/admin/Dashboard'
 import CheckpointManagement from './pages/admin/Checkpoints'
 import QRCodeDownload from './pages/admin/QRCodeDownload'
@@ -12,6 +13,9 @@ import GuardManagement from './pages/admin/GuardManagement'
 import GuardApproval from './pages/admin/GuardApproval'
 import Reports from './pages/admin/Reports'
 import RosterManagement from './pages/admin/RosterManagement'
+import ShiftTemplates from './pages/admin/ShiftTemplates'
+import ScheduleManagement from './pages/admin/ScheduleManagement'
+import LeaveManagement from './pages/admin/LeaveManagement'
 
 function App() {
   console.log('App component rendering')
@@ -23,6 +27,7 @@ function App() {
 
       <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
       <Route path="/guard/patrol/:roundId" element={<ProtectedRoute><PatrolRound /></ProtectedRoute>} />
+      <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />
 
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />
@@ -32,6 +37,9 @@ function App() {
       <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
       <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />
       <Route path="/admin/reports" element={<AdminRoute><Reports /></AdminRoute>} />
+      <Route path="/admin/shift-templates" element={<AdminRoute><ShiftTemplates /></AdminRoute>} />
+      <Route path="/admin/schedule" element={<AdminRoute><ScheduleManagement /></AdminRoute>} />
+      <Route path="/admin/leave-requests" element={<AdminRoute><LeaveManagement /></AdminRoute>} />
 
       <Route path="/" element={<Navigate to="/login" replace />} />
     </Routes>

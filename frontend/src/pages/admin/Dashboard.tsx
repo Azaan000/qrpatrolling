@@ -210,7 +210,7 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/roster" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/schedule" className="card-premium group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
               <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors icon-glow">
                 <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -218,8 +218,8 @@ export default function AdminDashboard() {
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-purple-400 transition-colors">Roster</h3>
-                <p className="text-xs text-slate-400">Schedule shifts</p>
+                <h3 className="font-bold text-white group-hover:text-purple-400 transition-colors">Schedule</h3>
+                <p className="text-xs text-slate-400">Manage shifts</p>
               </div>
             </div>
           </Link>

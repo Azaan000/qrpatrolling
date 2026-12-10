@@ -1,50 +1,133 @@
+"""
+Notification queue processor
+Runs in background via APScheduler
+Processes pending notifications with retries and backoff
+"""
+import logging
 from datetime import datetime, timedelta
 from app.extensions import db
 from app.models.notification import Notification, NotificationStatus
-from app.notifications.mock_provider import MockProvider
-from app.notifications.cloud_direct import CloudDirectProvider
-from app.notifications.cloud_group import CloudGroupProvider
+from app.notifications.providers import get_provider
+import os
+
+logger = logging.getLogger(__name__)
 
 
-def process_notification_queue():
-    """APScheduler job: send pending notifications with retry backoff."""
-    from flask import current_app
+class NotificationQueue:
+    """Background queue processor for notifications"""
 
-    pending = Notification.query.filter(
-        Notification.status == NotificationStatus.pending,
-        Notification.attempts < 3,
-    ).filter(
-        (Notification.next_retry_at == None) | (Notification.next_retry_at <= datetime.utcnow())
-    ).limit(10).all()
+    def __init__(self):
+        self.max_attempts = 3
+        self.retry_delays = [60, 300, 900]  # 1 min, 5 min, 15 min
 
-    for n in pending:
-        n.attempts += 1
+    def process_pending(self):
+        """Process all pending notifications"""
+        from app import create_app
+        app = create_app()
 
-        provider_name = n.provider
-        if provider_name == "mock":
-            provider = MockProvider()
-        elif provider_name == "cloud_direct":
-            provider = CloudDirectProvider()
-        elif provider_name == "cloud_group":
-            provider = CloudGroupProvider()
+        with app.app_context():
+            try:
+                # Get pending notifications that are ready to retry
+                pending = Notification.query.filter(
+                    Notification.status.in_([NotificationStatus.pending, NotificationStatus.failed]),
+                    Notification.attempts < self.max_attempts
+                ).all()
+
+                logger.info(f"Processing {len(pending)} pending notifications")
+
+                for notification in pending:
+                    # Check if we should retry based on backoff
+                    if notification.attempts > 0 and notification.sent_at:
+                        delay = self.retry_delays[min(notification.attempts - 1, len(self.retry_delays) - 1)]
+                        next_retry = notification.sent_at + timedelta(seconds=delay)
+                        if datetime.utcnow() < next_retry:
+                            continue
+
+                    # Get the provider
+                    try:
+                        provider = self._get_configured_provider()
+                        success = provider.send(notification)
+
+                        if success:
+                            logger.info(f"Notification {notification.id} sent successfully")
+                        else:
+                            logger.warning(f"Notification {notification.id} failed")
+
+                    except Exception as e:
+                        logger.error(f"Error processing notification {notification.id}: {e}")
+                        notification.status = NotificationStatus.failed
+                        notification.error_message = str(e)[:500]
+                        notification.attempts += 1
+                        db.session.commit()
+
+            except Exception as e:
+                logger.error(f"Queue processing error: {e}")
+
+    def _get_configured_provider(self):
+        """Get provider based on environment config"""
+        provider_type = os.getenv('WHATSAPP_PROVIDER', 'mock')
+
+        if provider_type == 'mock':
+            from app.notifications.providers import MockProvider
+            return MockProvider()
+
+        elif provider_type == 'cloud_direct':
+            phone_id = os.getenv('WHATSAPP_PHONE_ID')
+            access_token = os.getenv('WHATSAPP_ACCESS_TOKEN')
+            from app.notifications.providers import CloudDirectProvider
+            return CloudDirectProvider(phone_id, access_token)
+
+        elif provider_type == 'cloud_group':
+            phone_id = os.getenv('WHATSAPP_PHONE_ID')
+            access_token = os.getenv('WHATSAPP_ACCESS_TOKEN')
+            group_id = os.getenv('WHATSAPP_GROUP_ID')
+            from app.notifications.providers import CloudGroupProvider
+            return CloudGroupProvider(phone_id, access_token, group_id)
+
         else:
-            provider = MockProvider()
+            # Fallback to mock
+            from app.notifications.providers import MockProvider
+            return MockProvider()
 
-        try:
-            payload = {"event_type": n.event_type, **eval(n.payload_json)}
-        except Exception:
-            payload = {"event_type": n.event_type}
 
-        result = provider.send(n.event_type, [n.recipient_phone], payload)
+# Global queue instance
+notification_queue = NotificationQueue()
 
-        if result.get("status") == "sent":
-            n.status = NotificationStatus.sent
-            n.sent_at = datetime.utcnow()
-            n.provider_message_id = result.get("message_id")
-        else:
-            n.error = result.get("error", "Unknown error")
-            # Backoff: 2 min after first fail, 10 min after second
-            delay = 2 if n.attempts < 2 else 10
-            n.next_retry_at = datetime.utcnow() + timedelta(minutes=delay)
 
-    db.session.commit()
+def send_notification(site_id: int, event_type: str, message: str,
+                     template_params: list = None,
+                     round_id: int = None,
+                     checkpoint_id: int = None,
+                     guard_id: int = None,
+                     recipient_phone: str = None,
+                     recipient_group: str = None):
+    """
+    Queue a notification for sending
+    Non-blocking - returns immediately
+    """
+    try:
+        provider_type = os.getenv('WHATSAPP_PROVIDER', 'mock')
+
+        notification = Notification(
+            site_id=site_id,
+            event_type=event_type,
+            message=message,
+            template_params=template_params,
+            round_id=round_id,
+            checkpoint_id=checkpoint_id,
+            guard_id=guard_id,
+            recipient_phone=recipient_phone,
+            recipient_group=recipient_group,
+            provider_type=provider_type,
+            status=NotificationStatus.pending
+        )
+
+        db.session.add(notification)
+        db.session.commit()
+
+        logger.info(f"Notification queued: {event_type} for site {site_id}")
+        return notification.id
+
+    except Exception as e:
+        logger.error(f"Failed to queue notification: {e}")
+        return None

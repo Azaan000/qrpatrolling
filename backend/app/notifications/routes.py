@@ -1,90 +1,155 @@
-import json
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from flask_jwt_extended import verify_jwt_in_request
+from app.auth.decorators import get_current_user
+from app.models.user import UserRole
 from app.models.notification import Notification, NotificationStatus
-from app.models.user import User
+from app.notifications.queue import send_notification
 from app.extensions import db
+import os
 
-notifications_bp = Blueprint("notifications", __name__)
+notifications_bp = Blueprint('notifications', __name__)
 
 
-@notifications_bp.route("/notifications", methods=["GET"])
+@notifications_bp.route('/notifications', methods=['GET'])
 def list_notifications():
-    verify_jwt_in_request()
-    from app.auth.decorators import require_admin
-    require_admin(lambda: None)  # Just role check
+    """List notifications with filters"""
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
 
-    site_id = request.headers.get("X-Site-Id") or 1
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 50, type=int)
+    user = get_current_user()
+    if not user or user.role != UserRole.admin:
+        return jsonify({"error": "Admin access required"}), 403
 
-    query = Notification.query.filter_by(site_id=site_id).order_by(Notification.created_at.desc())
-    total = query.count()
-    notifs = query.offset((page-1) * per_page).limit(per_page).all()
+    # Filters
+    status = request.args.get('status')
+    event_type = request.args.get('event_type')
+    limit = min(int(request.args.get('limit', 50)), 200)
+
+    query = Notification.query.filter_by(site_id=user.site_id)
+
+    if status:
+        query = query.filter(Notification.status == status)
+    if event_type:
+        query = query.filter(Notification.event_type == event_type)
+
+    notifications = query.order_by(Notification.created_at.desc()).limit(limit).all()
 
     return jsonify({
-        "notifications": [n.to_dict() for n in notifs],
-        "page": page,
-        "per_page": per_page,
-        "total": total,
+        'notifications': [n.to_dict() for n in notifications],
+        'count': len(notifications)
     })
 
 
-@notifications_bp.route("/notifications/test", methods=["POST"])
+@notifications_bp.route('/notifications/settings', methods=['GET'])
+def get_notification_settings():
+    """Get current notification settings"""
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
+
+    user = get_current_user()
+    if not user or user.role != UserRole.admin:
+        return jsonify({"error": "Admin access required"}), 403
+
+    return jsonify({
+        'provider': os.getenv('WHATSAPP_PROVIDER', 'mock'),
+        'mode': os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions'),
+        'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_ID')),
+        'group_id_configured': bool(os.getenv('WHATSAPP_GROUP_ID')),
+        'available_providers': ['mock', 'cloud_direct', 'cloud_group'],
+        'available_modes': ['every_scan', 'summary_and_exceptions']
+    })
+
+
+@notifications_bp.route('/notifications/test', methods=['POST'])
 def send_test_notification():
-    verify_jwt_in_request()
-    user_id = int(get_jwt_identity())
-    user = User.query.get(user_id)
+    """Send a test notification"""
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
 
-    if not user or not user.phone:
-        return jsonify({"error": "User has no phone number"}), 400
+    user = get_current_user()
+    if not user or user.role != UserRole.admin:
+        return jsonify({"error": "Admin access required"}), 403
 
-    site_id = user.site_id
-    n = Notification(
-        site_id=site_id,
-        event_type="test",
-        recipient_phone=user.phone,
-        provider="mock",
-        payload_json=json.dumps({"test": True, "message": "Test notification"}),
-        status=NotificationStatus.pending,
+    data = request.get_json() or {}
+    recipient_phone = data.get('recipient_phone', user.phone)
+
+    # Send test notification
+    notification_id = send_notification(
+        site_id=user.site_id,
+        event_type='checkpoint_scanned',
+        message='Test notification from QR Patrol System',
+        template_params=['Test Checkpoint', 'Test Area', 'Admin', 'Now', 'Test Round'],
+        recipient_phone=recipient_phone
     )
-    db.session.add(n)
-    db.session.commit()
 
-    return jsonify({"notification": n.to_dict()})
+    if notification_id:
+        return jsonify({
+            'message': 'Test notification queued',
+            'notification_id': notification_id
+        }), 201
+    else:
+        return jsonify({'error': 'Failed to queue notification'}), 500
 
 
-@notifications_bp.route("/whatsapp/webhook", methods=["GET", "POST"])
+@notifications_bp.route('/notifications/webhook', methods=['POST'])
 def whatsapp_webhook():
-    """Receive delivery status webhooks from Meta."""
-    from flask import current_app
+    """
+    WhatsApp webhook for delivery status updates
+    Called by WhatsApp Cloud API
+    """
+    try:
+        data = request.get_json()
 
-    # Verify webhook (GET request for verification)
-    if request.method == "GET":
-        token = request.args.get("hub.verify_token")
-        challenge = request.args.get("hub.challenge")
+        # Verify webhook (optional - add signature verification in production)
+        if not data:
+            return jsonify({'error': 'No data'}), 400
 
-        verify_token = current_app.config.get("WHATSAPP_VERIFY_TOKEN", "verify-token")
+        # Process status updates
+        if 'statuses' in data:
+            for status_update in data['statuses']:
+                message_id = status_update.get('id')
+                status = status_update.get('status')
 
-        if token == verify_token:
-            return challenge, 200
-        return jsonify({"error": "Verification failed"}), 403
+                if message_id:
+                    notification = Notification.query.filter_by(
+                        provider_message_id=message_id
+                    ).first()
 
-    # Handle delivery status (POST)
-    data = request.get_json(silent=True) or {}
-    entries = data.get("entry", [])
+                    if notification:
+                        if status == 'delivered':
+                            notification.status = NotificationStatus.delivered
+                            notification.delivered_at = db.func.now()
+                        elif status == 'failed':
+                            notification.status = NotificationStatus.failed
+                            notification.error_message = status_update.get('errors', [{}])[0].get('message', 'Unknown error')
 
-    for entry in entries:
-        for change in entry.get("changes", []):
-            value = change.get("value", {})
-            for msg in value.get("messages", []):
-                msg_id = msg.get("id")
-                if msg_id:
-                    notif = Notification.query.filter_by(provider_message_id=msg_id).first()
-                    if notif:
-                        status = value.get("status")
-                        if status in ("delivered", "read"):
-                            notif.status = NotificationStatus.sent
-                            db.session.commit()
+                        db.session.commit()
 
-    return jsonify({"status": "ok"}), 200
+        return jsonify({'success': True}), 200
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@notifications_bp.route('/notifications/webhook', methods=['GET'])
+def whatsapp_webhook_verify():
+    """
+    WhatsApp webhook verification
+    Called by WhatsApp when setting up webhook
+    """
+    mode = request.args.get('hub.mode')
+    token = request.args.get('hub.verify_token')
+    challenge = request.args.get('hub.challenge')
+
+    verify_token = os.getenv('WHATSAPP_VERIFY_TOKEN', 'qr_patrol_verify_token')
+
+    if mode == 'subscribe' and token == verify_token:
+        return challenge, 200
+    else:
+        return 'Forbidden', 403

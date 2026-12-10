@@ -9,7 +9,7 @@ from app.models.round import Round, RoundStatus
 from app.models.checkpoint import Checkpoint
 from app.models.scan import Scan
 from app.auth.decorators import require_active_guard, get_current_user
-from app.rounds.validator import validate_scan
+from app.rounds.enhanced_validator import validate_scan
 from app.sse import broadcast_event
 
 rounds_bp = Blueprint("rounds", __name__)
@@ -144,17 +144,44 @@ def scan_checkpoint():
         })
         # Enqueue notification
         try:
-            from app.notifications.events import enqueue_event
+            from app.notifications.queue import send_notification
+            checkpoint = Checkpoint.query.get(checkpoint_id)
+
             if result.action == "round_started":
-                enqueue_event("round_started", user, result.round)
+                send_notification(
+                    site_id=user.site_id,
+                    event_type='round_started',
+                    message=f"Round started by {user.name}",
+                    round_id=result.round.id,
+                    guard_id=user.id
+                )
             elif result.action == "checkpoint_scanned":
-                enqueue_event("checkpoint_scanned", user, result.round, result.scan)
-            elif result.action == "round_complete":
-                enqueue_event("round_complete", user, result.round)
+                send_notification(
+                    site_id=user.site_id,
+                    event_type='checkpoint_scanned',
+                    message=f"{user.name} scanned {checkpoint.name} at {checkpoint.area}",
+                    round_id=result.round.id,
+                    checkpoint_id=checkpoint_id,
+                    guard_id=user.id
+                )
+            elif result.action == "round_completed":
+                send_notification(
+                    site_id=user.site_id,
+                    event_type='round_completed',
+                    message=f"Round completed by {user.name}",
+                    round_id=result.round.id,
+                    guard_id=user.id
+                )
             elif result.action == "round_incomplete":
-                enqueue_event("round_incomplete", user, result.round)
-        except Exception:
-            pass
+                send_notification(
+                    site_id=user.site_id,
+                    event_type='round_incomplete',
+                    message=f"Round incomplete - {user.name} did not scan all checkpoints",
+                    round_id=result.round.id,
+                    guard_id=user.id
+                )
+        except Exception as e:
+            print(f"Notification error: {e}")
 
         return jsonify({
             "valid": True,
