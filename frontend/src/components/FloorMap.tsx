@@ -36,7 +36,7 @@ export default function FloorMap({
   const svgRef = useRef<SVGSVGElement>(null)
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<number | null>(null)
 
-  // Colors
+  // Enhanced Colors with gradients
   const SALMON = '#e9a89b'
   const BLUE = '#6fb3e0'
   const GREEN = '#9ccc5a'
@@ -46,15 +46,19 @@ export default function FloorMap({
   const CHECKPOINT_GREEN = '#1f7a45'
   const CHECKPOINT_RED = '#c8321e'
   const CYBER_BLUE = '#00D4FF'
+  const CYBER_CYAN = '#00FFD4'
+  const NEON_GREEN = '#39FF14'
+  const DARK_NAVY = '#0a1628'
 
   // Default checkpoint positions (from floor-patrol-map.html)
   const defaultPositions: { [key: number]: { x: number; y: number } } = {
-    1: { x: 345, y: 945 },   // Gate #01 (left)
+    1: { x: 345, y: 945 },   // Gate #01 (Entry)
     2: { x: 100, y: 700 },   // Rexene plant
-    3: { x: 310, y: 262 },   // Stenter side
+    3: { x: 310, y: 262 },   // Stenter machine
     4: { x: 715, y: 238 },   // Dyeing area
     5: { x: 1275, y: 218 },  // Weaving and inspection
-    6: { x: 1325, y: 905 }   // Right gate and security
+    6: { x: 1325, y: 905 },  // Gate #02 and security
+    7: { x: 700, y: 905 }    // Boiler and cooling tower
   }
 
   const getCheckpointPosition = (cp: Checkpoint) => {
@@ -93,102 +97,273 @@ export default function FloorMap({
             <rect width="14" height="14" fill="#8db0ea" />
             <line x1="0" y1="0" x2="0" y2="14" stroke="#fff" strokeWidth="4" opacity="0.55" />
           </pattern>
+
+          {/* Gradient definitions for depth */}
+          <linearGradient id="machineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#f5b8a8" />
+            <stop offset="100%" stopColor="#e9a89b" />
+          </linearGradient>
+
+          <linearGradient id="utilityGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#85c8f0" />
+            <stop offset="100%" stopColor="#6fb3e0" />
+          </linearGradient>
+
+          <linearGradient id="weavingGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#b8e082" />
+            <stop offset="100%" stopColor="#9ccc5a" />
+          </linearGradient>
+
+          <linearGradient id="dangerGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#e87968" />
+            <stop offset="100%" stopColor="#d4604a" />
+          </linearGradient>
+
+          <linearGradient id="floorGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#e8f5eb" />
+            <stop offset="100%" stopColor="#d9efe0" />
+          </linearGradient>
+
+          {/* Checkpoint shine gradient */}
+          <radialGradient id="checkpointShine">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
+            <stop offset="70%" stopColor="#ffffff" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
+
+          {/* Glow filters */}
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+
+          <filter id="strongGlow">
+            <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+
+          {/* Shadow filter */}
+          <filter id="dropShadow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+            <feOffset dx="2" dy="2" result="offsetblur"/>
+            <feComponentTransfer>
+              <feFuncA type="linear" slope="0.3"/>
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
         </defs>
 
-        {/* Floor base */}
-        <rect x="60" y="200" width="1420" height="790" fill="#d9efe0" stroke="#1d2025" strokeWidth="3" />
+        {/* Floor base with gradient */}
+        <rect x="60" y="200" width="1420" height="790" fill="url(#floorGradient)" stroke="#1d2025" strokeWidth="3" filter="url(#dropShadow)" />
         <rect x="60" y="200" width="1420" height="790" fill="url(#grid)" />
 
-        {/* Section headers */}
-        <text x="177" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025">Rexene plant</text>
-        <text x="472" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025">Stenter machine</text>
-        <text x="750" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025">Dyeing and chemicals</text>
-        <text x="1057" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025">Weaving</text>
-        <text x="1372" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025">Inspection</text>
+        {/* Section headers with better styling */}
+        <text x="177" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Rexene Plant</text>
+        <text x="472" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Stenter Machine</text>
+        <text x="750" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Dyeing & Chemicals</text>
+        <text x="1057" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Weaving Department</text>
+        <text x="1372" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Inspection</text>
 
-        {/* Yellow aisles */}
-        <rect x="272" y="256" width="1080" height="604" fill="none" stroke={YELLOW} strokeWidth="22" opacity="0.9" />
-        <line x1="685" y1="256" x2="685" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" />
-        <line x1="1062" y1="256" x2="1062" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" />
+        {/* Yellow aisles with enhanced glow */}
+        <rect x="272" y="256" width="1080" height="604" fill="none" stroke={YELLOW} strokeWidth="22" opacity="0.9" filter="url(#glow)" />
+        <line x1="685" y1="256" x2="685" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" filter="url(#glow)" />
+        <line x1="1062" y1="256" x2="1062" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" filter="url(#glow)" />
 
-        {/* Rexene plant */}
-        <rect x="125" y="237" width="90" height="26" fill={SALMON} rx="5" />
-        <rect x="125" y="275" width="90" height="265" fill={SALMON} rx="5" />
-        <rect x="125" y="585" width="90" height="26" fill={SALMON} rx="5" />
-        <rect x="125" y="628" width="90" height="26" fill={SALMON} rx="5" />
-        <rect x="125" y="668" width="90" height="182" fill={SALMON} rx="5" />
-        <rect x="125" y="857" width="90" height="28" fill={SALMON} rx="5" />
-        <rect x="58" y="705" width="30" height="165" fill={RED} rx="5" />
+        {/* Rexene plant with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <rect x="125" y="237" width="90" height="26" fill="url(#machineGradient)" rx="5" />
+          <rect x="125" y="275" width="90" height="265" fill="url(#machineGradient)" rx="5" />
+          <rect x="125" y="585" width="90" height="26" fill="url(#machineGradient)" rx="5" />
+          <rect x="125" y="628" width="90" height="26" fill="url(#machineGradient)" rx="5" />
+          <rect x="125" y="668" width="90" height="182" fill="url(#machineGradient)" rx="5" />
+          <rect x="125" y="857" width="90" height="28" fill="url(#machineGradient)" rx="5" />
+          <rect x="58" y="705" width="30" height="165" fill="url(#dangerGradient)" rx="5" />
 
-        {/* Stenter */}
-        <rect x="395" y="280" width="185" height="56" fill={SALMON} rx="5" />
-        <rect x="395" y="346" width="185" height="40" fill={SALMON} rx="5" />
-        <rect x="395" y="396" width="185" height="305" fill={SALMON} rx="5" />
-        <rect x="395" y="714" width="185" height="60" fill={SALMON} rx="5" />
-        <rect x="618" y="355" width="36" height="96" fill={RED} rx="5" />
+          {/* Rexene label */}
+          <text x="170" y="410" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
+            REXENE
+          </text>
+          <text x="170" y="425" textAnchor="middle" fontSize="9" fontWeight="400" fill="#fff" opacity="0.7">
+            Plant
+          </text>
+        </g>
 
-        {/* Dyeing */}
-        <ellipse cx="722" cy="296" rx="40" ry="26" fill={BLUE} />
-        <rect x="690" y="360" width="135" height="32" fill={RED} rx="5" />
-        <rect x="690" y="418" width="135" height="30" fill={RED} rx="5" />
-        <rect x="748" y="512" width="34" height="300" fill="#fff" rx="5" />
+        {/* Stenter with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <rect x="395" y="280" width="185" height="56" fill="url(#machineGradient)" rx="5" />
+          <rect x="395" y="346" width="185" height="40" fill="url(#machineGradient)" rx="5" />
+          <rect x="395" y="396" width="185" height="305" fill="url(#machineGradient)" rx="5" />
+          <rect x="395" y="714" width="185" height="60" fill="url(#machineGradient)" rx="5" />
+          <rect x="618" y="355" width="36" height="96" fill="url(#dangerGradient)" rx="5" />
 
-        {/* Weaving */}
-        <rect x="925" y="320" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="985" y="320" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="925" y="445" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="985" y="445" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="925" y="570" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="985" y="570" width="36" height="56" fill={GREEN} rx="5" />
-        <rect x="925" y="695" width="36" height="56" fill={BLUE} rx="5" />
-        <rect x="985" y="695" width="36" height="56" fill={BLUE} rx="5" />
-        <rect x="1095" y="540" width="145" height="230" fill="url(#hatch)" rx="5" />
+          {/* Stenter label */}
+          <text x="487" y="540" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
+            STENTER
+          </text>
+          <text x="487" y="555" textAnchor="middle" fontSize="9" fontWeight="400" fill="#fff" opacity="0.7">
+            Machine
+          </text>
+        </g>
 
-        {/* Inspection */}
-        <rect x="1315" y="285" width="40" height="355" fill="#fff" rx="5" />
-        <rect x="1410" y="298" width="34" height="38" fill={BLUE} rx="5" />
-        <rect x="1410" y="352" width="34" height="34" fill={BLUE} rx="5" />
+        {/* Dyeing with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <ellipse cx="722" cy="296" rx="40" ry="26" fill="url(#utilityGradient)" />
+          <rect x="690" y="360" width="135" height="32" fill="url(#dangerGradient)" rx="5" />
+          <rect x="690" y="418" width="135" height="30" fill="url(#dangerGradient)" rx="5" />
+          <rect x="748" y="512" width="34" height="300" fill="#fff" rx="5" />
 
-        {/* Bottom row */}
-        <rect x="60" y="940" width="130" height="50" fill="#bfe3e8" rx="5" />
-        <rect x="225" y="930" width="62" height="48" fill={BLUE} rx="5" />
-        <rect x="297" y="925" width="98" height="40" fill="#f2bfa6" rx="5" />
-        <rect x="665" y="920" width="76" height="50" fill={BLUE} rx="5" />
-        <rect x="1210" y="925" width="86" height="42" fill={YELLOW} rx="5" />
-        <rect x="1305" y="920" width="72" height="46" fill="#f2bfa6" rx="5" />
-        <rect x="1425" y="925" width="55" height="48" fill={BLUE} rx="5" />
+          {/* Dyeing label */}
+          <text x="757" y="650" textAnchor="middle" fontSize="11" fontWeight="600" fill="#333" opacity="0.9">
+            DYEING
+          </text>
+          <text x="757" y="665" textAnchor="middle" fontSize="9" fontWeight="400" fill="#333" opacity="0.7">
+            Area
+          </text>
 
-        {/* Route line */}
+          {/* Chemical tanks icon */}
+          <text x="757" y="385" textAnchor="middle" fontSize="20">🧪</text>
+        </g>
+
+        {/* Weaving with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <rect x="925" y="320" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="985" y="320" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="925" y="445" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="985" y="445" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="925" y="570" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="985" y="570" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
+          <rect x="925" y="695" width="36" height="56" fill="url(#utilityGradient)" rx="5" />
+          <rect x="985" y="695" width="36" height="56" fill="url(#utilityGradient)" rx="5" />
+          <rect x="1095" y="540" width="145" height="230" fill="url(#hatch)" rx="5" />
+
+          {/* Weaving label */}
+          <text x="955" y="500" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
+            LOOMS
+          </text>
+        </g>
+
+        {/* Inspection with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <rect x="1315" y="285" width="40" height="355" fill="#fff" rx="5" />
+          <rect x="1410" y="298" width="34" height="38" fill="url(#utilityGradient)" rx="5" />
+          <rect x="1410" y="352" width="34" height="34" fill="url(#utilityGradient)" rx="5" />
+
+          {/* Inspection label */}
+          <text x="1335" y="455" textAnchor="middle" fontSize="11" fontWeight="600" fill="#333" opacity="0.9" transform="rotate(-90 1335 455)">
+            INSPECTION
+          </text>
+        </g>
+
+        {/* Bottom row with gradients and labels */}
+        <g filter="url(#dropShadow)">
+          <rect x="60" y="940" width="130" height="50" fill="#bfe3e8" rx="5" />
+          <rect x="225" y="930" width="62" height="48" fill="url(#utilityGradient)" rx="5" />
+          <rect x="297" y="925" width="98" height="40" fill="#f2bfa6" rx="5" />
+          <rect x="665" y="920" width="76" height="50" fill="url(#utilityGradient)" rx="5" />
+          <rect x="1210" y="925" width="86" height="42" fill={YELLOW} rx="5" />
+          <rect x="1305" y="920" width="72" height="46" fill="#f2bfa6" rx="5" />
+          <rect x="1425" y="925" width="55" height="48" fill="url(#utilityGradient)" rx="5" />
+
+          {/* Boiler icon and label */}
+          <text x="703" y="940" textAnchor="middle" fontSize="20">🔥</text>
+          <text x="703" y="960" textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff" opacity="0.9">
+            BOILER
+          </text>
+        </g>
+
+        {/* Route line with animated glow effect */}
         {showRoute && (
-          <polyline
-            points="345,945 345,905 100,905 100,700 100,262 310,262 715,238 1275,218 1275,905 1325,905 345,905 345,945"
-            fill="none"
-            stroke={CYBER_BLUE}
-            strokeWidth="7"
-            strokeDasharray="4 14"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
+          <g>
+            {/* Outer glow layer */}
+            <polyline
+              points="345,945 345,905 100,905 100,700 100,262 310,262 715,238 1275,218 1275,905 1325,905 700,905 345,905 345,945"
+              fill="none"
+              stroke={CYBER_CYAN}
+              strokeWidth="14"
+              strokeLinecap="round"
+              opacity="0.3"
+              filter="url(#strongGlow)"
+            />
+            {/* Middle glow layer */}
+            <polyline
+              points="345,945 345,905 100,905 100,700 100,262 310,262 715,238 1275,218 1275,905 1325,905 700,905 345,905 345,945"
+              fill="none"
+              stroke={CYBER_BLUE}
+              strokeWidth="10"
+              strokeLinecap="round"
+              opacity="0.6"
+              filter="url(#glow)"
+            />
+            {/* Main animated route line */}
+            <polyline
+              points="345,945 345,905 100,905 100,700 100,262 310,262 715,238 1275,218 1275,905 1325,905 700,905 345,905 345,945"
+              fill="none"
+              stroke={CYBER_BLUE}
+              strokeWidth="7"
+              strokeDasharray="12 18"
+              strokeLinecap="round"
+              opacity="0.95"
+            >
+              <animate
+                attributeName="stroke-dashoffset"
+                from="0"
+                to="30"
+                dur="2s"
+                repeatCount="indefinite"
+              />
+            </polyline>
+          </g>
         )}
 
-        {/* Guard trail (if scans exist) */}
+        {/* Guard trail (if scans exist) with glow */}
         {scans.length > 0 && showRoute && (
-          <polyline
-            points={scans
-              .map(s => {
-                const cp = checkpoints.find(c => c.id === s.checkpoint_id)
-                if (!cp) return null
-                const pos = getCheckpointPosition(cp)
-                return `${pos.x},${pos.y}`
-              })
-              .filter(Boolean)
-              .join(' ')}
-            fill="none"
-            stroke={CHECKPOINT_GREEN}
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <g>
+            {/* Trail glow */}
+            <polyline
+              points={scans
+                .map(s => {
+                  const cp = checkpoints.find(c => c.id === s.checkpoint_id)
+                  if (!cp) return null
+                  const pos = getCheckpointPosition(cp)
+                  return `${pos.x},${pos.y}`
+                })
+                .filter(Boolean)
+                .join(' ')}
+              fill="none"
+              stroke={NEON_GREEN}
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.4"
+              filter="url(#strongGlow)"
+            />
+            {/* Main trail */}
+            <polyline
+              points={scans
+                .map(s => {
+                  const cp = checkpoints.find(c => c.id === s.checkpoint_id)
+                  if (!cp) return null
+                  const pos = getCheckpointPosition(cp)
+                  return `${pos.x},${pos.y}`
+                })
+                .filter(Boolean)
+                .join(' ')}
+              fill="none"
+              stroke={CHECKPOINT_GREEN}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
         )}
 
         {/* Guard position */}
@@ -247,38 +422,74 @@ export default function FloorMap({
               style={{ cursor: interactive ? 'pointer' : 'default' }}
               className={interactive ? 'hover:opacity-80 transition-opacity' : ''}
             >
-              {/* Highlight ring for current/selected */}
+              {/* Highlight ring for current/selected with enhanced glow */}
               {(isCurrent || isSelected) && (
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r="42"
-                  fill="none"
-                  stroke={isCurrent ? CYBER_BLUE : CHECKPOINT_RED}
-                  strokeWidth="5"
-                  opacity={isCurrent ? "1" : "0.8"}
-                >
-                  {isCurrent && (
-                    <animate
-                      attributeName="r"
-                      from="42"
-                      to="48"
-                      dur="1.5s"
-                      repeatCount="indefinite"
-                      direction="alternate"
-                    />
-                  )}
-                </circle>
+                <>
+                  {/* Outer pulsing glow */}
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r="52"
+                    fill="none"
+                    stroke={isCurrent ? CYBER_BLUE : CHECKPOINT_RED}
+                    strokeWidth="3"
+                    opacity="0.3"
+                    filter="url(#strongGlow)"
+                  >
+                    {isCurrent && (
+                      <animate
+                        attributeName="r"
+                        from="52"
+                        to="62"
+                        dur="1.5s"
+                        repeatCount="indefinite"
+                        direction="alternate"
+                      />
+                    )}
+                  </circle>
+                  {/* Inner ring */}
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r="42"
+                    fill="none"
+                    stroke={isCurrent ? CYBER_BLUE : CHECKPOINT_RED}
+                    strokeWidth="5"
+                    opacity={isCurrent ? "0.9" : "0.8"}
+                  >
+                    {isCurrent && (
+                      <animate
+                        attributeName="r"
+                        from="42"
+                        to="48"
+                        dur="1.5s"
+                        repeatCount="indefinite"
+                        direction="alternate"
+                      />
+                    )}
+                  </circle>
+                </>
               )}
 
-              {/* Checkpoint circle */}
+              {/* Checkpoint circle with gradient and glow */}
               <circle
                 cx={pos.x}
                 cy={pos.y}
-                r="30"
+                r="32"
                 fill={fillColor}
                 stroke={YELLOW}
-                strokeWidth="6"
+                strokeWidth="7"
+                filter="url(#dropShadow)"
+              />
+
+              {/* Inner shine effect */}
+              <circle
+                cx={pos.x}
+                cy={pos.y}
+                r="32"
+                fill="url(#checkpointShine)"
+                stroke="none"
+                opacity="0.3"
               />
 
               {/* Checkpoint number */}
@@ -307,31 +518,31 @@ export default function FloorMap({
       <div className="flex flex-wrap gap-4 mt-4 text-xs text-slate-400">
         <div className="flex items-center">
           <div className="w-4 h-4 rounded" style={{ backgroundColor: YELLOW }}></div>
-          <span className="ml-2">Main aisle</span>
+          <span className="ml-2">Main Patrol Aisle</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded" style={{ backgroundColor: SALMON }}></div>
-          <span className="ml-2">Machines</span>
+          <span className="ml-2">Production Machines</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded" style={{ backgroundColor: BLUE }}></div>
-          <span className="ml-2">Utilities</span>
+          <span className="ml-2">Utilities & Infrastructure</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded" style={{ backgroundColor: GREEN }}></div>
-          <span className="ml-2">Weaving machines</span>
+          <span className="ml-2">Weaving Looms</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CHECKPOINT_BLUE }}></div>
-          <span className="ml-2">Checkpoint (pending)</span>
+          <span className="ml-2">Checkpoint (Pending)</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CHECKPOINT_GREEN }}></div>
-          <span className="ml-2">Checkpoint (scanned)</span>
+          <span className="ml-2">Checkpoint (Scanned)</span>
         </div>
         <div className="flex items-center">
           <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CYBER_BLUE }}></div>
-          <span className="ml-2">Next checkpoint</span>
+          <span className="ml-2">Next Checkpoint</span>
         </div>
       </div>
 

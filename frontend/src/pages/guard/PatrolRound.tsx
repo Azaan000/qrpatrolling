@@ -84,7 +84,8 @@ export default function PatrolRound() {
   }
 
   const { round, next_checkpoint, missed_checkpoints, remaining_checkpoints, scans } = roundStatus
-  const progress = (round.scanned_checkpoints / round.total_checkpoints) * 100
+  const totalCheckpoints = scans.length + remaining_checkpoints.length
+  const progress = totalCheckpoints > 0 ? (scans.length / totalCheckpoints) * 100 : 0
 
   // Get all checkpoints for the floor map
   const { data: allCheckpoints = [] } = useQuery({
@@ -143,7 +144,7 @@ export default function PatrolRound() {
               </h1>
               <p className="text-sm text-slate-400 flex items-center justify-center">
                 <span className="w-2 h-2 bg-neon-green rounded-full mr-2 animate-pulse"></span>
-                Started: {new Date(round.start_time).toLocaleTimeString()}
+                Started: {round.started_at ? new Date(round.started_at).toLocaleTimeString() : 'N/A'}
               </p>
             </div>
             <div className="w-20"></div>
@@ -188,7 +189,7 @@ export default function PatrolRound() {
               Progress
             </span>
             <span className="text-sm font-semibold text-cyan-300">
-              {round.scanned_checkpoints} / {round.total_checkpoints}
+              {scans.length} / {totalCheckpoints}
             </span>
           </div>
           <div className="w-full bg-slate-900/50 rounded-full h-6 border border-slate-700/50 overflow-hidden">

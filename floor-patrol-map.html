@@ -92,13 +92,13 @@ header{padding:26px 0 18px}
       <button class="btn btn-quiet" id="reset">Reset</button>
     </div>
     <div class="legend" aria-hidden="true">
-      <span><i style="background:#f4c20d"></i>Main aisle</span>
-      <span><i style="background:#e9a89b"></i>Machines</span>
-      <span><i style="background:#6fb3e0"></i>Utilities</span>
-      <span><i style="background:#9ccc5a"></i>Weaving machines</span>
-      <span><i style="background:#1b4f9c"></i>Checkpoint</span>
+      <span><i style="background:#f4c20d"></i>Main Patrol Aisle</span>
+      <span><i style="background:#e9a89b"></i>Production Machines</span>
+      <span><i style="background:#6fb3e0"></i>Utilities & Infrastructure</span>
+      <span><i style="background:#9ccc5a"></i>Weaving Looms</span>
+      <span><i style="background:#1b4f9c"></i>QR Checkpoint</span>
     </div>
-    <p class="note">The route continues from checkpoint 6 back along the bottom aisle, through checkpoint 7, to Gate #01. Layout redrawn from the photographed floor plan, so shapes are simplified. Checkpoint positions follow the marks on the map and should be confirmed on site. Distances use the 225 ft scale on the plan and are approximate.</p>
+    <p class="note"><strong>Route Details:</strong> The patrol path continues from Checkpoint 6 (Gate #02) back along the bottom aisle, passing through Checkpoint 7 (Boiler & Cooling Tower area), and returns to Checkpoint 1 (Gate #01) to complete the round. All 7 checkpoints must be scanned in sequence. <strong>Note:</strong> Layout is redrawn from photographed floor plan with simplified shapes. Checkpoint positions follow marked locations on original map. Distances based on 225 ft scale and are approximate.</p>
   </div>
 
   <aside>
@@ -165,16 +165,16 @@ header{padding:26px 0 18px}
 
   /* section bands and headers */
   var zones=[
-    {x:60,w:235,name:'Rexene plant',who:'Khurram'},
-    {x:295,w:355,name:'Stenter machine',who:'Lab Hamza'},
-    {x:650,w:200,name:'Dyeing and chemicals',who:'Danish'},
-    {x:850,w:415,name:'Weaving',who:''},
-    {x:1265,w:215,name:'Inspection',who:'Murad / Amir'}
+    {x:60,w:235,name:'Rexene Plant',who:'Supervisor: Khurram'},
+    {x:295,w:355,name:'Stenter Machine',who:'Supervisor: Lab Hamza'},
+    {x:650,w:200,name:'Dyeing & Chemicals',who:'Supervisor: Danish'},
+    {x:850,w:415,name:'Weaving Department',who:''},
+    {x:1265,w:215,name:'Inspection',who:'Supervisors: Murad / Amir'}
   ];
   zones.forEach(function(z,i){
     if(i>0){el('line',{x1:z.x,y1:200,x2:z.x,y2:990,stroke:'#1d2025','stroke-width':2,'stroke-dasharray':'10 8',opacity:.45});}
     txt(z.x+z.w/2,166,z.name,{fs:26,w:700});
-    if(z.who){txt(z.x+z.w/2,188,'name on map: '+z.who,{fs:17,w:400,fill:'#464c54'});}
+    if(z.who){txt(z.x+z.w/2,188,z.who,{fs:17,w:400,fill:'#464c54'});}
   });
 
   /* yellow aisles */
@@ -184,73 +184,74 @@ header{padding:26px 0 18px}
 
   /* Rexene plant */
   box(125,237,90,26,SALMON,'Winder',{fs:15});
-  box(125,275,90,265,SALMON,'Heating chamber 2',{v:true,fs:20});
-  box(125,585,90,26,SALMON,'2nd coating head',{fs:12});
+  box(125,275,90,265,SALMON,'Heating Chamber 2',{v:true,fs:20});
+  box(125,585,90,26,SALMON,'2nd Coating Head',{fs:12});
   box(125,628,90,26,SALMON,'Winder',{fs:15});
-  box(125,668,90,182,SALMON,'Heating chamber 1',{v:true,fs:20});
-  box(125,857,90,28,SALMON,'1st coating head',{fs:12});
-  box(58,705,30,165,RED,'Electric panel',{v:true,fs:15,fill:'#fff'});
+  box(125,668,90,182,SALMON,'Heating Chamber 1',{v:true,fs:20});
+  box(125,857,90,28,SALMON,'1st Coating Head',{fs:12});
+  box(58,705,30,165,RED,'Electric Panel',{v:true,fs:15,fill:'#fff'});
 
   /* Stenter */
   box(395,280,185,56,SALMON,'Padder');
   box(395,346,185,40,SALMON,'Entry');
-  box(395,396,185,305,SALMON,'5 heating chambers',{fs:22});
+  box(395,396,185,305,SALMON,'5 Heating Chambers',{fs:22});
   box(395,714,185,60,SALMON,'Exit');
-  box(618,355,36,96,RED,'Electric panel',{v:true,fs:13,fill:'#fff'});
+  box(618,355,36,96,RED,'Electric Panel',{v:true,fs:13,fill:'#fff'});
 
   /* Dyeing */
   el('ellipse',{cx:722,cy:296,rx:40,ry:26,fill:BLUE,stroke:'#00000033'});
-  txt(722,296,'Hydro',{fs:17});
-  box(690,360,135,32,RED,'Dyeing MC-1',{fs:16,fill:'#fff'});
-  box(690,418,135,30,RED,'Dyeing MC-2',{fs:16,fill:'#fff'});
-  box(830,282,30,218,'#fff','Dyeing machine area',{v:true,fs:17});
-  box(748,512,34,300,'#fff','Rexene chemical area',{v:true,fs:18});
+  txt(722,296,'Hydro Tank',{fs:16});
+  box(690,360,135,32,RED,'Dyeing Machine 1',{fs:15,fill:'#fff'});
+  box(690,418,135,30,RED,'Dyeing Machine 2',{fs:15,fill:'#fff'});
+  box(830,282,30,218,'#fff','Dyeing Machine Area',{v:true,fs:17});
+  box(748,512,34,300,'#fff','Chemical Storage Area',{v:true,fs:17});
   [595,634,673].forEach(function(y){box(692,y,40,28,ORANGE);});
   box(836,560,26,62,ORANGE);box(836,632,26,58,ORANGE);
 
   /* Weaving */
-  box(860,258,395,32,'#fff','Weaving machine area',{fs:20});
+  box(860,258,395,32,'#fff','Weaving Machine Area',{fs:20});
   [320,445,570].forEach(function(y){
     box(925,y,36,56,GREEN);box(985,y,36,56,GREEN);
-    txt(973,y+76,'25 x 18 ft',{fs:15,w:500,fill:'#464c54'});
+    txt(973,y+76,'Loom (25 x 18 ft)',{fs:14,w:500,fill:'#464c54'});
   });
   box(925,695,36,56,BLUE);box(985,695,36,56,BLUE);
-  box(1100,310,60,40,BLUE);box(1175,310,50,40,BLUE);
+  txt(956,730,'Utilities',{fs:14,w:500,fill:'#464c54'});
+  box(1100,310,60,40,BLUE,'AC',{fs:14});box(1175,310,50,40,BLUE,'Comp',{fs:13});
   box(1095,540,145,230,'url(#hatch)',null,{stroke:'#5b86d6'});
-  var wt=txt(1167,655,'Weaving extension area',{v:true,fs:22,fill:'#fff',halo:false});
+  var wt=txt(1167,655,'Extension Area',{v:true,fs:22,fill:'#fff',halo:false});
   wt.setAttribute('stroke','#2d5bb5');wt.setAttribute('stroke-width',5);wt.setAttribute('paint-order','stroke');
-  box(1060,196,170,32,PEACH,'Worker washroom',{fs:16});
+  box(1060,196,170,32,PEACH,'Worker Washroom',{fs:16});
 
   /* Inspection */
-  box(1315,285,40,355,'#fff','Inspection area',{v:true,fs:22});
+  box(1315,285,40,355,'#fff','Inspection Area',{v:true,fs:22});
   box(1405,196,62,84,PEACH,'Stairs',{fs:15});
-  box(1410,298,34,38,BLUE);box(1410,352,34,34,BLUE);
-  box(1395,540,56,45,BLUE);box(1395,590,56,66,BLUE);
+  box(1410,298,34,38,BLUE,'AC',{fs:12});box(1410,352,34,34,BLUE,'Fan',{fs:12});
+  box(1395,540,56,45,BLUE,'Water',{fs:12});box(1395,590,56,66,BLUE,'Storage',{fs:12});
 
   /* bottom row */
   box(60,940,130,50,'#bfe3e8','Stairs',{fs:16});
-  box(225,930,62,48,BLUE,'Cargo lift',{fs:13});
+  box(225,930,62,48,BLUE,'Cargo Lift',{fs:13});
   box(297,925,98,40,PEACH,'Gate #01',{fs:16});
-  box(445,912,215,72,SALMON,'KE sub station',{fs:18});
+  box(445,912,215,72,SALMON,'KE Sub Station',{fs:18});
   box(665,920,76,50,BLUE,'Boiler',{fs:15});
-  box(805,925,66,45,MINT,'Server room',{fs:12});
-  box(937,928,56,45,BLUE,'Steam',{fs:13});
+  box(805,925,66,45,MINT,'Server Room',{fs:12});
+  box(937,928,56,45,BLUE,'Cooling Tower',{fs:11});
   box(1005,930,80,38,MINT,'Tumbler',{fs:14});
-  box(1210,925,86,42,'#f4c20d','Security and fire',{fs:11});
-  box(1305,920,72,46,PEACH,'Gate #01',{fs:15});
-  box(1425,925,55,48,BLUE,'Cargo lift',{fs:13});
-  txt(970,872,'Underground tank 33 x 55 ft',{fs:17,w:500,fill:'#464c54'});
+  box(1210,925,86,42,'#f4c20d','Security & Fire Office',{fs:10});
+  box(1305,920,72,46,PEACH,'Gate #02',{fs:15});
+  box(1425,925,55,48,BLUE,'Cargo Lift',{fs:13});
+  txt(970,872,'Underground Water Tank (33 x 55 ft)',{fs:16,w:600,fill:'#464c54'});
 
   /* route */
   var pts=[[345,945],[345,905],[100,905],[100,700],[100,262],[310,262],[715,238],[1275,218],[1275,905],[1325,905],[700,905],[345,905],[345,945]];
   var cps=[
-    {n:1,name:'Gate #01 (left)',area:'Entry, bottom left',near:'Next to the stairs and cargo lift',vi:0,lx:0,ly:-44},
-    {n:2,name:'Rexene plant',area:'Left wall',near:'Heating chambers and electric panel',vi:3,lx:62,ly:0,anchor:'start'},
-    {n:3,name:'Stenter side',area:'Top left corner of the aisle',near:'Padder and stenter entry',vi:5,lx:0,ly:-40},
-    {n:4,name:'Dyeing area',area:'Top, above Hydro',near:'Hydro tank, dyeing machines',vi:6,lx:0,ly:-40},
-    {n:5,name:'Weaving and inspection',area:'Top right',near:'End of weaving machine area, inspection',vi:7,lx:0,ly:-40},
-    {n:6,name:'Right gate and security',area:'Bottom right',near:'Security and fire office, gate #01',vi:9,lx:0,ly:-44},
-    {n:7,name:'Boiler and cooling tower',area:'Bottom middle, on the way back',near:'Oil heated boiler, cooling tower, RO tank',vi:10,lx:0,ly:-44}
+    {n:1,name:'Gate #01 (Entry)',area:'Entry point, bottom left',near:'Located next to stairs and cargo lift',vi:0,lx:0,ly:-44},
+    {n:2,name:'Rexene Plant',area:'Left wall section',near:'Between heating chambers and electric panel',vi:3,lx:62,ly:0,anchor:'start'},
+    {n:3,name:'Stenter Machine',area:'Top left corner',near:'Near padder and stenter entry point',vi:5,lx:0,ly:-40},
+    {n:4,name:'Dyeing Area',area:'Top center section',near:'Above hydro tank, between dyeing machines',vi:6,lx:0,ly:-40},
+    {n:5,name:'Weaving & Inspection',area:'Top right corner',near:'End of weaving area, near inspection zone',vi:7,lx:0,ly:-40},
+    {n:6,name:'Gate #02 & Security',area:'Bottom right exit',near:'Security office, fire station, right gate',vi:9,lx:0,ly:-44},
+    {n:7,name:'Boiler & Cooling Tower',area:'Bottom center',near:'Between boiler, cooling tower, and water tank',vi:10,lx:0,ly:-44}
   ];
   var route=el('polyline',{points:pts.map(function(p){return p.join(',');}).join(' '),fill:'none',stroke:'#1b4f9c','stroke-width':7,
     'stroke-dasharray':'4 14','stroke-linecap':'round',opacity:.85});

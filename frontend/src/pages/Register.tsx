@@ -109,24 +109,6 @@ export default function Register() {
       <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-neon-green/10 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '2s'}}></div>
 
       <div className="max-w-md w-full relative z-50">
-        {/* Debug Test Button */}
-        <button
-          onClick={() => alert('TEST BUTTON WORKS!')}
-          style={{
-            position: 'fixed',
-            top: '10px',
-            right: '10px',
-            zIndex: 9999,
-            padding: '10px 20px',
-            background: 'red',
-            color: 'white',
-            border: 'none',
-            cursor: 'pointer',
-            pointerEvents: 'auto'
-          }}
-        >
-          TEST CLICK
-        </button>
 
         {/* Logo and Title */}
         <div className="text-center mb-8 float-animation">

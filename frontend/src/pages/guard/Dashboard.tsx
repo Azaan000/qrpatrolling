@@ -52,7 +52,7 @@ export default function GuardDashboard() {
     )
   }
 
-  const hasActiveRound = roundStatus?.round?.status === 'active'
+  const hasActiveRound = roundStatus?.round?.status === 'in_progress'
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy relative overflow-hidden">
@@ -122,13 +122,13 @@ export default function GuardDashboard() {
               <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
                 <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started</p>
                 <p className="font-bold text-xl text-white">
-                  {new Date(roundStatus.round.start_time).toLocaleTimeString()}
+                  {roundStatus.round.started_at ? new Date(roundStatus.round.started_at).toLocaleTimeString() : 'N/A'}
                 </p>
               </div>
               <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
                 <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Progress</p>
                 <p className="font-bold text-xl text-white">
-                  {roundStatus.round.scanned_checkpoints} / {roundStatus.round.total_checkpoints} checkpoints
+                  {roundStatus.scans.length} / {roundStatus.scans.length + roundStatus.remaining_checkpoints.length} checkpoints
                 </p>
               </div>
             </div>
@@ -215,22 +215,19 @@ export default function GuardDashboard() {
                         Round #{round.id}
                       </p>
                       <p className="text-sm text-slate-400">
-                        {new Date(round.start_time).toLocaleString()}
+                        {round.started_at ? new Date(round.started_at).toLocaleString() : 'Not started'}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <span className={`badge text-xs font-semibold py-2 px-3 ${
-                      round.status === 'completed' ? 'badge-success' :
+                      round.status === 'complete' ? 'badge-success' :
                       round.status === 'missed' ? 'badge-danger' :
-                      round.status === 'overdue' ? 'badge-warning' :
+                      round.status === 'incomplete' ? 'badge-warning' :
                       'badge-primary'
                     }`}>
                       {round.status}
                     </span>
-                    <p className="text-sm text-slate-400 mt-2">
-                      {round.scanned_checkpoints}/{round.total_checkpoints} scanned
-                    </p>
                   </div>
                 </div>
               ))}

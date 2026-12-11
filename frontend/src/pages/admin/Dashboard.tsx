@@ -106,51 +106,51 @@ export default function AdminDashboard() {
             </Link>
           )}
 
-          <div className="stat-card">
+          <Link to="/admin/guards" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-cyan-400 mb-2 uppercase tracking-wide">Total Guards</h3>
                 <p className="text-5xl font-bold text-white mb-2">{guards?.filter(g => g.status === 'approved').length || 0}</p>
                 <p className="text-xs text-slate-400">Active personnel</p>
               </div>
-              <div className="p-4 bg-cyan-500/20 rounded-2xl backdrop-blur-sm border border-cyan-500/30 icon-glow">
+              <div className="p-4 bg-cyan-500/20 rounded-2xl backdrop-blur-sm border border-cyan-500/30 group-hover:border-cyan-400 transition-all icon-glow">
                 <svg className="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               </div>
             </div>
-          </div>
+          </Link>
 
-          <div className="stat-card">
+          <Link to="/admin/checkpoints" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-emerald-400 mb-2 uppercase tracking-wide">Checkpoints</h3>
                 <p className="text-5xl font-bold text-white mb-2">{checkpoints?.length || 0}</p>
                 <p className="text-xs text-slate-400">Active locations</p>
               </div>
-              <div className="p-4 bg-emerald-500/20 rounded-2xl backdrop-blur-sm border border-emerald-500/30 icon-glow">
+              <div className="p-4 bg-emerald-500/20 rounded-2xl backdrop-blur-sm border border-emerald-500/30 group-hover:border-emerald-400 transition-all icon-glow">
                 <svg className="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
             </div>
-          </div>
+          </Link>
 
-          <div className="stat-card">
+          <Link to="/admin/live-board" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-purple-400 mb-2 uppercase tracking-wide">Recent Rounds</h3>
                 <p className="text-5xl font-bold text-white mb-2">{recentRounds?.length || 0}</p>
                 <p className="text-xs text-slate-400">Last 10 patrols</p>
               </div>
-              <div className="p-4 bg-purple-500/20 rounded-2xl backdrop-blur-sm border border-purple-500/30 icon-glow">
+              <div className="p-4 bg-purple-500/20 rounded-2xl backdrop-blur-sm border border-purple-500/30 group-hover:border-purple-400 transition-all icon-glow">
                 <svg className="w-10 h-10 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
               </div>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Live Floor Map */}
@@ -220,6 +220,20 @@ export default function AdminDashboard() {
               <div>
                 <h3 className="font-bold text-white group-hover:text-purple-400 transition-colors">Schedule</h3>
                 <p className="text-xs text-slate-400">Manage shifts</p>
+              </div>
+            </div>
+          </Link>
+
+          <Link to="/admin/qr-codes" className="card-premium group hover:scale-105 transition-transform duration-300">
+            <div className="flex items-center">
+              <div className="p-4 bg-pink-500/20 rounded-xl mr-4 group-hover:bg-pink-500/30 transition-colors icon-glow">
+                <svg className="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-bold text-white group-hover:text-pink-400 transition-colors">QR Codes</h3>
+                <p className="text-xs text-slate-400">Download & print</p>
               </div>
             </div>
           </Link>

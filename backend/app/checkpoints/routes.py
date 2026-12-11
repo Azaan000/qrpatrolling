@@ -249,8 +249,10 @@ def generate_qr_sheet():
         img.save(img_io, 'PNG')
         img_io.seek(0)
 
-        # Draw QR code
-        c.drawImage(img_io, x, y, width=qr_size, height=qr_size)
+        # Draw QR code using ImageReader for PIL images
+        from reportlab.lib.utils import ImageReader
+        img_reader = ImageReader(img_io)
+        c.drawImage(img_reader, x, y, width=qr_size, height=qr_size)
 
         # Draw checkpoint info below QR
         c.setFont("Helvetica-Bold", 12)

@@ -32,7 +32,7 @@ export default function LiveBoard() {
     queryKey: ['activeRounds'],
     queryFn: async () => {
       const response = await roundsApi.getRoundHistory(50)
-      return response.filter(r => r.status === 'active')
+      return response.filter(r => r.status === 'in_progress' || r.status === 'open')
     },
     refetchInterval: 10000,
   })
@@ -52,7 +52,8 @@ export default function LiveBoard() {
       setConnected(true)
     }
 
-    eventSource.addEventListener('connected', (e: MessageEvent) => {
+    eventSource.addEventListener('connected', () => {
+      // Connection established
     })
 
     eventSource.addEventListener('round_started', (e: MessageEvent) => {
@@ -342,16 +343,10 @@ export default function LiveBoard() {
                     </div>
                     <div className="mt-3 p-2 bg-slate-900/50 rounded-lg">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">Progress:</span>
-                        <span className="font-semibold text-white">
-                          {round.scanned_checkpoints}/{round.total_checkpoints}
+                        <span className="text-slate-400">Status:</span>
+                        <span className="font-semibold text-white capitalize">
+                          {round.status.replace('_', ' ')}
                         </span>
-                      </div>
-                      <div className="mt-2 w-full bg-slate-800 rounded-full h-2">
-                        <div
-                          className="bg-gradient-to-r from-emerald-500 to-green-500 h-2 rounded-full transition-all"
-                          style={{ width: `${(round.scanned_checkpoints / round.total_checkpoints) * 100}%` }}
-                        ></div>
                       </div>
                     </div>
                   </div>
