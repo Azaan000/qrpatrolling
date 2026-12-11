@@ -182,30 +182,30 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-          <Link to="/admin/checkpoints" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/live-board" className="card-premium group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
               <div className="p-4 bg-cyan-500/20 rounded-xl mr-4 group-hover:bg-cyan-500/30 transition-colors icon-glow">
                 <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-cyan-400 transition-colors">Checkpoints</h3>
-                <p className="text-xs text-slate-400">Manage locations</p>
+                <h3 className="font-bold text-white group-hover:text-cyan-400 transition-colors">Live Monitoring</h3>
+                <p className="text-xs text-slate-400">Real-time tracking</p>
               </div>
             </div>
           </Link>
 
-          <Link to="/admin/guards" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/reports" className="card-premium group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
               <div className="p-4 bg-emerald-500/20 rounded-xl mr-4 group-hover:bg-emerald-500/30 transition-colors icon-glow">
                 <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-emerald-400 transition-colors">Guards</h3>
-                <p className="text-xs text-slate-400">Manage guards</p>
+                <h3 className="font-bold text-white group-hover:text-emerald-400 transition-colors">Reports</h3>
+                <p className="text-xs text-slate-400">View analytics</p>
               </div>
             </div>
           </Link>
@@ -234,20 +234,6 @@ export default function AdminDashboard() {
               <div>
                 <h3 className="font-bold text-white group-hover:text-pink-400 transition-colors">QR Codes</h3>
                 <p className="text-xs text-slate-400">Download & print</p>
-              </div>
-            </div>
-          </Link>
-
-          <Link to="/admin/reports" className="card-premium group hover:scale-105 transition-transform duration-300">
-            <div className="flex items-center">
-              <div className="p-4 bg-amber-500/20 rounded-xl mr-4 group-hover:bg-amber-500/30 transition-colors icon-glow">
-                <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-bold text-white group-hover:text-amber-400 transition-colors">Reports</h3>
-                <p className="text-xs text-slate-400">View analytics</p>
               </div>
             </div>
           </Link>
