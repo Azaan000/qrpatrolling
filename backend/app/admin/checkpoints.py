@@ -144,7 +144,11 @@ def get_qr_sheet():
         # QR image
         png = generate_qr_image(cp, host)
         img_io = BytesIO(png)
-        c.drawImage(img_io, x=width/2 - 75, y=height/2 + 50, width=150, height=150)
+
+        # Use ImageReader to properly handle the image
+        from reportlab.lib.utils import ImageReader
+        img_reader = ImageReader(img_io)
+        c.drawImage(img_reader, x=width/2 - 75, y=height/2 + 50, width=150, height=150)
 
         # Text
         c.setFont("Helvetica-Bold", 24)
