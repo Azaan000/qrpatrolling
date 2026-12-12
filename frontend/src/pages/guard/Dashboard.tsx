@@ -18,6 +18,7 @@ export default function GuardDashboard() {
   const { data: history } = useQuery({
     queryKey: ['roundHistory'],
     queryFn: () => roundsApi.getRoundHistory(5),
+    refetchInterval: 10000, // Auto-refresh every 10 seconds
   })
 
   useEffect(() => {
@@ -27,9 +28,24 @@ export default function GuardDashboard() {
 
   const handleStartPatrol = async () => {
     try {
+      if (roundStatus?.round?.id) {
+        navigate(`/guard/patrol/${roundStatus.round.id}`)
+        return
+      }
       const round = await roundsApi.startRound()
       navigate(`/guard/patrol/${round.id}`)
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.response?.data?.error === 'You already have an active round') {
+        try {
+          const current = await roundsApi.getCurrentRound()
+          if (current?.round?.id) {
+            navigate(`/guard/patrol/${current.round.id}`)
+            return
+          }
+        } catch {
+          // ignore fallback error
+        }
+      }
       console.error('Failed to start patrol:', error)
       alert('Failed to start patrol. Please try again.')
     }
@@ -52,7 +68,7 @@ export default function GuardDashboard() {
     )
   }
 
-  const hasActiveRound = roundStatus?.round?.status === 'in_progress'
+  const hasActiveRound = Boolean(roundStatus?.round && ['in_progress', 'open'].includes(roundStatus.round.status))
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy relative overflow-hidden">

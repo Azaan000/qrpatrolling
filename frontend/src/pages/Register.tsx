@@ -158,7 +158,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="email" className="block text-sm font-semibold text-cyan-300 mb-2">
-                Email Address *
+                Email Address (Optional)
               </label>
               <input
                 id="email"
@@ -167,13 +167,12 @@ export default function Register() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="input"
                 placeholder="your.email@example.com"
-                required
               />
             </div>
 
             <div>
               <label htmlFor="phone" className="block text-sm font-semibold text-cyan-300 mb-2">
-                Phone Number
+                Phone Number *
               </label>
               <input
                 id="phone"
@@ -182,6 +181,7 @@ export default function Register() {
                 onChange={(e) => setPhone(e.target.value)}
                 className="input"
                 placeholder="+92 300 1234567"
+                required
               />
             </div>
 

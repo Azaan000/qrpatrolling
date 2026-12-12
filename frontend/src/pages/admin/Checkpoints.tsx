@@ -3,12 +3,17 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { checkpointsApi, Checkpoint } from '../../api/rounds'
+import ConfirmDialog from '../../components/ConfirmDialog'
 
 export default function CheckpointsManagement() {
   const { logout } = useAuth()
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [editingCheckpoint, setEditingCheckpoint] = useState<Checkpoint | null>(null)
+  const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; checkpoint: Checkpoint | null }>({
+    show: false,
+    checkpoint: null,
+  })
   const [formData, setFormData] = useState({
     name: '',
     location: '',
@@ -52,6 +57,7 @@ export default function CheckpointsManagement() {
     mutationFn: checkpointsApi.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
+      setDeleteDialog({ show: false, checkpoint: null })
       alert('Checkpoint deleted successfully!')
     },
     onError: (error: any) => {
@@ -99,8 +105,12 @@ export default function CheckpointsManagement() {
   }
 
   const handleDelete = (checkpoint: Checkpoint) => {
-    if (confirm(`Are you sure you want to delete checkpoint "${checkpoint.name}"?`)) {
-      deleteMutation.mutate(checkpoint.id)
+    setDeleteDialog({ show: true, checkpoint })
+  }
+
+  const confirmDelete = () => {
+    if (deleteDialog.checkpoint) {
+      deleteMutation.mutate(deleteDialog.checkpoint.id)
     }
   }
 
@@ -410,6 +420,19 @@ export default function CheckpointsManagement() {
           )}
         </div>
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteDialog.show}
+        onClose={() => setDeleteDialog({ show: false, checkpoint: null })}
+        onConfirm={confirmDelete}
+        title="Delete Checkpoint"
+        message={`Are you sure you want to delete checkpoint "${deleteDialog.checkpoint?.name}"?\n\nThis will remove the checkpoint from the system and affect any routes using it. This action cannot be undone.`}
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        type="danger"
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
 import FloorMap from '../../components/FloorMap'
@@ -13,8 +13,10 @@ interface SSEEvent {
 
 export default function LiveBoard() {
   const { logout } = useAuth()
+  const queryClient = useQueryClient()
   const [events, setEvents] = useState<SSEEvent[]>([])
   const [connected, setConnected] = useState(false)
+  const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
 
   // Fetch initial data
   const { data: guards = [] } = useQuery({
@@ -35,6 +37,19 @@ export default function LiveBoard() {
       return response.filter(r => r.status === 'in_progress' || r.status === 'open')
     },
     refetchInterval: 10000,
+  })
+
+  const { data: allRounds = [] } = useQuery({
+    queryKey: ['allRounds'],
+    queryFn: () => roundsApi.getRoundHistory(100),
+    refetchInterval: 10000,
+  })
+
+  const { data: selectedRoundDetails } = useQuery({
+    queryKey: ['roundDetails', selectedRoundId],
+    queryFn: () => roundsApi.getRoundById(selectedRoundId!),
+    enabled: selectedRoundId !== null,
+    refetchInterval: 5000,
   })
 
   // Connect to SSE
@@ -59,21 +74,37 @@ export default function LiveBoard() {
     eventSource.addEventListener('round_started', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
       setEvents(prev => [{ type: 'round_started', data }, ...prev].slice(0, 50))
+      // Invalidate queries for instant synchronization
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['guards'] })
     })
 
     eventSource.addEventListener('checkpoint_scanned', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
       setEvents(prev => [{ type: 'checkpoint_scanned', data }, ...prev].slice(0, 50))
+      // Invalidate queries for instant synchronization
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
     })
 
     eventSource.addEventListener('round_ended', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
       setEvents(prev => [{ type: 'round_ended', data }, ...prev].slice(0, 50))
+      // Invalidate queries for instant synchronization
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
     })
 
     eventSource.addEventListener('scan', (e: MessageEvent) => {
       const data = JSON.parse(e.data)
       setEvents(prev => [{ type: 'scan', data }, ...prev].slice(0, 50))
+      // Invalidate queries for instant synchronization
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
     })
 
     eventSource.onerror = (error) => {
@@ -85,7 +116,7 @@ export default function LiveBoard() {
       eventSource.close()
       setConnected(false)
     }
-  }, [])
+  }, [queryClient])
 
   const getEventIcon = (type: string) => {
     switch (type) {
@@ -234,28 +265,253 @@ export default function LiveBoard() {
           </div>
         </div>
 
-        {/* Floor Map */}
-        {checkpoints.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl mb-6">
-            <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+        {/* Round Selector */}
+        <div className="card-premium backdrop-blur-2xl mb-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold gradient-text flex items-center">
+              <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              Real-Time Floor Map
+              Select Round to Monitor
             </h2>
-            <FloorMap
-              checkpoints={checkpoints.map(cp => ({
-                ...cp,
-                x: 0,
-                y: 0,
-                sequence: cp.sequence || cp.id
-              }))}
-              scans={[]}
-              showRoute={true}
-              interactive={true}
-            />
+            <select
+              value={selectedRoundId || ''}
+              onChange={(e) => setSelectedRoundId(e.target.value ? Number(e.target.value) : null)}
+              className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:border-cyan-500 transition-colors"
+            >
+              <option value="">-- Select a Round --</option>
+              <optgroup label="Active Rounds">
+                {allRounds.filter((r: any) => r.status === 'in_progress' || r.status === 'open').map((round: any) => (
+                  <option key={round.id} value={round.id}>
+                    Round #{round.id} - {round.actual_guard?.name || round.assigned_guard?.name || 'No Guard'} ({round.status})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Completed Rounds">
+                {allRounds.filter((r: any) => r.status === 'complete').map((round: any) => (
+                  <option key={round.id} value={round.id}>
+                    Round #{round.id} - {round.actual_guard?.name || round.assigned_guard?.name || 'No Guard'} (Complete)
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Other Rounds">
+                {allRounds.filter((r: any) => r.status !== 'in_progress' && r.status !== 'open' && r.status !== 'complete').map((round: any) => (
+                  <option key={round.id} value={round.id}>
+                    Round #{round.id} - {round.actual_guard?.name || round.assigned_guard?.name || 'No Guard'} ({round.status})
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        {/* Selected Round Details */}
+        {selectedRoundId && selectedRoundDetails && (
+          <div className="card-premium backdrop-blur-2xl mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-bold gradient-text flex items-center">
+                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Round #{selectedRoundDetails.id} - {selectedRoundDetails.actual_guard?.name || selectedRoundDetails.assigned_guard?.name || 'No Guard'}
+              </h2>
+              <span className={`badge ${
+                selectedRoundDetails.status === 'complete' ? 'badge-success' :
+                selectedRoundDetails.status === 'in_progress' ? 'badge-info' :
+                selectedRoundDetails.status === 'incomplete' ? 'badge-warning' :
+                'badge-secondary'
+              }`}>
+                {selectedRoundDetails.status.replace('_', ' ').toUpperCase()}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                <p className="text-sm text-slate-400 mb-1">Started</p>
+                <p className="text-lg font-semibold text-white">
+                  {selectedRoundDetails.started_at ? new Date(selectedRoundDetails.started_at).toLocaleString() : 'Not started'}
+                </p>
+              </div>
+              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                <p className="text-sm text-slate-400 mb-1">Completed</p>
+                <p className="text-lg font-semibold text-white">
+                  {selectedRoundDetails.closed_at ? new Date(selectedRoundDetails.closed_at).toLocaleString() : '—'}
+                </p>
+              </div>
+              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                <p className="text-sm text-slate-400 mb-1">Progress</p>
+                <p className="text-lg font-semibold text-white">
+                  {selectedRoundDetails.scans?.length || 0} / {checkpoints.length} checkpoints
+                </p>
+              </div>
+            </div>
+
+            {/* Floor Map for Selected Round */}
+            <div className="mb-4">
+              <h3 className="text-xl font-bold text-white mb-3 flex items-center">
+                <svg className="w-6 h-6 mr-2 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Floor Map
+              </h3>
+              <FloorMap
+                checkpoints={checkpoints.map(cp => ({
+                  ...cp,
+                  x: 0,
+                  y: 0,
+                  sequence: cp.sequence || cp.id
+                }))}
+                scans={(selectedRoundDetails.scans || []).map((scan: any) => ({
+                  ...scan,
+                  timestamp: scan.server_time || scan.client_time || scan.timestamp
+                }))}
+                showRoute={true}
+                interactive={true}
+              />
+            </div>
+
+            {/* Guard Details Card - For Completed Patrols */}
+            {selectedRoundDetails.status === 'complete' && (selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard) && (
+              <div className="mb-4">
+                <h3 className="text-xl font-bold text-white mb-3 flex items-center">
+                  <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  Guard Who Completed Patrol
+                </h3>
+                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 rounded-xl border-2 border-cyan-500/30">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-center space-x-4">
+                      <div className="p-4 bg-cyan-500/20 rounded-xl">
+                        <svg className="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400 mb-1">Guard ID</p>
+                        <p className="text-2xl font-bold text-cyan-400">
+                          {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.guard_id || 'N/A'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400 mb-1">Full Name</p>
+                      <p className="text-lg font-semibold text-white">
+                        {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.name || 'Unknown'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400 mb-1">Phone Number</p>
+                      <p className="text-lg font-semibold text-white">
+                        {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.phone || 'N/A'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400 mb-1">Email</p>
+                      <p className="text-lg font-semibold text-white truncate">
+                        {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.email || 'N/A'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400 mb-1">Role</p>
+                      <p className="text-lg font-semibold text-white capitalize">
+                        {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.role || 'Guard'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-400 mb-1">Completion Time</p>
+                      <p className="text-lg font-semibold text-white">
+                        {selectedRoundDetails.closed_at && selectedRoundDetails.started_at
+                          ? `${Math.round((new Date(selectedRoundDetails.closed_at).getTime() - new Date(selectedRoundDetails.started_at).getTime()) / 60000)} min`
+                          : 'N/A'}
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <p className="text-xs text-slate-400 mb-1">Scan Accuracy</p>
+                      <div className="flex items-center space-x-3">
+                        <div className="flex-1 bg-slate-700/50 rounded-full h-3 overflow-hidden">
+                          <div
+                            className="bg-gradient-to-r from-emerald-500 to-green-400 h-full transition-all duration-500"
+                            style={{ width: `${((selectedRoundDetails.scans?.length || 0) / checkpoints.length) * 100}%` }}
+                          ></div>
+                        </div>
+                        <p className="text-lg font-bold text-white">
+                          {selectedRoundDetails.scans?.length || 0} / {checkpoints.length}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Scanned Checkpoints List */}
+            {selectedRoundDetails.scans && selectedRoundDetails.scans.length > 0 && (
+              <div>
+                <h3 className="text-xl font-bold text-white mb-3 flex items-center">
+                  <svg className="w-6 h-6 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Scanned Checkpoints
+                </h3>
+                <div className="space-y-2">
+                  {selectedRoundDetails.scans.map((scan: any) => (
+                    <div
+                      key={scan.id}
+                      className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50"
+                    >
+                      <div className="flex items-center">
+                        <div className="p-2 bg-emerald-500/20 rounded-lg mr-3">
+                          <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-white">{scan.checkpoint_name || scan.checkpoint?.name || `Checkpoint ${scan.checkpoint_id}`}</p>
+                          <p className="text-sm text-slate-400">
+                            {new Date(scan.server_time || scan.client_time || scan.timestamp).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      {scan.valid ? (
+                        <span className="badge badge-success text-xs">Valid</span>
+                      ) : (
+                        <span className="badge badge-danger text-xs">Invalid</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
+          {!selectedRoundId && checkpoints.length > 0 && (
+            <div className="card-premium backdrop-blur-2xl mb-6">
+              <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
+                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Real-Time Floor Map
+              </h2>
+              <FloorMap
+                checkpoints={checkpoints.map(cp => ({
+                  ...cp,
+                  x: 0,
+                  y: 0,
+                  sequence: cp.sequence || cp.id
+                }))}
+                scans={[]}
+                showRoute={true}
+                interactive={true}
+              />
+            </div>
+          )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Live Events Feed */}
@@ -351,6 +607,120 @@ export default function LiveBoard() {
                     </div>
                   </div>
                 ))
+              )}
+            </div>
+          </div>
+
+          {/* Recent Rounds History */}
+          <div className="card-premium backdrop-blur-2xl">
+            <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-purple-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              Recent Rounds
+            </h2>
+
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {allRounds.length === 0 ? (
+                <div className="text-center py-12">
+                  <svg className="w-12 h-12 text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="text-slate-400">No recent rounds</p>
+                  <p className="text-slate-500 text-sm mt-1">Round history will appear here</p>
+                </div>
+              ) : (
+                allRounds.slice(0, 20).map((round: any) => {
+                  const statusColors = {
+                    complete: 'from-emerald-500/10 to-green-500/10 border-emerald-500/30',
+                    incomplete: 'from-amber-500/10 to-orange-500/10 border-amber-500/30',
+                    in_progress: 'from-cyan-500/10 to-blue-500/10 border-cyan-500/30',
+                    open: 'from-purple-500/10 to-indigo-500/10 border-purple-500/30',
+                    missed: 'from-rose-500/10 to-red-500/10 border-rose-500/30',
+                    scheduled: 'from-slate-500/10 to-gray-500/10 border-slate-500/30'
+                  };
+
+                  const statusBadge = {
+                    complete: 'badge-success',
+                    incomplete: 'badge-warning',
+                    in_progress: 'badge-info',
+                    open: 'badge-info',
+                    missed: 'badge-danger',
+                    scheduled: 'badge-secondary'
+                  };
+
+                  return (
+                    <div
+                      key={round.id}
+                      className={`p-4 bg-gradient-to-r rounded-xl border-2 ${statusColors[round.status as keyof typeof statusColors] || statusColors.scheduled}`}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center">
+                          <div className="p-2 bg-slate-700/50 rounded-lg mr-3">
+                            <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="font-bold text-white">Round #{round.id}</p>
+                            <p className="text-sm text-slate-400">{round.actual_guard?.name || round.assigned_guard?.name || 'No Guard'}</p>
+                          </div>
+                        </div>
+                        <span className={`badge ${statusBadge[round.status as keyof typeof statusBadge] || 'badge-secondary'} text-xs`}>
+                          {round.status.replace('_', ' ').toUpperCase()}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 mt-3">
+                        <div className="p-2 bg-slate-900/50 rounded-lg">
+                          <p className="text-xs text-slate-500 mb-1">Started</p>
+                          <p className="text-sm font-semibold text-white">
+                            {round.started_at ? new Date(round.started_at).toLocaleString() : 'Not started'}
+                          </p>
+                        </div>
+                        <div className="p-2 bg-slate-900/50 rounded-lg">
+                          <p className="text-xs text-slate-500 mb-1">Completed</p>
+                          <p className="text-sm font-semibold text-white">
+                            {round.closed_at ? new Date(round.closed_at).toLocaleString() : '—'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {round.status === 'complete' && (
+                        <div className="mt-3 p-2 bg-emerald-500/20 rounded-lg border border-emerald-500/30">
+                          <div className="flex items-center text-sm text-emerald-300">
+                            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                            Patrol completed successfully
+                          </div>
+                        </div>
+                      )}
+
+                      {round.status === 'incomplete' && (
+                        <div className="mt-3 p-2 bg-amber-500/20 rounded-lg border border-amber-500/30">
+                          <div className="flex items-center text-sm text-amber-300">
+                            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                            </svg>
+                            Patrol ended incomplete
+                          </div>
+                        </div>
+                      )}
+
+                      {round.status === 'missed' && (
+                        <div className="mt-3 p-2 bg-rose-500/20 rounded-lg border border-rose-500/30">
+                          <div className="flex items-center text-sm text-rose-300">
+                            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                            </svg>
+                            Round was missed
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>

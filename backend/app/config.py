@@ -43,7 +43,7 @@ class Config:
     ROUND_WINDOW_MINUTES = int(os.environ.get("ROUND_WINDOW_MINUTES", "15"))
     ROUND_DUE_MINUTES = int(os.environ.get("ROUND_DUE_MINUTES", "20"))
 
-    RATELIMIT_DEFAULT = "200 per day;50 per hour"
+    RATELIMIT_DEFAULT = "5000 per hour;500 per minute"
     RATELIMIT_STORAGE_URI = "memory://"
 
 
@@ -53,6 +53,7 @@ class DevelopmentConfig(Config):
         "DATABASE_URL", "sqlite:///patrol.db"
     )
     JWT_COOKIE_SECURE = False
+    RATELIMIT_ENABLED = False
 
 
 class ProductionConfig(Config):

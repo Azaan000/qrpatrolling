@@ -40,7 +40,6 @@ export default function FloorMap({
   const SALMON = '#e9a89b'
   const BLUE = '#6fb3e0'
   const GREEN = '#9ccc5a'
-  const RED = '#d4604a'
   const YELLOW = '#f4c20d'
   const CHECKPOINT_BLUE = '#1b4f9c'
   const CHECKPOINT_GREEN = '#1f7a45'
@@ -48,7 +47,6 @@ export default function FloorMap({
   const CYBER_BLUE = '#00D4FF'
   const CYBER_CYAN = '#00FFD4'
   const NEON_GREEN = '#39FF14'
-  const DARK_NAVY = '#0a1628'
 
   // Default checkpoint positions (from floor-patrol-map.html)
   const defaultPositions: { [key: number]: { x: number; y: number } } = {

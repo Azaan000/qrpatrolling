@@ -39,11 +39,13 @@ def create_app(config=None):
     from app.sse import sse_bp
     from app.demo import demo_bp
     from app.schedules import shift_templates_bp, schedules_bp, leave_requests_bp, availability_bp
+    from app.routes.routes import routes_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(rounds_bp, url_prefix="/api")
     app.register_blueprint(guards_bp, url_prefix="/api/admin")
     app.register_blueprint(checkpoints_bp, url_prefix="/api")
+    app.register_blueprint(routes_bp, url_prefix="/api")
     app.register_blueprint(roster_bp, url_prefix="/api")
     app.register_blueprint(reports_bp, url_prefix="/api")
     app.register_blueprint(audit_bp, url_prefix="/api/admin")
@@ -55,22 +57,16 @@ def create_app(config=None):
     app.register_blueprint(leave_requests_bp, url_prefix="/api")
     app.register_blueprint(availability_bp, url_prefix="/api")
 
-    # CORS headers for dev
-    @app.after_request
-    def add_cors(response):
-        # Allow both common Vite ports for development
-        allowed_origins = [
-            "http://localhost:5173",
-            "http://localhost:5174",
-            app.config.get("FRONTEND_ORIGIN", "")
-        ]
-        origin = request.headers.get("Origin")
-        if origin in allowed_origins:
-            response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Credentials"] = "true"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
-        response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
-        return response
+    # CORS configuration
+    from flask_cors import CORS
+    allowed_origins = [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        app.config.get("FRONTEND_ORIGIN", "")
+    ]
+    CORS(app, origins=[o for o in allowed_origins if o], supports_credentials=True, allow_headers=["Content-Type", "Authorization"], methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 
     @app.route("/api/health")
     def health():

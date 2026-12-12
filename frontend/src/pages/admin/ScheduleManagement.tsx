@@ -5,6 +5,7 @@ import { enUS } from 'date-fns/locale';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { apiClient as api } from '../../api/client';
 import CreateScheduleModal from '../../components/schedule/CreateScheduleModal';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 const locales = {
   'en-US': enUS
@@ -47,6 +48,10 @@ export default function ScheduleManagement() {
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<any>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; event: CalendarEvent | null }>({
+    show: false,
+    event: null,
+  });
 
   useEffect(() => {
     fetchSchedules();
@@ -120,17 +125,18 @@ export default function ScheduleManagement() {
   };
 
   const handleSelectEvent = (event: CalendarEvent) => {
-    if (confirm(`Schedule Details:\n\nGuard: ${event.resource.guard_name}\nShift: ${event.resource.shift_template_name || 'Custom'}\nDate: ${event.resource.scheduled_date}\nTime: ${event.resource.start_time} - ${event.resource.end_time}\nStatus: ${event.resource.status}\n\nOptions:\n- Click OK to delete this schedule\n- Click Cancel to close`)) {
-      handleDeleteSchedule(event.id);
-    }
+    setDeleteDialog({ show: true, event });
   };
 
-  const handleDeleteSchedule = async (scheduleId: number) => {
-    try {
-      await api.delete(`/schedules/${scheduleId}`);
-      fetchSchedules();
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to delete schedule');
+  const confirmDeleteSchedule = async () => {
+    if (deleteDialog.event) {
+      try {
+        await api.delete(`/schedules/${deleteDialog.event.id}`);
+        setDeleteDialog({ show: false, event: null });
+        fetchSchedules();
+      } catch (error: any) {
+        alert(error.response?.data?.error || 'Failed to delete schedule');
+      }
     }
   };
 
@@ -300,6 +306,18 @@ export default function ScheduleManagement() {
           border-color: rgba(75, 85, 99, 0.2);
         }
       `}</style>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteDialog.show}
+        onClose={() => setDeleteDialog({ show: false, event: null })}
+        onConfirm={confirmDeleteSchedule}
+        title="Delete Schedule"
+        message={deleteDialog.event ? `Schedule Details:\n\nGuard: ${deleteDialog.event.resource.guard_name}\nShift: ${deleteDialog.event.resource.shift_template_name || 'Custom'}\nDate: ${deleteDialog.event.resource.scheduled_date}\nTime: ${deleteDialog.event.resource.start_time} - ${deleteDialog.event.resource.end_time}\nStatus: ${deleteDialog.event.resource.status}\n\nAre you sure you want to delete this schedule? This action cannot be undone.` : ''}
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   );
 }

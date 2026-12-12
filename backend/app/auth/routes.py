@@ -23,8 +23,8 @@ def register():
     phone = (data.get("phone") or "").strip()
     invite_code = (data.get("invite_code") or "").strip()
 
-    if not name or not email or not password:
-        return jsonify({"error": "name, email and password are required"}), 400
+    if not name or not password:
+        return jsonify({"error": "name and password are required"}), 400
     if len(password) < 8:
         return jsonify({"error": "Password must be at least 8 characters"}), 400
 
@@ -36,10 +36,11 @@ def register():
         db.session.add(site)
         db.session.flush()
 
-    # Check email uniqueness
-    existing = User.query.filter_by(site_id=site.id, email=email).first()
-    if existing:
-        return jsonify({"error": "Email already registered"}), 409
+    # Check email uniqueness only if email is provided
+    if email:
+        existing = User.query.filter_by(site_id=site.id, email=email).first()
+        if existing:
+            return jsonify({"error": "Email already registered"}), 409
 
     # Decide role and status
     is_first_user = User.query.filter_by(site_id=site.id).count() == 0
@@ -66,7 +67,7 @@ def register():
     user = User(
         site_id=site.id,
         name=name,
-        email=email,
+        email=email if email else None,
         phone=phone,
         role=role,
         status=status,

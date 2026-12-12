@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi, Guard } from '../../api/admin'
+import ConfirmDialog from '../../components/ConfirmDialog'
 
 export default function GuardManagement() {
   const [showForm, setShowForm] = useState(false)
   const [editingGuard, setEditingGuard] = useState<Guard | null>(null)
+  const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; guardId: number; guardName: string } | null>(null)
   const queryClient = useQueryClient()
 
   const { data: guards, isLoading } = useQuery({
@@ -35,6 +37,7 @@ export default function GuardManagement() {
     mutationFn: adminApi.deleteGuard,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guards'] })
+      setDeleteDialog(null)
     },
   })
 
@@ -57,9 +60,13 @@ export default function GuardManagement() {
     }
   }
 
-  const handleDelete = (id: number) => {
-    if (confirm('Are you sure you want to delete this guard?')) {
-      deleteMutation.mutate(id)
+  const handleDelete = (id: number, name: string) => {
+    setDeleteDialog({ show: true, guardId: id, guardName: name })
+  }
+
+  const confirmDelete = () => {
+    if (deleteDialog) {
+      deleteMutation.mutate(deleteDialog.guardId)
     }
   }
 
@@ -188,6 +195,9 @@ export default function GuardManagement() {
               <thead className="bg-gray-50 dark:bg-gray-800">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                    Guard ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                     Name
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
@@ -210,6 +220,11 @@ export default function GuardManagement() {
               <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
                 {guards?.map((guard) => (
                   <tr key={guard.id}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-bold text-cyan-600 dark:text-cyan-400 font-mono">
+                        {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
                         {guard.name}
@@ -251,7 +266,7 @@ export default function GuardManagement() {
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(guard.id)}
+                        onClick={() => handleDelete(guard.id, guard.name)}
                         disabled={deleteMutation.isPending}
                         className="text-red-600 hover:text-red-900"
                       >
@@ -276,6 +291,21 @@ export default function GuardManagement() {
           </div>
         )}
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      {deleteDialog && (
+        <ConfirmDialog
+          isOpen={deleteDialog.show}
+          onClose={() => setDeleteDialog(null)}
+          onConfirm={confirmDelete}
+          title="Delete Guard"
+          message={`Are you sure you want to delete guard "${deleteDialog.guardName}"?\n\nThis will permanently remove the guard from the system and all their associated data. This action cannot be undone.`}
+          confirmText="Yes, Delete"
+          cancelText="Cancel"
+          type="danger"
+          isLoading={deleteMutation.isPending}
+        />
+      )}
     </div>
   )
 }

@@ -18,6 +18,7 @@ class Round(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     site_id = db.Column(db.Integer, db.ForeignKey("sites.id"), nullable=False)
     shift_id = db.Column(db.Integer, db.ForeignKey("shifts.id"), nullable=True)
+    route_id = db.Column(db.Integer, db.ForeignKey("routes.id"), nullable=True)
     scheduled_for = db.Column(db.DateTime, nullable=False)
     window_opens = db.Column(db.DateTime, nullable=False)
     must_start_by = db.Column(db.DateTime, nullable=False)

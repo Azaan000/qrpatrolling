@@ -23,15 +23,19 @@ export interface Round {
   closed_at: string | null
   assigned_guard: {
     id: number
+    guard_id?: string
     name: string
-    email: string
+    email?: string
+    phone?: string
     role: string
     status: string
   } | null
   actual_guard: {
     id: number
+    guard_id?: string
     name: string
-    email: string
+    email?: string
+    phone?: string
     role: string
     status: string
   } | null
@@ -44,6 +48,9 @@ export interface Scan {
   checkpoint_name: string
   round_id: number
   timestamp: string
+  server_time?: string
+  client_time?: string
+  valid?: boolean
   latitude?: number
   longitude?: number
   photo_path?: string
@@ -84,9 +91,19 @@ export const roundsApi = {
     return response.data
   },
 
+  simulateScan: async (roundId: number): Promise<any> => {
+    const response = await apiClient.post('/demo/simulate-scan', { round_id: roundId })
+    return response.data
+  },
+
   getRoundHistory: async (limit = 10): Promise<Round[]> => {
     const response = await apiClient.get('/rounds', { params: { limit } })
     return response.data.rounds || []
+  },
+
+  getRoundById: async (id: number): Promise<any> => {
+    const response = await apiClient.get(`/rounds/${id}`)
+    return response.data
   },
 }
 

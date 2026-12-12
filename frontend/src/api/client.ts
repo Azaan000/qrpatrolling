@@ -19,7 +19,7 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-// Handle token refresh (using cookies for refresh token)
+// Handle token refresh
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -29,14 +29,25 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        const response = await apiClient.post('/auth/refresh')
-        const { access_token } = response.data
+        const refreshToken = localStorage.getItem('refresh_token')
+        if (!refreshToken) throw new Error('No refresh token stored')
+
+        const response = await axios.post(
+          `${API_BASE_URL}/auth/refresh`,
+          {},
+          { headers: { Authorization: `Bearer ${refreshToken}` } }
+        )
+        const { access_token, refresh_token: newRefresh } = response.data
         localStorage.setItem('access_token', access_token)
+        if (newRefresh) {
+          localStorage.setItem('refresh_token', newRefresh)
+        }
 
         originalRequest.headers.Authorization = `Bearer ${access_token}`
         return apiClient(originalRequest)
       } catch (refreshError) {
         localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
         window.location.href = '/login'
         return Promise.reject(refreshError)
       }
@@ -63,6 +74,7 @@ export interface LoginRequest {
 
 export interface LoginResponse {
   access_token: string
+  refresh_token?: string
   user: User
 }
 
@@ -75,6 +87,7 @@ export const authApi = {
   logout: async (): Promise<void> => {
     await apiClient.post('/auth/logout')
     localStorage.removeItem('access_token')
+    localStorage.removeItem('refresh_token')
   },
 
   me: async (): Promise<User> => {

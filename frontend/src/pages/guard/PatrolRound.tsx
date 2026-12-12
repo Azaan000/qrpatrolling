@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
 import QRScanner from '../../components/QRScanner'
 import FloorMap from '../../components/FloorMap'
+import ConfirmDialog from '../../components/ConfirmDialog'
 
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
@@ -11,6 +12,7 @@ export default function PatrolRound() {
   const [notes, setNotes] = useState('')
   const [showScanner, setShowScanner] = useState(false)
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [showEndDialog, setShowEndDialog] = useState(false)
 
   const { data: roundStatus, refetch } = useQuery({
     queryKey: ['roundStatus', roundId],
@@ -45,6 +47,30 @@ export default function PatrolRound() {
     },
   })
 
+  const simulateScanMutation = useMutation({
+    mutationFn: () => roundsApi.simulateScan(Number(roundId)),
+    onSuccess: (data) => {
+      refetch()
+      if (data?.is_complete) {
+        navigate('/guard')
+      }
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.error || error.message || 'Failed to simulate scan')
+    },
+  })
+
+  // Get all checkpoints for the floor map
+  const { data: allCheckpoints = [] } = useQuery({
+    queryKey: ['checkpoints'],
+    queryFn: () => roundsApi.getCurrentRound().then(data => [
+      ...data.remaining_checkpoints,
+      ...data.missed_checkpoints,
+      ...(data.next_checkpoint ? [data.next_checkpoint] : [])
+    ]),
+    staleTime: 60000
+  })
+
   useEffect(() => {
     // Get user's location
     if (navigator.geolocation) {
@@ -67,9 +93,11 @@ export default function PatrolRound() {
   }
 
   const handleEndRound = () => {
-    if (confirm('Are you sure you want to end this patrol round?')) {
-      endRoundMutation.mutate()
-    }
+    setShowEndDialog(true)
+  }
+
+  const confirmEndRound = () => {
+    endRoundMutation.mutate()
   }
 
   if (!roundStatus) {
@@ -86,17 +114,6 @@ export default function PatrolRound() {
   const { round, next_checkpoint, missed_checkpoints, remaining_checkpoints, scans } = roundStatus
   const totalCheckpoints = scans.length + remaining_checkpoints.length
   const progress = totalCheckpoints > 0 ? (scans.length / totalCheckpoints) * 100 : 0
-
-  // Get all checkpoints for the floor map
-  const { data: allCheckpoints = [] } = useQuery({
-    queryKey: ['checkpoints'],
-    queryFn: () => roundsApi.getCurrentRound().then(data => [
-      ...data.remaining_checkpoints,
-      ...data.missed_checkpoints,
-      ...(data.next_checkpoint ? [data.next_checkpoint] : [])
-    ]),
-    staleTime: 60000
-  })
 
   // Calculate guard position (last scanned checkpoint)
   const guardPosition = scans.length > 0
@@ -172,7 +189,7 @@ export default function PatrolRound() {
                 }))}
                 scans={scans.map(s => ({
                   checkpoint_id: s.checkpoint_id,
-                  timestamp: s.timestamp
+                  timestamp: s.server_time || s.client_time || s.timestamp || new Date().toISOString()
                 }))}
                 currentCheckpointId={next_checkpoint?.id}
                 guardPosition={guardPosition}
@@ -287,35 +304,49 @@ export default function PatrolRound() {
             Scan Checkpoint QR Code
           </h2>
 
-          {!showScanner ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <button
-              onClick={() => setShowScanner(true)}
-              className="w-full btn btn-primary text-lg py-4 group"
-              disabled={scanMutation.isPending}
+              onClick={() => simulateScanMutation.mutate()}
+              className="btn bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold text-lg py-4 group border-2 border-purple-400/50"
+              disabled={simulateScanMutation.isPending || !next_checkpoint}
             >
-              <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              <svg className="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              Scan QR Code
+              {simulateScanMutation.isPending ? 'Simulating...' : 'Simulate Next Scan'}
+              <span className="ml-2 text-xs opacity-75">(Test Mode)</span>
             </button>
-          ) : (
-            <div>
-              <QRScanner onScan={handleScan} />
 
-              <div className="mt-4">
-                <label className="block text-sm font-semibold text-cyan-300 mb-2">
-                  Notes (optional)
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="input"
-                  rows={3}
-                  placeholder="Add any notes about this checkpoint..."
-                />
+            {!showScanner ? (
+              <button
+                onClick={() => setShowScanner(true)}
+                className="btn btn-primary text-lg py-4 group"
+                disabled={scanMutation.isPending}
+              >
+                <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+                Scan QR Code
+              </button>
+            ) : (
+              <div>
+                <QRScanner onScan={handleScan} />
+
+                <div className="mt-4">
+                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                    Notes (optional)
+                  </label>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="input"
+                    rows={3}
+                    placeholder="Add any notes about this checkpoint..."
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {scanMutation.isPending && (
             <div className="mt-4 text-center">
@@ -348,7 +379,7 @@ export default function PatrolRound() {
                         {scan.checkpoint_name}
                       </p>
                       <p className="text-sm text-slate-400">
-                        {new Date(scan.timestamp).toLocaleTimeString()}
+                        {new Date(scan.server_time || scan.client_time || scan.timestamp || Date.now()).toLocaleTimeString()}
                       </p>
                     </div>
                   </div>
@@ -408,6 +439,19 @@ export default function PatrolRound() {
           )}
         </button>
       </main>
+
+      {/* End Round Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showEndDialog}
+        onClose={() => setShowEndDialog(false)}
+        onConfirm={confirmEndRound}
+        title="End Patrol Round"
+        message={`Are you sure you want to end this patrol round?\n\nScanned: ${roundStatus?.scans.length || 0}/${(roundStatus?.scans.length || 0) + (roundStatus?.remaining_checkpoints.length || 0)} checkpoints\n\nEnding the round will finalize your patrol and you won't be able to scan any more checkpoints.`}
+        confirmText="Yes, End Round"
+        cancelText="Cancel"
+        type="warning"
+        isLoading={endRoundMutation.isPending}
+      />
     </div>
   )
 }

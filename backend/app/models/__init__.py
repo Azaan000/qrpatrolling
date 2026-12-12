@@ -1,6 +1,7 @@
 from .site import Site
 from .user import User, UserRole, UserStatus
 from .checkpoint import Checkpoint
+from .route import Route
 from .shift import Shift
 from .roster import Roster
 from .round import Round, RoundStatus
@@ -15,7 +16,7 @@ from .leave_request import LeaveRequest, LeaveStatus
 
 __all__ = [
     "Site", "User", "UserRole", "UserStatus",
-    "Checkpoint", "Shift", "Roster",
+    "Checkpoint", "Route", "Shift", "Roster",
     "Round", "RoundStatus", "Scan",
     "Notification", "NotificationStatus",
     "AuditLog", "RefreshToken", "QrNonce",

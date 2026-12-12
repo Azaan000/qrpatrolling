@@ -26,7 +26,7 @@ class User(db.Model):
     site_id = db.Column(db.Integer, db.ForeignKey("sites.id"), nullable=False)
     name = db.Column(db.String(200), nullable=False)
     phone = db.Column(db.String(32), nullable=False, default="")
-    email = db.Column(db.String(200), nullable=False)
+    email = db.Column(db.String(200), nullable=True)
     password_hash = db.Column(db.String(512), nullable=False)
     role = db.Column(db.Enum(UserRole), nullable=False, default=UserRole.guard)
     status = db.Column(db.Enum(UserStatus), nullable=False, default=UserStatus.pending)
@@ -39,10 +39,6 @@ class User(db.Model):
     inviter = db.relationship("User", remote_side=[id], foreign_keys=[invited_by])
     roster_entries = db.relationship("Roster", back_populates="user", lazy="dynamic")
 
-    __table_args__ = (
-        db.UniqueConstraint("site_id", "email", name="uq_user_site_email"),
-    )
-
     def set_password(self, plaintext: str):
         self.password_hash = _ph.hash(plaintext)
 
@@ -52,9 +48,14 @@ class User(db.Model):
         except VerifyMismatchError:
             return False
 
+    @property
+    def guard_id(self) -> str:
+        return f"GRD-{self.id:04d}"
+
     def to_dict(self):
         return {
             "id": self.id,
+            "guard_id": f"GRD-{self.id:04d}",
             "name": self.name,
             "email": self.email,
             "phone": self.phone,

@@ -3,7 +3,10 @@
   "configurations": [
     {
       "name": "frontend-dev",
-      "url": "http://localhost:5176"
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--host"],
+      "port": 5173,
+      "cwd": "frontend"
     }
   ]
 }

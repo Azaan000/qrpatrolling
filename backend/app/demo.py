@@ -157,6 +157,132 @@ def simulate_round():
     }), 201
 
 
+@demo_bp.route('/simulate-scan', methods=['POST'])
+def simulate_scan():
+    """
+    Simulate scanning the next checkpoint in an active round
+    For testing at home without physical QR codes
+    """
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
+
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json() or {}
+    round_id = data.get('round_id')
+
+    if not round_id:
+        return jsonify({"error": "round_id is required"}), 400
+
+    # Get the round
+    patrol_round = Round.query.get_or_404(round_id)
+
+    # Verify access - allow assigned guard, actual guard, or admin
+    if patrol_round.actual_guard_id != user.id and patrol_round.assigned_guard_id != user.id and user.role != UserRole.admin:
+        return jsonify({"error": "Access denied"}), 403
+
+    if not patrol_round.actual_guard_id:
+        patrol_round.actual_guard_id = user.id
+
+    # Check round status
+    if patrol_round.status not in [RoundStatus.in_progress, RoundStatus.open]:
+        return jsonify({"error": "Round is not active"}), 400
+
+    # Get all active checkpoints for this site
+    checkpoints = Checkpoint.query.filter_by(
+        site_id=user.site_id,
+        active=True
+    ).order_by(Checkpoint.order).all()
+
+    if not checkpoints:
+        return jsonify({"error": "No checkpoints found"}), 404
+
+    # Get already scanned checkpoint IDs for this round
+    scans = Scan.query.filter_by(round_id=round_id, valid=True).order_by(Scan.server_time).all()
+    scanned_checkpoint_ids = [s.checkpoint_id for s in scans]
+
+    # Find the next checkpoint to scan
+    next_checkpoint = None
+    is_closing_scan = False
+
+    for cp in checkpoints:
+        if cp.id not in scanned_checkpoint_ids:
+            next_checkpoint = cp
+            break
+
+    # If all checkpoints 1-7 have been scanned, the final closing scan is CP 1
+    if not next_checkpoint:
+        cp1 = next((cp for cp in checkpoints if cp.order == 1), None)
+        if cp1 and len(scanned_checkpoint_ids) >= len(checkpoints):
+            next_checkpoint = cp1
+            is_closing_scan = True
+        else:
+            return jsonify({"error": "All checkpoints already scanned"}), 400
+
+    # Generate valid token and nonce
+    token, nonce = sign_checkpoint_token(next_checkpoint)
+
+    # Record nonce as used
+    current_time = datetime.utcnow()
+    qr_nonce = QrNonce(
+        checkpoint_id=next_checkpoint.id,
+        nonce=nonce,
+        used=True,
+        expires_at=current_time + timedelta(hours=48)
+    )
+    db.session.add(qr_nonce)
+
+    # Create the scan
+    scan = Scan(
+        round_id=round_id,
+        checkpoint_id=next_checkpoint.id,
+        guard_id=user.id,
+        server_time=current_time,
+        client_time=current_time,
+        synced_late=False,
+        valid=True,
+        idempotency_key=f"sim_{round_id}_{next_checkpoint.id}_{secrets.token_hex(8)}"
+    )
+    db.session.add(scan)
+
+    # Update round status
+    if patrol_round.status == RoundStatus.open:
+        patrol_round.status = RoundStatus.in_progress
+        patrol_round.started_at = current_time
+
+    if is_closing_scan:
+        patrol_round.status = RoundStatus.complete
+        patrol_round.closed_at = current_time
+
+    db.session.commit()
+
+    # Broadcast event via SSE
+    try:
+        from app.sse import broadcast_event
+        broadcast_event("scan_recorded", {
+            "round_id": round_id,
+            "checkpoint_id": next_checkpoint.id,
+            "checkpoint_name": next_checkpoint.name,
+            "guard_id": user.id,
+            "status": patrol_round.status.value,
+        })
+    except Exception as e:
+        print(f"SSE error: {e}")
+
+    return jsonify({
+        'success': True,
+        'scan': scan.to_dict(),
+        'checkpoint': next_checkpoint.to_dict(),
+        'round_status': patrol_round.status.value,
+        'is_complete': patrol_round.status == RoundStatus.complete,
+        'message': f'Successfully simulated scan of {next_checkpoint.name}' + (' (Round Completed!)' if is_closing_scan else '')
+    }), 201
+
+
 @demo_bp.route('/generate-qr/<int:checkpoint_id>', methods=['GET'])
 def generate_qr_code(checkpoint_id):
     """

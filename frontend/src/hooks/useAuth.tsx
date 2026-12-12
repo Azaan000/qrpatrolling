@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Auth check failed:', error)
       localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
       setUser(null)
     } finally {
       setLoading(false)
@@ -44,6 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await authApi.login(data)
 
       localStorage.setItem('access_token', response.access_token)
+      if (response.refresh_token) {
+        localStorage.setItem('refresh_token', response.refresh_token)
+      }
       setUser(response.user)
 
       // Use replace to avoid back button issues and ensure clean navigation
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Logout error:', error)
     }
     localStorage.removeItem('access_token')
+    localStorage.removeItem('refresh_token')
     setUser(null)
     navigate('/login', { replace: true })
   }

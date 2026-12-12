@@ -17,6 +17,7 @@ import RosterManagement from './pages/admin/RosterManagement'
 import ShiftTemplates from './pages/admin/ShiftTemplates'
 import ScheduleManagement from './pages/admin/ScheduleManagement'
 import LeaveManagement from './pages/admin/LeaveManagement'
+import RoutesManagement from './pages/admin/Routes'
 
 function App() {
 
@@ -32,6 +33,7 @@ function App() {
 
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />
+      <Route path="/admin/routes" element={<AdminRoute><RoutesManagement /></AdminRoute>} />
       <Route path="/admin/qr-codes" element={<AdminRoute><QRCodeDownload /></AdminRoute>} />
       <Route path="/admin/live-board" element={<AdminRoute><LiveBoard /></AdminRoute>} />
       <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />

@@ -1,9 +1,11 @@
 import uuid
 import json
 from collections import defaultdict
-from flask import Blueprint, Response, request
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from flask import Blueprint, Response, request, jsonify
+from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, decode_token
 from app.auth.decorators import get_current_user
+from app.models.user import User
+from app.extensions import limiter
 import queue
 import threading
 import time
@@ -55,14 +57,26 @@ sse_bp = Blueprint("sse", __name__)
 
 
 @sse_bp.route("/events", methods=["GET"])
+@limiter.exempt
 def stream_events():
-    """SSE endpoint - requires JWT authentication."""
-    try:
-        verify_jwt_in_request()
-    except Exception:
-        return jsonify({"error": "Authentication required"}), 401
+    """SSE endpoint - supports JWT via Authorization header or ?token= query parameter."""
+    token = request.args.get("token")
+    user = None
 
-    user = get_current_user()
+    if token:
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded.get("sub", 0))
+            user = User.query.get(user_id)
+        except Exception:
+            return jsonify({"error": "Invalid token"}), 401
+    else:
+        try:
+            verify_jwt_in_request()
+            user = get_current_user()
+        except Exception:
+            return jsonify({"error": "Authentication required"}), 401
+
     if not user:
         return jsonify({"error": "User not found"}), 404
 
@@ -102,6 +116,7 @@ def stream_events():
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
+            "Access-Control-Allow-Origin": "*",
         },
     )
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiClient as api } from '../../api/client';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 interface ShiftTemplate {
   id: number;
@@ -17,6 +18,7 @@ export default function ShiftTemplates() {
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ShiftTemplate | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; templateId: number; templateName: string } | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -73,14 +75,19 @@ export default function ShiftTemplates() {
     setShowCreateModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to deactivate this shift template?')) return;
+  const handleDelete = async (id: number, name: string) => {
+    setDeleteDialog({ show: true, templateId: id, templateName: name });
+  };
 
-    try {
-      await api.delete(`/shift-templates/${id}`);
-      fetchTemplates();
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to delete shift template');
+  const confirmDelete = async () => {
+    if (deleteDialog) {
+      try {
+        await api.delete(`/shift-templates/${deleteDialog.templateId}`);
+        setDeleteDialog(null);
+        fetchTemplates();
+      } catch (error: any) {
+        alert(error.response?.data?.error || 'Failed to delete shift template');
+      }
     }
   };
 
@@ -172,7 +179,7 @@ export default function ShiftTemplates() {
                     Edit
                   </button>
                   <button
-                    onClick={() => handleDelete(template.id)}
+                    onClick={() => handleDelete(template.id, template.name)}
                     className="flex-1 px-3 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded transition-colors text-sm"
                   >
                     Delete
@@ -293,6 +300,20 @@ export default function ShiftTemplates() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteDialog && (
+        <ConfirmDialog
+          isOpen={deleteDialog.show}
+          onClose={() => setDeleteDialog(null)}
+          onConfirm={confirmDelete}
+          title="Deactivate Shift Template"
+          message={`Are you sure you want to deactivate "${deleteDialog.templateName}"?\n\nThis will prevent the shift template from being used for new schedules. Existing schedules using this template will not be affected.`}
+          confirmText="Yes, Deactivate"
+          cancelText="Cancel"
+          type="warning"
+        />
       )}
     </div>
   );
