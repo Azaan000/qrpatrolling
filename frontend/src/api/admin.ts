@@ -21,8 +21,12 @@ export interface Site {
 
 export interface Report {
   date: string
+  guard_id?: string
   guard_name: string
   rounds_completed: number
+  rounds_incomplete?: number
+  rounds_missed?: number
+  total_rounds?: number
   checkpoints_scanned: number
   missed_checkpoints: number
   completion_rate: number
@@ -65,7 +69,7 @@ export const adminApi = {
     const response = await apiClient.get('/reports', {
       params: { start_date: startDate, end_date: endDate }
     })
-    return response.data
+    return response.data.reports || response.data || []
   },
 
   exportReports: async (startDate: string, endDate: string): Promise<Blob> => {
