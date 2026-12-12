@@ -10,6 +10,8 @@ export interface Checkpoint {
   site_id: number
   active: boolean
   sequence: number
+  x?: number
+  y?: number
 }
 
 export interface Round {

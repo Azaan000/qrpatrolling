@@ -13,7 +13,7 @@ from app.auth.decorators import require_admin, get_current_user
 reports_bp = Blueprint("reports", __name__)
 
 
-def _generate_report_data(user, date_from_str, date_to_str, guard_filter=None):
+def _generate_report_data(user, date_from_str, date_to_str, guard_filter=None, route_filter=None):
     site_tz = pytz.timezone('Asia/Karachi')
 
     try:
@@ -47,6 +47,9 @@ def _generate_report_data(user, date_from_str, date_to_str, guard_filter=None):
         query = query.filter(
             (Round.assigned_guard_id == int(guard_filter)) | (Round.actual_guard_id == int(guard_filter))
         )
+
+    if route_filter:
+        query = query.filter(Round.route_id == int(route_filter))
 
     rounds = query.order_by(round_time.desc()).all()
     site_cp_count = Checkpoint.query.filter_by(site_id=user.site_id, active=True).count() or 1
@@ -159,9 +162,10 @@ def get_reports():
     date_from = request.args.get("date_from") or request.args.get("start_date")
     date_to = request.args.get("date_to") or request.args.get("end_date")
     guard_id = request.args.get("guard_id")
+    route_id = request.args.get("route_id")
     fmt = request.args.get("format", "json")
 
-    report_list, guard_summaries = _generate_report_data(user, date_from, date_to, guard_id)
+    report_list, guard_summaries = _generate_report_data(user, date_from, date_to, guard_id, route_id)
 
     if fmt == "csv":
         output = StringIO()
@@ -200,8 +204,9 @@ def export_reports():
     date_from = request.args.get("date_from") or request.args.get("start_date")
     date_to = request.args.get("date_to") or request.args.get("end_date")
     guard_id = request.args.get("guard_id")
+    route_id = request.args.get("route_id")
 
-    report_list, _ = _generate_report_data(user, date_from, date_to, guard_id)
+    report_list, _ = _generate_report_data(user, date_from, date_to, guard_id, route_id)
 
     output = StringIO()
     w = csv.writer(output)

@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
-import QRScanner from '../../components/QRScanner'
+import QRScannerEnhanced from '../../components/QRScannerEnhanced'
 import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import { scanQueue } from '../../utils/offlineQueue'
+import { scanHistory } from '../../utils/scanHistory'
 
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
@@ -13,6 +15,9 @@ export default function PatrolRound() {
   const [showScanner, setShowScanner] = useState(false)
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [showEndDialog, setShowEndDialog] = useState(false)
+  const [queuedScans, setQueuedScans] = useState(0)
+  const [isOnline, setIsOnline] = useState(navigator.onLine)
+  const [scanError, setScanError] = useState<string | null>(null)
 
   const { data: roundStatus, refetch } = useQuery({
     queryKey: ['roundStatus', roundId],
@@ -30,13 +35,40 @@ export default function PatrolRound() {
         notes: notes || undefined,
       })
     },
-    onSuccess: () => {
+    onSuccess: (data, qrCode) => {
       setNotes('')
       setShowScanner(false)
+      setScanError(null)
+
+      // Add to scan history
+      if (data && data.checkpoint_name) {
+        scanHistory.addScan(
+          data.checkpoint_id,
+          data.checkpoint_name,
+          qrCode,
+          Number(roundId)
+        )
+      }
+
       refetch()
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.error || 'Failed to scan checkpoint')
+    onError: (error: any, qrCode) => {
+      const errorMsg = error.response?.data?.error || 'Failed to scan checkpoint'
+      setScanError(errorMsg)
+
+      // If offline or network error, queue the scan
+      if (!navigator.onLine || error.message === 'Network Error') {
+        scanQueue.addScan(
+          Number(roundId),
+          qrCode,
+          location || undefined,
+          notes || undefined
+        )
+        setQueuedScans(scanQueue.getQueueCount())
+        setScanError('Offline: Scan queued for later submission')
+        setNotes('')
+        setShowScanner(false)
+      }
     },
   })
 
@@ -86,10 +118,66 @@ export default function PatrolRound() {
         }
       )
     }
+
+    // Monitor online/offline status
+    const handleOnline = () => {
+      setIsOnline(true)
+      processQueuedScans()
+    }
+
+    const handleOffline = () => {
+      setIsOnline(false)
+    }
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    // Initial queue check
+    setQueuedScans(scanQueue.getQueueCount())
+
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
   }, [])
 
+  // Process queued scans when back online
+  const processQueuedScans = async () => {
+    const queue = scanQueue.getQueue()
+
+    for (const queuedScan of queue) {
+      try {
+        await roundsApi.scanCheckpoint(queuedScan.roundId, {
+          qr_code: queuedScan.qrCode,
+          latitude: queuedScan.latitude,
+          longitude: queuedScan.longitude,
+          notes: queuedScan.notes,
+        })
+
+        scanQueue.removeScan(queuedScan.id)
+        setQueuedScans(scanQueue.getQueueCount())
+      } catch (error) {
+        console.error('Failed to process queued scan:', error)
+
+        // If retry limit reached, it will be removed by incrementRetry
+        if (!scanQueue.incrementRetry(queuedScan.id)) {
+          console.warn('Max retries reached for scan:', queuedScan.id)
+        }
+      }
+    }
+
+    if (!scanQueue.isEmpty()) {
+      refetch()
+    }
+  }
+
   const handleScan = (qrCode: string) => {
+    setScanError(null)
     scanMutation.mutate(qrCode)
+  }
+
+  const handleScanError = (error: string) => {
+    setScanError(error)
   }
 
   const handleEndRound = () => {
@@ -297,60 +385,124 @@ export default function PatrolRound() {
 
         {/* QR Scanner */}
         <div className="card-premium backdrop-blur-2xl mb-6">
-          <h2 className="text-lg font-bold gradient-text mb-4 flex items-center">
-            <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-            </svg>
-            Scan Checkpoint QR Code
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold gradient-text flex items-center">
+              <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              Scan Checkpoint
+            </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            {/* Online/Offline Status & Queue */}
+            <div className="flex items-center gap-2">
+              {queuedScans > 0 && (
+                <div className="flex items-center px-3 py-1 bg-amber-500/20 border border-amber-500/30 rounded-lg">
+                  <svg className="w-4 h-4 mr-1 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span className="text-xs font-semibold text-amber-300">{queuedScans} queued</span>
+                </div>
+              )}
+              <div className={`flex items-center px-3 py-1 rounded-lg ${
+                isOnline
+                  ? 'bg-emerald-500/20 border border-emerald-500/30'
+                  : 'bg-rose-500/20 border border-rose-500/30'
+              }`}>
+                <span className={`w-2 h-2 rounded-full mr-2 ${
+                  isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+                }`}></span>
+                <span className={`text-xs font-semibold ${
+                  isOnline ? 'text-emerald-300' : 'text-rose-300'
+                }`}>
+                  {isOnline ? 'Online' : 'Offline'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Error Display */}
+          {scanError && (
+            <div className={`mb-4 p-3 rounded-xl border ${
+              scanError.includes('queued')
+                ? 'bg-amber-500/10 border-amber-500/30'
+                : 'bg-rose-500/10 border-rose-500/30'
+            }`}>
+              <p className={`text-sm font-semibold flex items-center ${
+                scanError.includes('queued') ? 'text-amber-300' : 'text-rose-300'
+              }`}>
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {scanError}
+              </p>
+            </div>
+          )}
+
+          {/* Demo Simulate Button */}
+          <div className="mb-4">
             <button
               onClick={() => simulateScanMutation.mutate()}
-              className="btn bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold text-lg py-4 group border-2 border-purple-400/50"
+              className="btn bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-3 w-full border-2 border-purple-400/50"
               disabled={simulateScanMutation.isPending || !next_checkpoint}
             >
-              <svg className="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
               {simulateScanMutation.isPending ? 'Simulating...' : 'Simulate Next Scan'}
               <span className="ml-2 text-xs opacity-75">(Test Mode)</span>
             </button>
+          </div>
 
-            {!showScanner ? (
+          {/* Enhanced QR Scanner */}
+          {showScanner ? (
+            <div className="space-y-4">
+              <QRScannerEnhanced
+                onScan={handleScan}
+                onError={handleScanError}
+                disabled={scanMutation.isPending}
+              />
+
+              <div>
+                <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  Notes (optional)
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="input"
+                  rows={3}
+                  placeholder="Add any notes about this checkpoint..."
+                  disabled={scanMutation.isPending}
+                />
+              </div>
+
               <button
-                onClick={() => setShowScanner(true)}
-                className="btn btn-primary text-lg py-4 group"
+                onClick={() => setShowScanner(false)}
+                className="btn btn-secondary w-full"
                 disabled={scanMutation.isPending}
               >
-                <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                Scan QR Code
+                Close Scanner
               </button>
-            ) : (
-              <div>
-                <QRScanner onScan={handleScan} />
-
-                <div className="mt-4">
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
-                    Notes (optional)
-                  </label>
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="input"
-                    rows={3}
-                    placeholder="Add any notes about this checkpoint..."
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                setShowScanner(true)
+                setScanError(null)
+              }}
+              className="btn btn-primary text-lg py-4 w-full"
+              disabled={scanMutation.isPending}
+            >
+              <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              Open Scanner
+            </button>
+          )}
 
           {scanMutation.isPending && (
             <div className="mt-4 text-center">
-              <div className="spinner rounded-full h-8 w-8 mx-auto"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-400 mx-auto"></div>
               <p className="text-sm text-slate-400 mt-2">Processing scan...</p>
             </div>
           )}

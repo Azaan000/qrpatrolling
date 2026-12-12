@@ -2,24 +2,37 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../api/admin'
+import { checkpointsApi } from '../../api/rounds'
+import FloorMap from '../../components/FloorMap'
 
 export default function Reports() {
   const [startDate, setStartDate] = useState(
     new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   )
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0])
+  const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null)
   const [isExporting, setIsExporting] = useState(false)
 
+  const { data: routes = [] } = useQuery({
+    queryKey: ['routes'],
+    queryFn: () => adminApi.getRoutes(),
+  })
+
+  const { data: checkpoints = [] } = useQuery({
+    queryKey: ['checkpoints'],
+    queryFn: () => checkpointsApi.getAll(),
+  })
+
   const { data: reports = [], isLoading, refetch } = useQuery({
-    queryKey: ['reports', startDate, endDate],
-    queryFn: () => adminApi.getReports(startDate, endDate),
+    queryKey: ['reports', startDate, endDate, selectedRouteId],
+    queryFn: () => adminApi.getReports(startDate, endDate, selectedRouteId || undefined),
     enabled: !!startDate && !!endDate,
   })
 
   const handleExport = async () => {
     try {
       setIsExporting(true)
-      const blob = await adminApi.exportReports(startDate, endDate)
+      const blob = await adminApi.exportReports(startDate, endDate, selectedRouteId || undefined)
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -34,6 +47,16 @@ export default function Reports() {
       setIsExporting(false)
     }
   }
+
+  // Get selected route details
+  const selectedRoute = routes.find(r => r.id === selectedRouteId)
+
+  // Get checkpoints for the selected route in sequence order
+  const routeCheckpoints = selectedRoute
+    ? selectedRoute.checkpoint_sequence
+        .map(cpId => checkpoints.find(cp => cp.id === cpId))
+        .filter((cp): cp is NonNullable<typeof cp> => cp !== undefined)
+    : []
 
   const totalRounds = reports.reduce((sum, r) => sum + (r.rounds_completed || 0), 0)
   const totalScanned = reports.reduce((sum, r) => sum + (r.checkpoints_scanned || 0), 0)
@@ -88,7 +111,7 @@ export default function Reports() {
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Date Filter Card */}
         <div className="card-premium backdrop-blur-2xl mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
             <div>
               <label className="block text-sm font-semibold text-slate-300 mb-2">
                 Start Date
@@ -112,6 +135,23 @@ export default function Reports() {
               />
             </div>
             <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-2">
+                Route Filter
+              </label>
+              <select
+                value={selectedRouteId || ''}
+                onChange={(e) => setSelectedRouteId(e.target.value ? Number(e.target.value) : null)}
+                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-cyan-500 transition-colors"
+              >
+                <option value="">All Routes</option>
+                {routes.map(route => (
+                  <option key={route.id} value={route.id}>
+                    {route.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <button
                 onClick={() => refetch()}
                 className="btn btn-primary w-full py-2.5 flex items-center justify-center font-semibold"
@@ -124,6 +164,31 @@ export default function Reports() {
             </div>
           </div>
         </div>
+
+        {/* Route Map Visualization */}
+        {selectedRoute && routeCheckpoints.length > 0 && (
+          <div className="card-premium backdrop-blur-2xl mb-8">
+            <div className="mb-4">
+              <h2 className="text-xl font-bold text-white flex items-center">
+                <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Route Map: {selectedRoute.name}
+              </h2>
+              {selectedRoute.description && (
+                <p className="text-sm text-slate-400 mt-1">{selectedRoute.description}</p>
+              )}
+              <p className="text-sm text-slate-300 mt-2">
+                <span className="font-semibold text-cyan-400">{routeCheckpoints.length}</span> checkpoints in sequence
+              </p>
+            </div>
+            <FloorMap
+              checkpoints={routeCheckpoints}
+              showRoute={true}
+              interactive={false}
+            />
+          </div>
+        )}
 
         {/* Summary Statistics */}
         {!isLoading && reports.length > 0 && (

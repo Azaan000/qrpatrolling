@@ -5,8 +5,8 @@ interface Checkpoint {
   name: string
   location?: string
   sequence: number
-  x: number  // X coordinate on map
-  y: number  // Y coordinate on map
+  x?: number  // X coordinate on map (optional)
+  y?: number  // Y coordinate on map (optional)
 }
 
 interface Scan {

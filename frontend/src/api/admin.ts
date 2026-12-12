@@ -32,6 +32,18 @@ export interface Report {
   completion_rate: number
 }
 
+export interface Route {
+  id: number
+  name: string
+  description?: string
+  checkpoint_sequence: number[]
+  checkpoint_count: number
+  is_active: boolean
+  is_default: boolean
+  created_at: string
+  updated_at: string
+}
+
 export const adminApi = {
   // Guards
   getGuards: async (): Promise<Guard[]> => {
@@ -64,17 +76,31 @@ export const adminApi = {
     return response.data
   },
 
+  // Routes
+  getRoutes: async (): Promise<Route[]> => {
+    const response = await apiClient.get('/routes')
+    return response.data.routes || []
+  },
+
   // Reports
-  getReports: async (startDate: string, endDate: string): Promise<Report[]> => {
+  getReports: async (startDate: string, endDate: string, routeId?: number): Promise<Report[]> => {
     const response = await apiClient.get('/reports', {
-      params: { start_date: startDate, end_date: endDate }
+      params: {
+        start_date: startDate,
+        end_date: endDate,
+        route_id: routeId
+      }
     })
     return response.data.reports || response.data || []
   },
 
-  exportReports: async (startDate: string, endDate: string): Promise<Blob> => {
+  exportReports: async (startDate: string, endDate: string, routeId?: number): Promise<Blob> => {
     const response = await apiClient.get('/reports/export', {
-      params: { start_date: startDate, end_date: endDate },
+      params: {
+        start_date: startDate,
+        end_date: endDate,
+        route_id: routeId
+      },
       responseType: 'blob'
     })
     return response.data
