@@ -164,12 +164,12 @@ export default function FloorMap({
         <rect x="60" y="200" width="1420" height="790" fill="url(#floorGradient)" stroke="#1d2025" strokeWidth="3" filter="url(#dropShadow)" />
         <rect x="60" y="200" width="1420" height="790" fill="url(#grid)" />
 
-        {/* Section headers with better styling */}
-        <text x="177" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Rexene Plant</text>
-        <text x="472" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Stenter Machine</text>
-        <text x="750" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Dyeing & Chemicals</text>
-        <text x="1057" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Weaving Department</text>
-        <text x="1372" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1d2025" stroke="#fff" strokeWidth="0.5">Inspection</text>
+        {/* Section headers with glow effect for visibility */}
+        <text x="177" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Rexene Plant</text>
+        <text x="472" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Stenter Machine</text>
+        <text x="750" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Dyeing & Chemicals</text>
+        <text x="1057" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Weaving Department</text>
+        <text x="1372" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Inspection</text>
 
         {/* Yellow aisles with enhanced glow */}
         <rect x="272" y="256" width="1080" height="604" fill="none" stroke={YELLOW} strokeWidth="22" opacity="0.9" filter="url(#glow)" />

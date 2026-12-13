@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
 import FloorMap from '../../components/FloorMap'
+import { useSSE } from '../../hooks/useSSE'
 
 interface SSEEvent {
   type: string
@@ -15,14 +16,13 @@ export default function LiveBoard() {
   const { logout } = useAuth()
   const queryClient = useQueryClient()
   const [events, setEvents] = useState<SSEEvent[]>([])
-  const [connected, setConnected] = useState(false)
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
 
   // Fetch initial data
   const { data: guards = [] } = useQuery({
     queryKey: ['guards'],
     queryFn: adminApi.getGuards,
-    refetchInterval: 30000,
+    // Removed polling - using SSE
   })
 
   const { data: checkpoints = [] } = useQuery({
@@ -36,87 +36,51 @@ export default function LiveBoard() {
       const response = await roundsApi.getRoundHistory(50)
       return response.filter(r => r.status === 'in_progress' || r.status === 'open')
     },
-    refetchInterval: 10000,
+    // Removed polling - using SSE
   })
 
   const { data: allRounds = [] } = useQuery({
     queryKey: ['allRounds'],
     queryFn: () => roundsApi.getRoundHistory(100),
-    refetchInterval: 10000,
+    // Removed polling - using SSE
   })
 
   const { data: selectedRoundDetails } = useQuery({
     queryKey: ['roundDetails', selectedRoundId],
     queryFn: () => roundsApi.getRoundById(selectedRoundId!),
     enabled: selectedRoundId !== null,
-    refetchInterval: 5000,
+    // Removed polling - using SSE
   })
 
-  // Connect to SSE
-  useEffect(() => {
-    const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api'
-    const token = localStorage.getItem('access_token')
+  // Connect to SSE for real-time updates
+  const { isConnected: connected } = useSSE({
+    onEvent: (event) => {
+      // Add event to the feed
+      setEvents(prev => [event, ...prev].slice(0, 50))
 
-    if (!token) {
-      return
+      // Invalidate queries based on event type
+      if (event.type === 'round_started') {
+        queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['guards'] })
+      }
+
+      if (event.type === 'scan' || event.type === 'scan_recorded' || event.type === 'checkpoint_scanned') {
+        queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
+      }
+
+      if (event.type === 'round_ended') {
+        queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+        queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
+      }
+    },
+    onConnected: () => {
+      console.log('LiveBoard connected to real-time updates')
     }
-
-    const eventSource = new EventSource(`${apiUrl}/events?token=${token}`)
-
-    eventSource.onopen = () => {
-      setConnected(true)
-    }
-
-    eventSource.addEventListener('connected', () => {
-      // Connection established
-    })
-
-    eventSource.addEventListener('round_started', (e: MessageEvent) => {
-      const data = JSON.parse(e.data)
-      setEvents(prev => [{ type: 'round_started', data }, ...prev].slice(0, 50))
-      // Invalidate queries for instant synchronization
-      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['guards'] })
-    })
-
-    eventSource.addEventListener('checkpoint_scanned', (e: MessageEvent) => {
-      const data = JSON.parse(e.data)
-      setEvents(prev => [{ type: 'checkpoint_scanned', data }, ...prev].slice(0, 50))
-      // Invalidate queries for instant synchronization
-      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
-    })
-
-    eventSource.addEventListener('round_ended', (e: MessageEvent) => {
-      const data = JSON.parse(e.data)
-      setEvents(prev => [{ type: 'round_ended', data }, ...prev].slice(0, 50))
-      // Invalidate queries for instant synchronization
-      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
-    })
-
-    eventSource.addEventListener('scan', (e: MessageEvent) => {
-      const data = JSON.parse(e.data)
-      setEvents(prev => [{ type: 'scan', data }, ...prev].slice(0, 50))
-      // Invalidate queries for instant synchronization
-      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
-      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
-    })
-
-    eventSource.onerror = (error) => {
-      console.error('SSE Error:', error)
-      setConnected(false)
-    }
-
-    return () => {
-      eventSource.close()
-      setConnected(false)
-    }
-  }, [queryClient])
+  })
 
   const getEventIcon = (type: string) => {
     switch (type) {
@@ -379,7 +343,7 @@ export default function LiveBoard() {
                   </svg>
                   Guard Who Completed Patrol
                 </h3>
-                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 rounded-xl border-2 border-cyan-500/30">
+                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-xl border-2 border-cyan-500/30">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center space-x-4">
                       <div className="p-4 bg-cyan-500/20 rounded-xl">
@@ -634,7 +598,7 @@ export default function LiveBoard() {
                   const statusColors = {
                     complete: 'from-emerald-500/10 to-green-500/10 border-emerald-500/30',
                     incomplete: 'from-amber-500/10 to-orange-500/10 border-amber-500/30',
-                    in_progress: 'from-cyan-500/10 to-blue-500/10 border-cyan-500/30',
+                    in_progress: 'from-cyan-500/10 to-purple-500/10 border-cyan-500/30',
                     open: 'from-purple-500/10 to-indigo-500/10 border-purple-500/30',
                     missed: 'from-rose-500/10 to-red-500/10 border-rose-500/30',
                     scheduled: 'from-slate-500/10 to-gray-500/10 border-slate-500/30'

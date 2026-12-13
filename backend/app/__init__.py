@@ -32,10 +32,12 @@ def create_app(config=None):
     from app.rounds.routes import rounds_bp
     from app.admin.guards import guards_bp
     from app.admin.checkpoints import checkpoints_bp
+    from app.admin.checkpoint_metadata import checkpoint_metadata_bp
     from app.admin.roster import roster_bp
     from app.admin.reports import reports_bp
     from app.admin.audit import audit_bp
     from app.notifications.routes import notifications_bp
+    from app.incidents.routes import incidents_bp
     from app.sse import sse_bp
     from app.demo import demo_bp
     from app.schedules import shift_templates_bp, schedules_bp, leave_requests_bp, availability_bp
@@ -45,11 +47,13 @@ def create_app(config=None):
     app.register_blueprint(rounds_bp, url_prefix="/api")
     app.register_blueprint(guards_bp, url_prefix="/api/admin")
     app.register_blueprint(checkpoints_bp, url_prefix="/api")
+    app.register_blueprint(checkpoint_metadata_bp, url_prefix="/api")
     app.register_blueprint(routes_bp, url_prefix="/api")
     app.register_blueprint(roster_bp, url_prefix="/api")
     app.register_blueprint(reports_bp, url_prefix="/api")
     app.register_blueprint(audit_bp, url_prefix="/api/admin")
     app.register_blueprint(notifications_bp, url_prefix="/api")
+    app.register_blueprint(incidents_bp, url_prefix="/api")
     app.register_blueprint(sse_bp, url_prefix="/api")
     app.register_blueprint(demo_bp, url_prefix="/api/demo")
     app.register_blueprint(shift_templates_bp, url_prefix="/api")

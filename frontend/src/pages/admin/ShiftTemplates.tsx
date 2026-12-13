@@ -174,7 +174,7 @@ export default function ShiftTemplates() {
                 <div className="mt-4 flex gap-2">
                   <button
                     onClick={() => handleEdit(template)}
-                    className="flex-1 px-3 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded transition-colors text-sm"
+                    className="flex-1 px-3 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 rounded transition-colors text-sm"
                   >
                     Edit
                   </button>

@@ -5,14 +5,18 @@ import { roundsApi } from '../../api/rounds'
 import QRScannerEnhanced from '../../components/QRScannerEnhanced'
 import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { scanQueue } from '../../utils/offlineQueue'
 import { scanHistory } from '../../utils/scanHistory'
+import { useSSE } from '../../hooks/useSSE'
 
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
   const navigate = useNavigate()
   const [notes, setNotes] = useState('')
   const [showScanner, setShowScanner] = useState(false)
+  const [showIncidentDialog, setShowIncidentDialog] = useState(false)
+  const [selectedCheckpoint, setSelectedCheckpoint] = useState<{ id: number; name: string } | null>(null)
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [showEndDialog, setShowEndDialog] = useState(false)
   const [queuedScans, setQueuedScans] = useState(0)
@@ -22,8 +26,36 @@ export default function PatrolRound() {
   const { data: roundStatus, refetch } = useQuery({
     queryKey: ['roundStatus', roundId],
     queryFn: roundsApi.getCurrentRound,
-    refetchInterval: 5000,
+    // Removed refetchInterval - using SSE instead
     enabled: !!roundId,
+  })
+
+  // Connect to SSE for real-time updates
+  const { isConnected: sseConnected } = useSSE({
+    onEvent: (event) => {
+      // Refetch round status when scan events occur
+      if (event.type === 'scan' || event.type === 'scan_recorded') {
+        // Check if this scan is for our current round
+        const scanData = event.data
+        if (scanData.round_id === Number(roundId)) {
+          refetch()
+        }
+      }
+
+      // Handle round ended event
+      if (event.type === 'round_ended') {
+        const roundData = event.data
+        if (roundData.round_id === Number(roundId)) {
+          refetch()
+        }
+      }
+    },
+    onConnected: () => {
+      console.log('Connected to real-time updates')
+    },
+    onError: (error) => {
+      console.warn('SSE connection error:', error)
+    }
   })
 
   const scanMutation = useMutation({
@@ -184,6 +216,15 @@ export default function PatrolRound() {
     setShowEndDialog(true)
   }
 
+  const handleReportIncident = (checkpoint?: { id: number; name: string }) => {
+    if (checkpoint) {
+      setSelectedCheckpoint(checkpoint)
+    } else if (next_checkpoint) {
+      setSelectedCheckpoint({ id: next_checkpoint.id, name: next_checkpoint.name })
+    }
+    setShowIncidentDialog(true)
+  }
+
   const confirmEndRound = () => {
     endRoundMutation.mutate()
   }
@@ -192,7 +233,7 @@ export default function PatrolRound() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
           <p className="text-gray-600 dark:text-gray-400">Loading patrol round...</p>
         </div>
       </div>
@@ -299,7 +340,7 @@ export default function PatrolRound() {
           </div>
           <div className="w-full bg-slate-900/50 rounded-full h-6 border border-slate-700/50 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-cyan-500 to-blue-600 h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
+              className="bg-gradient-to-r from-cyan-500 to-purple-500 h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
               style={{ width: `${progress}%` }}
             >
               {progress > 10 && (
@@ -337,7 +378,7 @@ export default function PatrolRound() {
 
         {/* Next Checkpoint */}
         {next_checkpoint && (
-          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border-2 border-cyan-500/50">
+          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-cyan-500/50">
             <div className="flex items-start mb-4">
               <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 icon-glow">
                 <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -369,16 +410,33 @@ export default function PatrolRound() {
                   </p>
                 )}
                 {next_checkpoint.instructions && (
-                  <div className="mt-3 p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
-                    <p className="text-sm font-semibold text-cyan-300 mb-1 uppercase tracking-wide">
-                      Instructions:
-                    </p>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      {next_checkpoint.instructions}
-                    </p>
+                  <div className="mt-3 p-3 bg-cyan-500/10 border-l-4 border-cyan-500 rounded">
+                    <p className="text-sm font-semibold text-cyan-300 mb-1">📋 Instructions:</p>
+                    <p className="text-sm text-slate-300">{next_checkpoint.instructions}</p>
                   </div>
                 )}
               </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowScanner(true)}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600 text-white rounded-xl transition-all shadow-lg shadow-cyan-500/20 font-semibold flex items-center justify-center"
+              >
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+                Scan QR Code
+              </button>
+              <button
+                onClick={() => handleReportIncident({ id: next_checkpoint.id, name: next_checkpoint.name })}
+                className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white rounded-xl transition-all shadow-lg shadow-orange-500/20 font-semibold flex items-center justify-center"
+                title="Report Incident"
+              >
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                Report Issue
+              </button>
             </div>
           </div>
         )}
@@ -403,6 +461,24 @@ export default function PatrolRound() {
                   <span className="text-xs font-semibold text-amber-300">{queuedScans} queued</span>
                 </div>
               )}
+
+              {/* SSE Connection Status */}
+              <div className={`flex items-center px-3 py-1 rounded-lg ${
+                sseConnected
+                  ? 'bg-cyan-500/20 border border-cyan-500/30'
+                  : 'bg-slate-700/20 border border-slate-700/30'
+              }`}>
+                <span className={`w-2 h-2 rounded-full mr-2 ${
+                  sseConnected ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'
+                }`}></span>
+                <span className={`text-xs font-semibold ${
+                  sseConnected ? 'text-cyan-300' : 'text-slate-400'
+                }`}>
+                  {sseConnected ? 'Live' : 'Connecting...'}
+                </span>
+              </div>
+
+              {/* Network Status */}
               <div className={`flex items-center px-3 py-1 rounded-lg ${
                 isOnline
                   ? 'bg-emerald-500/20 border border-emerald-500/30'
@@ -604,6 +680,20 @@ export default function PatrolRound() {
         type="warning"
         isLoading={endRoundMutation.isPending}
       />
+
+      {/* Incident Report Dialog */}
+      {showIncidentDialog && selectedCheckpoint && (
+        <IncidentReportDialog
+          isOpen={showIncidentDialog}
+          onClose={() => {
+            setShowIncidentDialog(false)
+            setSelectedCheckpoint(null)
+          }}
+          checkpointId={selectedCheckpoint.id}
+          checkpointName={selectedCheckpoint.name}
+          roundId={Number(roundId)}
+        />
+      )}
     </div>
   )
 }

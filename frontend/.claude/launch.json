@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "frontend-dev",
-      "url": "http://localhost:5176"
+      "url": "http://localhost:5174"
     }
   ]
 }

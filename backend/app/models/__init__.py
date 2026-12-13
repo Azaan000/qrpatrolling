@@ -13,6 +13,9 @@ from .shift_template import ShiftTemplate
 from .schedule import Schedule, ScheduleStatus
 from .guard_availability import GuardAvailability
 from .leave_request import LeaveRequest, LeaveStatus
+from .incident import Incident, IncidentSeverity, IncidentStatus, IncidentType
+from .scan_detail import ScanDetail
+from .checkpoint_metadata import CheckpointMetadata
 
 __all__ = [
     "Site", "User", "UserRole", "UserStatus",
@@ -22,4 +25,6 @@ __all__ = [
     "AuditLog", "RefreshToken", "QrNonce",
     "ShiftTemplate", "Schedule", "ScheduleStatus",
     "GuardAvailability", "LeaveRequest", "LeaveStatus",
+    "Incident", "IncidentSeverity", "IncidentStatus", "IncidentType",
+    "ScanDetail", "CheckpointMetadata",
 ]

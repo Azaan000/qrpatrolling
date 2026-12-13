@@ -1,54 +1,45 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import { useQuery } from '@tanstack/react-query'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
+import { useAuth } from '../../hooks/useAuth'
 
 export default function GuardDashboard() {
-  const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { logout } = useAuth()
   const [currentTime, setCurrentTime] = useState(new Date())
 
-  const { data: roundStatus, isLoading } = useQuery({
-    queryKey: ['currentRound'],
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date())
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const { data: roundStatus, refetch: refetchRoundStatus } = useQuery({
+    queryKey: ['activeRound'],
     queryFn: roundsApi.getCurrentRound,
-    refetchInterval: 10000, // Poll every 10 seconds
+    refetchInterval: 5000
   })
 
   const { data: history } = useQuery({
     queryKey: ['roundHistory'],
     queryFn: () => roundsApi.getRoundHistory(5),
-    refetchInterval: 10000, // Auto-refresh every 10 seconds
+    refetchInterval: 30000
   })
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const handleStartPatrol = async () => {
-    try {
-      if (roundStatus?.round?.id) {
-        navigate(`/guard/patrol/${roundStatus.round.id}`)
-        return
-      }
-      const round = await roundsApi.startRound()
-      navigate(`/guard/patrol/${round.id}`)
-    } catch (error: any) {
-      if (error?.response?.data?.error === 'You already have an active round') {
-        try {
-          const current = await roundsApi.getCurrentRound()
-          if (current?.round?.id) {
-            navigate(`/guard/patrol/${current.round.id}`)
-            return
-          }
-        } catch {
-          // ignore fallback error
-        }
-      }
-      console.error('Failed to start patrol:', error)
-      alert('Failed to start patrol. Please try again.')
+  const startRoundMutation = useMutation({
+    mutationFn: roundsApi.startRound,
+    onSuccess: (data) => {
+      refetchRoundStatus()
+      navigate(`/guard/patrol/${data.id}`)
     }
+  })
+
+  const hasActiveRound = roundStatus?.round && roundStatus.round.status === 'in_progress'
+
+  const handleStartPatrol = () => {
+    startRoundMutation.mutate()
   }
 
   const handleContinuePatrol = () => {
@@ -57,39 +48,26 @@ export default function GuardDashboard() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
-        </div>
-      </div>
-    )
-  }
-
-  const hasActiveRound = Boolean(roundStatus?.round && ['in_progress', 'open'].includes(roundStatus.round.status))
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy relative overflow-hidden">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
+    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20">
+      {/* Background Glows */}
+      <div className="fixed top-0 left-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-float pointer-events-none"></div>
+      <div className="fixed bottom-0 right-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-float pointer-events-none" style={{ animationDelay: '2s' }}></div>
 
       {/* Header */}
       <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
+          <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold gradient-text">
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
                 Guard Dashboard
               </h1>
-              <p className="text-sm text-slate-400 mt-1 flex items-center">
-                <span className="w-2 h-2 bg-neon-green rounded-full mr-2 animate-pulse"></span>
-                Welcome back, <span className="font-semibold text-cyan-400 ml-1">{user?.name}</span>
-              </p>
+              <p className="text-slate-400 text-sm mt-1">Welcome back, ready for patrol</p>
             </div>
-            <button onClick={logout} className="btn btn-secondary">
+            <button
+              onClick={logout}
+              className="flex items-center px-4 py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg transition-colors"
+            >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
@@ -121,22 +99,22 @@ export default function GuardDashboard() {
 
         {/* Active Round Status */}
         {hasActiveRound && roundStatus && (
-          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-blue-500/10 to-purple-500/10 border-2 border-blue-500/50">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold gradient-text flex items-center">
-                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-cyan-500/50">
+            <div className="flex items-center mb-4">
+              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 icon-glow">
+                <svg className="w-10 h-10 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                Active Patrol Round
-              </h2>
-              <span className="badge badge-primary text-sm py-2 px-4 animate-pulse">
-                In Progress
-              </span>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold gradient-text">Active Patrol Round</h2>
+                <p className="text-cyan-300 font-medium">Round #{roundStatus.round.id} in progress</p>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
-                <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started</p>
+                <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started At</p>
                 <p className="font-bold text-xl text-white">
                   {roundStatus.round.started_at ? new Date(roundStatus.round.started_at).toLocaleTimeString() : 'N/A'}
                 </p>
@@ -178,7 +156,7 @@ export default function GuardDashboard() {
         {!hasActiveRound && (
           <div className="card-premium backdrop-blur-2xl mb-6 text-center">
             <div className="mb-6">
-              <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-3xl mb-4 icon-glow">
+              <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-3xl mb-4 icon-glow">
                 <svg className="w-20 h-20 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
@@ -187,11 +165,12 @@ export default function GuardDashboard() {
             <h2 className="text-2xl font-bold gradient-text mb-3">
               Ready to Start Patrol
             </h2>
-            <p className="text-slate-400 mb-8 text-lg">
-              Begin your patrol round by scanning checkpoints
+            <p className="text-slate-400 mb-6">
+              Begin your patrol round and scan all checkpoints
             </p>
             <button
               onClick={handleStartPatrol}
+              disabled={startRoundMutation.isPending}
               className="btn btn-primary text-lg py-4 px-10 group"
             >
               <span className="flex items-center justify-center">
@@ -204,6 +183,43 @@ export default function GuardDashboard() {
             </button>
           </div>
         )}
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          <Link
+            to="/guard/incidents"
+            className="card-premium backdrop-blur-2xl hover:scale-105 transition-transform duration-300 group"
+          >
+            <div className="flex items-center">
+              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors icon-glow">
+                <svg className="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white group-hover:text-orange-400 transition-colors">My Incidents</h3>
+                <p className="text-sm text-slate-400">View reported issues</p>
+              </div>
+            </div>
+          </Link>
+
+          <Link
+            to="/guard/leave-request"
+            className="card-premium backdrop-blur-2xl hover:scale-105 transition-transform duration-300 group"
+          >
+            <div className="flex items-center">
+              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors icon-glow">
+                <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white group-hover:text-purple-400 transition-colors">Leave Request</h3>
+                <p className="text-sm text-slate-400">Request time off</p>
+              </div>
+            </div>
+          </Link>
+        </div>
 
         {/* Recent History */}
         {history && history.length > 0 && (

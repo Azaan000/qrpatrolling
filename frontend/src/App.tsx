@@ -6,12 +6,14 @@ import Scan from './pages/Scan'
 import GuardDashboard from './pages/guard/Dashboard'
 import PatrolRound from './pages/guard/PatrolRound'
 import GuardLeaveRequest from './pages/guard/LeaveRequest'
+import GuardIncidents from './pages/guard/Incidents'
 import AdminDashboard from './pages/admin/Dashboard'
 import CheckpointManagement from './pages/admin/Checkpoints'
 import QRCodeDownload from './pages/admin/QRCodeDownload'
 import LiveBoard from './pages/admin/LiveBoard'
 import GuardManagement from './pages/admin/GuardManagement'
 import GuardApproval from './pages/admin/GuardApproval'
+import IncidentManagement from './pages/admin/IncidentManagement'
 import Reports from './pages/admin/Reports'
 import RosterManagement from './pages/admin/RosterManagement'
 import ShiftTemplates from './pages/admin/ShiftTemplates'
@@ -29,6 +31,7 @@ function App() {
 
       <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
       <Route path="/guard/patrol/:roundId" element={<ProtectedRoute><PatrolRound /></ProtectedRoute>} />
+      <Route path="/guard/incidents" element={<ProtectedRoute><GuardIncidents /></ProtectedRoute>} />
       <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />
 
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
@@ -36,6 +39,7 @@ function App() {
       <Route path="/admin/routes" element={<AdminRoute><RoutesManagement /></AdminRoute>} />
       <Route path="/admin/qr-codes" element={<AdminRoute><QRCodeDownload /></AdminRoute>} />
       <Route path="/admin/live-board" element={<AdminRoute><LiveBoard /></AdminRoute>} />
+      <Route path="/admin/incidents" element={<AdminRoute><IncidentManagement /></AdminRoute>} />
       <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />
       <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
       <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />
@@ -56,7 +60,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mb-4"></div>
         <p className="text-gray-600">Loading...</p>
       </div>
     )
@@ -86,7 +90,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mb-4"></div>
         <p className="text-gray-600">Loading...</p>
       </div>
     )

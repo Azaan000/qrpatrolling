@@ -8,6 +8,7 @@ from app.models.user import User
 from app.models.round import Round, RoundStatus
 from app.models.checkpoint import Checkpoint
 from app.models.scan import Scan
+from app.models.scan_detail import ScanDetail
 from app.auth.decorators import require_active_guard, get_current_user
 from app.rounds.validator import validate_scan
 from app.sse import broadcast_event
@@ -110,6 +111,18 @@ def scan_checkpoint():
     idempotency_key = data.get("idempotency_key") or str(uuid.uuid4())
     client_time_str = data.get("client_time")
 
+    # Extract additional scan details
+    scan_details = {
+        "latitude": data.get("latitude"),
+        "longitude": data.get("longitude"),
+        "notes": data.get("notes"),
+        "battery_level": data.get("battery_level"),
+        "network_type": data.get("network_type"),
+        "app_version": data.get("app_version"),
+        "qr_scan_method": data.get("qr_scan_method", "camera"),
+        "qr_condition_reported": data.get("qr_condition_reported"),
+    }
+
     if not token or not nonce or not checkpoint_id:
         return jsonify({"error": "token, nonce, and checkpoint_id are required"}), 400
 
@@ -136,6 +149,36 @@ def scan_checkpoint():
     )
 
     if result.valid:
+        # Save additional scan details
+        if result.scan:
+            scan_detail = ScanDetail(
+                scan_id=result.scan.id,
+                latitude=scan_details.get("latitude"),
+                longitude=scan_details.get("longitude"),
+                notes=scan_details.get("notes"),
+                battery_level=scan_details.get("battery_level"),
+                network_type=scan_details.get("network_type"),
+                app_version=scan_details.get("app_version"),
+                qr_scan_method=scan_details.get("qr_scan_method"),
+                qr_condition_reported=scan_details.get("qr_condition_reported"),
+            )
+
+            # Calculate sequence validation
+            if result.round:
+                scans_before = Scan.query.filter_by(round_id=result.round.id).filter(
+                    Scan.server_time < result.scan.server_time
+                ).count()
+
+                checkpoint = Checkpoint.query.get(checkpoint_id)
+                expected_sequence = checkpoint.order - 1 if checkpoint else 0
+
+                if scans_before != expected_sequence:
+                    scan_detail.out_of_sequence = True
+                    scan_detail.sequence_deviation = abs(scans_before - expected_sequence)
+
+            db.session.add(scan_detail)
+            db.session.commit()
+
         # Broadcast SSE event
         broadcast_event("scan", {
             "action": result.action,

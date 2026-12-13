@@ -87,7 +87,7 @@ export default function GuardManagement() {
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <Link to="/admin" className="text-blue-600 hover:text-blue-700 mr-4">
+              <Link to="/admin" className="text-coral-500 hover:text-coral-600 mr-4">
                 ← Back
               </Link>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -261,7 +261,7 @@ export default function GuardManagement() {
                           setEditingGuard(guard)
                           setShowForm(true)
                         }}
-                        className="text-blue-600 hover:text-blue-900 mr-3"
+                        className="text-coral-500 hover:text-coral-600 mr-3"
                       >
                         Edit
                       </button>
