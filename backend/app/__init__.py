@@ -27,7 +27,7 @@ def create_app(config=None):
     jwt.init_app(app)
     limiter.init_app(app)
 
-    # Create tables on first run
+    # Create tables on first run (if they don't exist)
     with app.app_context():
         db.create_all()
 
