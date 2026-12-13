@@ -27,6 +27,10 @@ def create_app(config=None):
     jwt.init_app(app)
     limiter.init_app(app)
 
+    # Create tables on first run
+    with app.app_context():
+        db.create_all()
+
     # Register blueprints
     from app.auth.routes import auth_bp
     from app.rounds.routes import rounds_bp
