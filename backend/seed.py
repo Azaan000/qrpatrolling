@@ -17,7 +17,6 @@ from app.models.checkpoint import Checkpoint
 from app.models.shift import Shift
 from app.models.roster import Roster
 from app.models.round import Round, RoundStatus
-from app.rounds.engine import schedule_rounds_for_site
 
 
 def seed():
@@ -133,9 +132,42 @@ def seed():
         db.session.commit()
 
         # ── Rounds for 2026-12-09 ─────────────────────────────────────────────
-        # Schedule rounds for the day
+        # Create rounds manually for the demo day
         target_date = date(2026, 12, 9)
-        schedule_rounds_for_site(site, shift, target_date)
+
+        # Create rounds for the shift (08:00 to 20:00, hourly)
+        from datetime import datetime
+        import pytz
+
+        tz = pytz.timezone(site.timezone)
+        window_minutes = 15
+        due_minutes = 20
+
+        # Create rounds for each hour of the shift
+        roster = Roster.query.filter_by(shift_id=shift.id).order_by(Roster.rotation_position).all()
+        guard_ids = [r.user_id for r in roster]
+
+        round_number = 0
+        for hour in range(8, 20):  # 08:00 to 19:00
+            local_time = tz.localize(datetime(2026, 12, 9, hour, 0))
+            utc_time = local_time.astimezone(pytz.utc).replace(tzinfo=None)
+
+            guard_id = guard_ids[round_number % len(guard_ids)] if guard_ids else guards[0].id
+
+            new_round = Round(
+                site_id=site.id,
+                shift_id=shift.id,
+                scheduled_for=utc_time,
+                window_opens=utc_time,
+                must_start_by=utc_time + timedelta(minutes=window_minutes),
+                due_by=utc_time + timedelta(minutes=window_minutes + due_minutes),
+                assigned_guard_id=guard_id,
+                status=RoundStatus.scheduled,
+            )
+            db.session.add(new_round)
+            round_number += 1
+
+        db.session.commit()
 
         # Modify a few rounds for demo:
         # 08:00 complete, 09:00 incomplete, 10:00 missed
