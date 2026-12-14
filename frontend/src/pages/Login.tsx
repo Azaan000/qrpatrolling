@@ -71,16 +71,15 @@ export default function Login() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h1 className="text-5xl font-bold mb-3">
+          <h1 className="text-4xl sm:text-5xl font-bold">
             <span className="gradient-text">QR Patrol</span>
           </h1>
-          <p className="text-cyan-300/80 text-lg font-medium">Premium Security Management</p>
         </div>
 
         {/* Login Card */}
         <div className="card-premium backdrop-blur-2xl">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold gradient-text mb-2">Welcome Back</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-2">Welcome Back</h2>
             <p className="text-slate-400">Sign in to your account</p>
           </div>
 

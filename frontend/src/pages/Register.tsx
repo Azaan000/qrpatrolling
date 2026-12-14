@@ -79,7 +79,7 @@ export default function Register() {
                 </svg>
               </div>
             </div>
-            <h2 className="text-3xl font-bold gradient-text mb-4">
+            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-4">
               Registration Submitted!
             </h2>
             <p className="text-slate-300 mb-8 leading-relaxed">
@@ -117,16 +117,15 @@ export default function Register() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
             </svg>
           </div>
-          <h1 className="text-5xl font-bold mb-3">
+          <h1 className="text-4xl sm:text-5xl font-bold">
             <span className="gradient-text">QR Patrol</span>
           </h1>
-          <p className="text-cyan-300/80 text-lg font-medium">Register as Security Guard</p>
         </div>
 
         {/* Register Card */}
         <div className="card-premium backdrop-blur-2xl">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold gradient-text mb-2">Create Account</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-2">Create Account</h2>
             <p className="text-slate-400">Join the security team</p>
           </div>
 
