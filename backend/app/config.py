@@ -3,6 +3,15 @@ from datetime import timedelta
 import sys
 
 
+def _database_url(default="sqlite:///patrol.db"):
+    """Read DATABASE_URL, upgrading the legacy 'postgres://' scheme that some
+    providers emit (SQLAlchemy 1.4+/2.0 only accepts 'postgresql://')."""
+    url = os.environ.get("DATABASE_URL", default)
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "jwt-secret-change-in-production")
@@ -49,16 +58,14 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///patrol.db"
-    )
+    SQLALCHEMY_DATABASE_URI = _database_url()
     JWT_COOKIE_SECURE = False
     RATELIMIT_ENABLED = False
 
 
 class ProductionConfig(Config):
     DEBUG = False
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///patrol.db")
+    SQLALCHEMY_DATABASE_URI = _database_url()
     JWT_COOKIE_SECURE = True
 
 

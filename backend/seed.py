@@ -136,9 +136,6 @@ def seed():
         target_date = date(2026, 12, 9)
 
         # Create rounds for the shift (08:00 to 20:00, hourly)
-        from datetime import datetime
-        import pytz
-
         tz = pytz.timezone(site.timezone)
         window_minutes = 15
         due_minutes = 20

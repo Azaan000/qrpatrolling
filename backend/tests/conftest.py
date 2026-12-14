@@ -32,20 +32,10 @@ def clean_db(app):
     Uses DELETE (not DROP) so the schema persists across the session.
     """
     with app.app_context():
-        # Reverse FK order
-        from app.models.scan import Scan
-        from app.models.round import Round
-        from app.models.roster import Roster
-        from app.models.tokens import RefreshToken, QrNonce
-        from app.models.notification import Notification
-        from app.models.audit_log import AuditLog
-        from app.models.checkpoint import Checkpoint
-        from app.models.shift import Shift
-        from app.models.user import User
-        from app.models.site import Site
-        for model in [Scan, Round, Roster, RefreshToken, QrNonce,
-                      Notification, AuditLog, Checkpoint, Shift, User, Site]:
-            _db.session.query(model).delete()
+        # Delete every table in reverse dependency order so foreign keys are
+        # respected on every backend (Postgres enforces them, SQLite does not).
+        for table in reversed(_db.metadata.sorted_tables):
+            _db.session.execute(table.delete())
         _db.session.commit()
         yield
 

@@ -175,15 +175,16 @@ def test_logout_revokes_refresh_token(client, db):
     assert refresh_resp.status_code == 401
 
 
-def test_first_user_admin_requires_env_var(client, db, monkeypatch):
+def test_first_user_admin_requires_env_var(client, db, app, monkeypatch):
     """First user becomes admin only when ALLOW_FIRST_ADMIN_SIGNUP=true"""
     # Create site
     site = Site(name="Test Site", timezone="Asia/Karachi")
     db.session.add(site)
     db.session.commit()
 
-    # Ensure ALLOW_FIRST_ADMIN_SIGNUP is false (default)
-    monkeypatch.setenv("ALLOW_FIRST_ADMIN_SIGNUP", "false")
+    # The flag is read into app.config at startup, so override the config value
+    # (monkeypatch restores it afterwards so other tests are not affected)
+    monkeypatch.setitem(app.config, "ALLOW_FIRST_ADMIN_SIGNUP", False)
 
     # Register first user
     resp = client.post('/api/auth/register', json={
@@ -203,10 +204,10 @@ def test_first_user_admin_requires_env_var(client, db, monkeypatch):
     assert data['message'] == 'Account pending approval'
 
 
-def test_first_user_admin_with_env_var_true(client, db, app):
+def test_first_user_admin_with_env_var_true(client, db, app, monkeypatch):
     """First user becomes admin when ALLOW_FIRST_ADMIN_SIGNUP=true"""
-    # Set the config flag
-    app.config['ALLOW_FIRST_ADMIN_SIGNUP'] = True
+    # Set the config flag (restored automatically after the test)
+    monkeypatch.setitem(app.config, 'ALLOW_FIRST_ADMIN_SIGNUP', True)
 
     # Create site
     site = Site(name="Test Site", timezone="Asia/Karachi")

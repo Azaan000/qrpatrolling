@@ -150,7 +150,9 @@ def scan_checkpoint():
 
     if result.valid:
         # Save additional scan details
-        if result.scan:
+        # Skip for idempotent replays: the original scan already has its detail row
+        # (scan_details.scan_id is UNIQUE, so a second insert would raise IntegrityError).
+        if result.scan and result.action != "duplicate":
             scan_detail = ScanDetail(
                 scan_id=result.scan.id,
                 latitude=scan_details.get("latitude"),

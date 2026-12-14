@@ -1,7 +1,7 @@
-"""
-Offline scan queue for Progressive Web App
-Stores scans in IndexedDB when offline and syncs when online
-"""
+/**
+ * Offline scan queue for Progressive Web App
+ * Stores scans in IndexedDB when offline and syncs when online
+ */
 
 // IndexedDB setup
 const DB_NAME = 'qr_patrol_offline';

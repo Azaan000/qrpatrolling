@@ -4,9 +4,9 @@ Tests for auth endpoints: register, login, refresh, logout, role enforcement.
 import pytest
 
 
-def test_first_user_becomes_admin(client, app):
-    # Set ALLOW_FIRST_ADMIN_SIGNUP to true for this test
-    app.config['ALLOW_FIRST_ADMIN_SIGNUP'] = True
+def test_first_user_becomes_admin(client, app, monkeypatch):
+    # Set ALLOW_FIRST_ADMIN_SIGNUP to true for this test (restored afterwards)
+    monkeypatch.setitem(app.config, 'ALLOW_FIRST_ADMIN_SIGNUP', True)
 
     resp = client.post("/api/auth/register", json={
         "name": "First User",

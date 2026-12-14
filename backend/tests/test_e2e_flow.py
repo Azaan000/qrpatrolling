@@ -119,7 +119,23 @@ def test_complete_patrol_flow(client, db):
         if cp == checkpoints[0]:
             assert scan_resp.json['action'] == 'round_started'
         else:
-            assert scan_resp.json['action'] in ['checkpoint_scanned', 'round_complete']
+            assert scan_resp.json['action'] == 'checkpoint_scanned'
+
+    # 8b. Re-scanning checkpoint 1 closes the round (complete if every other
+    #     checkpoint was scanned, incomplete otherwise)
+    cp1 = checkpoints[0]
+    token, nonce = sign_checkpoint_token(cp1, get_or_create_stable_nonce(cp1))
+    close_resp = client.post('/api/rounds/scan', headers={
+        'Authorization': f'Bearer {guard_token}'
+    }, json={
+        'token': token,
+        'checkpoint_id': cp1.id,
+        'nonce': nonce,
+        'idempotency_key': f'test_scan_close_{cp1.id}_{round_id}',
+        'client_time': datetime.utcnow().isoformat()
+    })
+    assert close_resp.status_code == 200, f"Close failed: {close_resp.json}"
+    assert close_resp.json['action'] == 'round_complete'
 
     # 9. Verify round is complete
     round_resp = client.get(f'/api/rounds/{round_id}', headers={
@@ -128,7 +144,7 @@ def test_complete_patrol_flow(client, db):
     assert round_resp.status_code == 200
     final_round = round_resp.json
     assert final_round['status'] == 'complete'
-    assert len(final_round['scans']) == 3
+    assert len(final_round['scans']) == 4  # 3 checkpoints + closing scan of CP1
 
     # 10. Admin views completed round
     admin_login = client.post('/api/auth/login', json={
@@ -188,7 +204,8 @@ def test_guard_cannot_scan_wrong_order(client, db):
     # Create checkpoints
     cp1 = Checkpoint(site_id=site.id, name="CP1", area="Zone 1", order=1, active=True)
     cp2 = Checkpoint(site_id=site.id, name="CP2", area="Zone 2", order=2, active=True)
-    db.session.add_all([cp1, cp2])
+    cp3 = Checkpoint(site_id=site.id, name="CP3", area="Zone 3", order=3, active=True)
+    db.session.add_all([cp1, cp2, cp3])
     db.session.commit()
 
     # Login
@@ -204,18 +221,47 @@ def test_guard_cannot_scan_wrong_order(client, db):
     })
     round_id = start_resp.json['id']
 
-    # Try to scan CP2 first (should fail - wrong order)
+    # Scanning CP2 before the round has been started via CP1 is rejected
     token2, nonce2 = sign_checkpoint_token(cp2, get_or_create_stable_nonce(cp2))
-    scan_resp = client.post('/api/rounds/scan', headers={
+    early_resp = client.post('/api/rounds/scan', headers={
         'Authorization': f'Bearer {guard_token}'
     }, json={
         'token': token2,
         'checkpoint_id': cp2.id,
         'nonce': nonce2,
-        'idempotency_key': f'test_scan_cp2_{round_id}',
+        'idempotency_key': f'test_scan_cp2_early_{round_id}',
+        'client_time': datetime.utcnow().isoformat()
+    })
+    assert early_resp.status_code == 422
+    assert early_resp.json['valid'] is False
+    assert 'no round in progress' in early_resp.json['reason'].lower()
+
+    # Start the round properly with CP1
+    token1, nonce1 = sign_checkpoint_token(cp1, get_or_create_stable_nonce(cp1))
+    start_scan = client.post('/api/rounds/scan', headers={
+        'Authorization': f'Bearer {guard_token}'
+    }, json={
+        'token': token1,
+        'checkpoint_id': cp1.id,
+        'nonce': nonce1,
+        'idempotency_key': f'test_scan_cp1_{round_id}',
+        'client_time': datetime.utcnow().isoformat()
+    })
+    assert start_scan.status_code == 200
+    assert start_scan.json['action'] == 'round_started'
+
+    # Skipping CP2 and scanning CP3 is a wrong-order scan and is rejected
+    token3, nonce3 = sign_checkpoint_token(cp3, get_or_create_stable_nonce(cp3))
+    scan_resp = client.post('/api/rounds/scan', headers={
+        'Authorization': f'Bearer {guard_token}'
+    }, json={
+        'token': token3,
+        'checkpoint_id': cp3.id,
+        'nonce': nonce3,
+        'idempotency_key': f'test_scan_cp3_{round_id}',
         'client_time': datetime.utcnow().isoformat()
     })
 
     assert scan_resp.status_code == 422
     assert scan_resp.json['valid'] is False
-    assert 'wrong order' in scan_resp.json['reason'].lower()
+    assert 'wrong checkpoint order' in scan_resp.json['reason'].lower()

@@ -321,7 +321,13 @@ def _reject(
 def _enqueue_notification(event_type: str, guard: User, round_obj: Round):
     """Fire-and-forget: add notification to queue."""
     try:
-        from app.notifications.events import enqueue_event
-        enqueue_event(event_type, guard, round_obj)
+        from app.notifications.queue import send_notification
+        send_notification(
+            site_id=guard.site_id,
+            event_type=event_type,
+            message=f"{guard.name} took over a round assigned to another guard",
+            round_id=round_obj.id,
+            guard_id=guard.id,
+        )
     except Exception:
         pass  # Never block scan on notification failure
