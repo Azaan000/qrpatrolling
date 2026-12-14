@@ -161,7 +161,7 @@ export default function PatrolRound() {
 
   if (!roundStatus) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-gray-600 dark:text-gray-400">Loading patrol round...</p>
@@ -303,7 +303,7 @@ export default function PatrolRound() {
               {scans.length} / {totalCheckpoints}
             </span>
           </div>
-          <div className="w-full bg-slate-900/50 rounded-full h-6 border border-slate-700/50 overflow-hidden">
+          <div className="w-full bg-card/50 rounded-full h-6 border border-border/50 overflow-hidden">
             <div
               className="bg-gradient-to-r from-cyan-500 to-purple-500 h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
               style={{ width: `${progress}%` }}
@@ -325,7 +325,7 @@ export default function PatrolRound() {
               {remaining_checkpoints.map((cp) => (
                 <div
                   key={cp.id}
-                  className="p-4 bg-slate-800/50 rounded-xl border border-border hover:border-slate-600 transition-colors"
+                  className="p-4 bg-card/50 rounded-xl border border-border hover:border-slate-600 transition-colors"
                 >
                   <p className="font-semibold text-slate-50 mb-1">
                     {cp.name}

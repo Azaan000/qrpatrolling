@@ -66,11 +66,11 @@ export default function Reports() {
     : '0.0'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
       {/* Background Glows */}
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -118,7 +118,7 @@ export default function Reports() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-4 py-2.5 bg-card/80 border border-border/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               />
             </div>
             <div>
@@ -129,7 +129,7 @@ export default function Reports() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-4 py-2.5 bg-card/80 border border-border/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               />
             </div>
             <div>
@@ -139,7 +139,7 @@ export default function Reports() {
               <select
                 value={selectedRouteId || ''}
                 onChange={(e) => setSelectedRouteId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-4 py-2.5 bg-card/80 border border-border/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               >
                 <option value="">All Routes</option>
                 {routes.map(route => (
@@ -236,11 +236,11 @@ export default function Reports() {
             <div className="stat-card">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-purple-400 mb-1 uppercase tracking-wide">Avg Compliance</h3>
+                  <h3 className="text-sm font-semibold text-info mb-1 uppercase tracking-wide">Avg Compliance</h3>
                   <p className="text-4xl font-bold text-white">{avgCompletion}%</p>
                 </div>
-                <div className="p-3 bg-purple-500/20 rounded-xl ">
-                  <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="p-3 bg-info/20 rounded-xl ">
+                  <svg className="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                 </div>
@@ -265,7 +265,7 @@ export default function Reports() {
             </h2>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-700/50">
-                <thead className="bg-slate-800/60">
+                <thead className="bg-card/60">
                   <tr>
                     <th className="px-6 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">
                       Date
@@ -287,9 +287,9 @@ export default function Reports() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-700/50 bg-slate-900/30">
+                <tbody className="divide-y divide-slate-700/50 bg-card/30">
                   {reports.map((report, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={idx} className="hover:bg-card/40 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-white">
                         {report.date}
                       </td>

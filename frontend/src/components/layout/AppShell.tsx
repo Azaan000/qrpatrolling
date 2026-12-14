@@ -82,7 +82,7 @@ export function AppShell({ children, role }: AppShellProps) {
                   key={item.path}
                   to={item.path}
                   className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-colors min-w-[64px] ${
-                    active ? 'text-accent bg-accent/10' : 'text-slate-400 hover:text-slate-300 hover:bg-slate-800'
+                    active ? 'text-accent bg-accent/10' : 'text-slate-400 hover:text-slate-300 hover:bg-card'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
@@ -117,7 +117,7 @@ export function AppShell({ children, role }: AppShellProps) {
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   active
                     ? 'bg-accent text-page font-semibold'
-                    : 'text-slate-300 hover:text-slate-50 hover:bg-slate-800'
+                    : 'text-slate-300 hover:text-slate-50 hover:bg-card'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -135,7 +135,7 @@ export function AppShell({ children, role }: AppShellProps) {
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800 transition-colors"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-card transition-colors"
           >
             <Icon icon={LogOut} size={20} aria-hidden={true} />
             <span>Logout</span>
@@ -178,7 +178,7 @@ export function AppShell({ children, role }: AppShellProps) {
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                       active
                         ? 'bg-accent text-page font-semibold'
-                        : 'text-slate-300 hover:text-slate-50 hover:bg-slate-800'
+                        : 'text-slate-300 hover:text-slate-50 hover:bg-card'
                     }`}
                     aria-current={active ? 'page' : undefined}
                   >
@@ -196,7 +196,7 @@ export function AppShell({ children, role }: AppShellProps) {
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-card transition-colors"
               >
                 <Icon icon={LogOut} size={20} aria-hidden={true} />
                 <span>Logout</span>

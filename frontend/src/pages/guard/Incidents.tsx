@@ -33,11 +33,11 @@ export default function GuardIncidents() {
   const myIncidents = incidents.filter(inc => inc.status !== 'closed')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page pb-20">
       {/* Background Glows */}
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">

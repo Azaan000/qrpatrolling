@@ -135,7 +135,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
   return (
     <div className="space-y-4">
       {/* Mode Selector */}
-      <div className="grid grid-cols-3 gap-2 p-1 bg-slate-900/50 rounded-xl border border-slate-700/50">
+      <div className="grid grid-cols-3 gap-2 p-1 bg-card/50 rounded-xl border border-border/50">
         <button
           type="button"
           onClick={() => {
@@ -146,7 +146,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
           className={`py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
             mode === 'manual'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-slate-400 hover:text-white hover:bg-card/50'
           }`}
         >
           <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,7 +164,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
           className={`py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
             mode === 'camera'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-slate-400 hover:text-white hover:bg-card/50'
           }`}
         >
           <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -183,7 +183,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
           className={`py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
             mode === 'upload'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-slate-400 hover:text-white hover:bg-card/50'
           }`}
         >
           <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -207,7 +207,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Type or paste QR code..."
                 disabled={disabled}
-                className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors font-mono text-sm"
+                className="flex-1 px-4 py-3 bg-card/80 border border-border/60 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors font-mono text-sm"
                 autoFocus
               />
               <button
@@ -272,8 +272,8 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
             htmlFor="qr-file-upload"
             className={`block w-full py-8 px-6 border-2 border-dashed rounded-xl text-center cursor-pointer transition-all ${
               disabled || uploading
-                ? 'border-slate-700 bg-slate-900/30 cursor-not-allowed'
-                : 'border-accent/50 bg-slate-900/50 hover:border-accent hover:bg-slate-800/50'
+                ? 'border-border bg-card/30 cursor-not-allowed'
+                : 'border-accent/50 bg-card/50 hover:border-accent hover:bg-card/50'
             }`}
           >
             {uploading ? (

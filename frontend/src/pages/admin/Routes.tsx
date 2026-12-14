@@ -192,7 +192,7 @@ export default function Routes() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading routes...</p>
@@ -202,10 +202,10 @@ export default function Routes() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -317,7 +317,7 @@ export default function Routes() {
                 </div>
 
                 {/* Checkpoint Sequence */}
-                <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                <div className="p-4 bg-card/50 rounded-xl border border-border/50">
                   <p className="text-xs text-slate-500 uppercase font-semibold mb-3">Checkpoint Sequence:</p>
                   <div className="flex flex-wrap gap-2">
                     {route.checkpoint_sequence.map((checkpointId, index) => (
@@ -411,7 +411,7 @@ export default function Routes() {
                       className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
                         selectedCheckpoints.includes(checkpoint.id)
                           ? 'bg-cyan-500/20 border-accent'
-                          : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
+                          : 'bg-card/50 border-border hover:border-slate-600'
                       }`}
                       onClick={() => handleToggleCheckpoint(checkpoint.id)}
                     >
@@ -436,7 +436,7 @@ export default function Routes() {
 
                 {/* Selected Sequence Order */}
                 {selectedCheckpoints.length > 0 && (
-                  <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                  <div className="p-4 bg-card/50 rounded-xl border border-border/50">
                     <p className="text-xs text-slate-500 uppercase font-semibold mb-3">
                       Route Order ({selectedCheckpoints.length} checkpoints):
                     </p>

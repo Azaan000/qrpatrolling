@@ -57,7 +57,7 @@ export default function LeaveManagement() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-page text-white p-6">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -84,12 +84,12 @@ export default function LeaveManagement() {
               className={`px-4 py-2 rounded-lg transition-colors ${
                 filter === status
                   ? 'bg-cyan-500 text-white'
-                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                  : 'bg-card text-gray-400 hover:bg-gray-700'
               }`}
             >
               {status.charAt(0).toUpperCase() + status.slice(1)}
               {status !== 'all' && (
-                <span className="ml-2 bg-gray-900/50 px-2 py-0.5 rounded text-xs">
+                <span className="ml-2 bg-page/50 px-2 py-0.5 rounded text-xs">
                   {leaveRequests.filter(r => r.status === status).length}
                 </span>
               )}
@@ -103,7 +103,7 @@ export default function LeaveManagement() {
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
           </div>
         ) : filteredRequests.length === 0 ? (
-          <div className="bg-gray-800 rounded-lg p-12 text-center">
+          <div className="bg-card rounded-lg p-12 text-center">
             <div className="text-gray-400 text-lg">No {filter !== 'all' ? filter : ''} leave requests found</div>
           </div>
         ) : (
@@ -111,7 +111,7 @@ export default function LeaveManagement() {
             {filteredRequests.map(request => (
               <div
                 key={request.id}
-                className="bg-gray-800 rounded-lg p-5 border border-gray-700 hover:border-gray-600 transition-colors"
+                className="bg-card rounded-lg p-5 border border-gray-700 hover:border-gray-600 transition-colors"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">

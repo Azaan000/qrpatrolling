@@ -130,10 +130,10 @@ export default function LiveBoard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -200,11 +200,11 @@ export default function LiveBoard() {
           <div className="stat-card">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-purple-400 mb-1 uppercase tracking-wide">Checkpoints</h3>
+                <h3 className="text-sm font-semibold text-info mb-1 uppercase tracking-wide">Checkpoints</h3>
                 <p className="text-4xl font-bold text-white">{checkpoints.length}</p>
               </div>
-              <div className="p-3 bg-purple-500/20 rounded-xl ">
-                <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-3 bg-info/20 rounded-xl ">
+                <svg className="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 </svg>
               </div>
@@ -238,7 +238,7 @@ export default function LiveBoard() {
             <select
               value={selectedRoundId || ''}
               onChange={(e) => setSelectedRoundId(e.target.value ? Number(e.target.value) : null)}
-              className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:border-accent transition-colors"
+              className="px-4 py-2 bg-card/50 border border-border/50 rounded-lg text-white focus:outline-none focus:border-accent transition-colors"
             >
               <option value="">-- Select a Round --</option>
               <optgroup label="Active Rounds">
@@ -287,19 +287,19 @@ export default function LiveBoard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+              <div className="p-4 bg-card/50 rounded-lg border border-border/50">
                 <p className="text-sm text-slate-400 mb-1">Started</p>
                 <p className="text-lg font-semibold text-white">
                   {selectedRoundDetails.started_at ? new Date(selectedRoundDetails.started_at).toLocaleString() : 'Not started'}
                 </p>
               </div>
-              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+              <div className="p-4 bg-card/50 rounded-lg border border-border/50">
                 <p className="text-sm text-slate-400 mb-1">Completed</p>
                 <p className="text-lg font-semibold text-white">
                   {selectedRoundDetails.closed_at ? new Date(selectedRoundDetails.closed_at).toLocaleString() : '—'}
                 </p>
               </div>
-              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+              <div className="p-4 bg-card/50 rounded-lg border border-border/50">
                 <p className="text-sm text-slate-400 mb-1">Progress</p>
                 <p className="text-lg font-semibold text-white">
                   {selectedRoundDetails.scans?.length || 0} / {checkpoints.length} checkpoints
@@ -310,7 +310,7 @@ export default function LiveBoard() {
             {/* Floor Map for Selected Round */}
             <div className="mb-4">
               <h3 className="text-xl font-bold text-white mb-3 flex items-center">
-                <svg className="w-6 h-6 mr-2 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 mr-2 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
                 Floor Map
@@ -340,7 +340,7 @@ export default function LiveBoard() {
                   </svg>
                   Guard Who Completed Patrol
                 </h3>
-                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-xl border-2 border-accent/30">
+                <div className="p-6 bg-gradient-to-br from-accent/10 to-info/10 rounded-xl border-2 border-accent/30">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center space-x-4">
                       <div className="p-4 bg-cyan-500/20 rounded-xl">
@@ -425,7 +425,7 @@ export default function LiveBoard() {
                   {selectedRoundDetails.scans.map((scan: any) => (
                     <div
                       key={scan.id}
-                      className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50"
+                      className="flex items-center justify-between p-3 bg-card/50 rounded-lg border border-border/50"
                     >
                       <div className="flex items-center">
                         <div className="p-2 bg-emerald-500/20 rounded-lg mr-3">
@@ -501,7 +501,7 @@ export default function LiveBoard() {
                 events.map((event, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:border-accent/30 transition-all"
+                    className="flex items-start p-4 bg-card/50 rounded-xl border border-border/50 hover:border-accent/30 transition-all"
                   >
                     <div className="p-2 bg-slate-700/50 rounded-lg mr-3">
                       {getEventIcon(event.type)}
@@ -558,7 +558,7 @@ export default function LiveBoard() {
                       </div>
                       <span className="badge badge-success text-xs">Active</span>
                     </div>
-                    <div className="mt-3 p-2 bg-slate-900/50 rounded-lg">
+                    <div className="mt-3 p-2 bg-card/50 rounded-lg">
                       <div className="flex justify-between text-sm">
                         <span className="text-slate-400">Status:</span>
                         <span className="font-semibold text-white capitalize">
@@ -575,7 +575,7 @@ export default function LiveBoard() {
           {/* Recent Rounds History */}
           <div className="card ">
             <h2 className="text-2xl font-bold text-slate-50 mb-4 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-purple-400 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-7 h-7 mr-3 text-info " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
               Recent Rounds
@@ -595,7 +595,7 @@ export default function LiveBoard() {
                   const statusColors = {
                     complete: 'from-emerald-500/10 to-green-500/10 border-emerald-500/30',
                     incomplete: 'from-amber-500/10 to-orange-500/10 border-amber-500/30',
-                    in_progress: 'from-cyan-500/10 to-purple-500/10 border-accent/30',
+                    in_progress: 'from-accent/10 to-info/10 border-accent/30',
                     open: 'from-purple-500/10 to-indigo-500/10 border-purple-500/30',
                     missed: 'from-rose-500/10 to-red-500/10 border-rose-500/30',
                     scheduled: 'from-slate-500/10 to-gray-500/10 border-slate-500/30'
@@ -618,7 +618,7 @@ export default function LiveBoard() {
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center">
                           <div className="p-2 bg-slate-700/50 rounded-lg mr-3">
-                            <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-5 h-5 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                           </div>
@@ -633,13 +633,13 @@ export default function LiveBoard() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 mt-3">
-                        <div className="p-2 bg-slate-900/50 rounded-lg">
+                        <div className="p-2 bg-card/50 rounded-lg">
                           <p className="text-xs text-slate-500 mb-1">Started</p>
                           <p className="text-sm font-semibold text-white">
                             {round.started_at ? new Date(round.started_at).toLocaleString() : 'Not started'}
                           </p>
                         </div>
-                        <div className="p-2 bg-slate-900/50 rounded-lg">
+                        <div className="p-2 bg-card/50 rounded-lg">
                           <p className="text-xs text-slate-500 mb-1">Completed</p>
                           <p className="text-sm font-semibold text-white">
                             {round.closed_at ? new Date(round.closed_at).toLocaleString() : '—'}

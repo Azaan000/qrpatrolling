@@ -76,12 +76,12 @@ export default function IncidentReportDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full border-2 border-coral-500/30 max-h-[90vh] overflow-y-auto">
+      <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full border-2 border-accent/30 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="p-6 border-b border-slate-700/50">
+        <div className="p-6 border-b border-border/50">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold bg-gradient-to-r from-coral-400 to-cyan-400 bg-clip-text text-transparent">
+              <h2 className="text-2xl font-bold bg-gradient-to-r from-accent to-cyan-400 bg-clip-text text-transparent">
                 Report Incident
               </h2>
               <p className="text-slate-400 text-sm mt-1">
@@ -114,8 +114,8 @@ export default function IncidentReportDialog({
                   onClick={() => setFormData({ ...formData, incident_type: type.value })}
                   className={`p-3 rounded-xl border-2 transition-all ${
                     formData.incident_type === type.value
-                      ? 'border-coral-500 bg-coral-500/10'
-                      : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'
+                      ? 'border-accent bg-accent/10'
+                      : 'border-border bg-card/50 hover:border-slate-600'
                   }`}
                 >
                   <div className="text-2xl mb-1">{type.icon}</div>
@@ -139,7 +139,7 @@ export default function IncidentReportDialog({
                   className={`p-3 rounded-xl border-2 transition-all ${
                     formData.severity === level.value
                       ? `border-current ${level.color}`
-                      : 'border-slate-700 bg-slate-800/50 hover:border-slate-600 text-slate-400'
+                      : 'border-border bg-card/50 hover:border-slate-600 text-slate-400'
                   }`}
                 >
                   <div className="text-xs font-bold uppercase">{level.label}</div>
@@ -158,7 +158,7 @@ export default function IncidentReportDialog({
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="Brief description of the incident"
-              className="w-full px-4 py-3 bg-slate-800/50 border-2 border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-coral-500 transition-colors"
+              className="w-full px-4 py-3 bg-card/50 border-2 border-border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors"
               required
               maxLength={200}
             />
@@ -174,7 +174,7 @@ export default function IncidentReportDialog({
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Provide detailed information about what you observed..."
               rows={6}
-              className="w-full px-4 py-3 bg-slate-800/50 border-2 border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-coral-500 transition-colors resize-none"
+              className="w-full px-4 py-3 bg-card/50 border-2 border-border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors resize-none"
               required
             />
           </div>
@@ -201,7 +201,7 @@ export default function IncidentReportDialog({
             <button
               type="submit"
               disabled={!formData.title.trim() || !formData.description.trim() || createMutation.isPending}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-coral-500 to-orange-500 hover:from-coral-600 hover:to-orange-600 text-white rounded-xl transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-coral-500/20"
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-accent to-orange-500 hover:from-coral-600 hover:to-orange-600 text-white rounded-xl transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-accent/20"
             >
               {createMutation.isPending ? (
                 <span className="flex items-center justify-center">

@@ -76,7 +76,7 @@ export default function QRCodeDownload() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading QR codes...</p>
@@ -86,10 +86,10 @@ export default function QRCodeDownload() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
       {/* Header - hide on print */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40 print:hidden">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40 print:hidden">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -223,14 +223,14 @@ export default function QRCodeDownload() {
                 </div>
 
                 {/* QR Code Value */}
-                <div className="p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
+                <div className="p-3 bg-card/50 rounded-lg border border-border/50">
                   <p className="text-xs text-slate-500 uppercase font-semibold mb-1">QR Code</p>
                   <p className="font-mono text-xs text-accent break-all">{item.checkpoint.qr_code}</p>
                 </div>
 
                 {/* Instructions */}
                 {item.checkpoint.instructions && (
-                  <div className="mt-4 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50 print:block">
+                  <div className="mt-4 p-3 bg-card/50 rounded-lg border border-border/50 print:block">
                     <p className="text-xs text-slate-500 uppercase font-semibold mb-1">Instructions</p>
                     <p className="text-xs text-slate-300">{item.checkpoint.instructions}</p>
                   </div>

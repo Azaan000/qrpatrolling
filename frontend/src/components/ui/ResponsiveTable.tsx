@@ -78,7 +78,7 @@ export default function ResponsiveTable<T>({
                 key={keyExtractor(item)}
                 className={`border-b border-border last:border-0 ${
                   onRowClick
-                    ? 'hover:bg-slate-800/50 cursor-pointer transition-colors'
+                    ? 'hover:bg-card/50 cursor-pointer transition-colors'
                     : ''
                 }`}
                 onClick={() => onRowClick?.(item)}

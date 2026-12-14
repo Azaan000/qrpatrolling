@@ -121,7 +121,7 @@ export default function CheckpointsManagement() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading checkpoints...</p>
@@ -131,10 +131,10 @@ export default function CheckpointsManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -353,7 +353,7 @@ export default function CheckpointsManagement() {
                 .map((checkpoint: Checkpoint) => (
                   <div
                     key={checkpoint.id}
-                    className="p-5 bg-slate-800/50 rounded-xl border-2 border-slate-700/50 hover:border-accent/50 transition-all backdrop-blur-sm"
+                    className="p-5 bg-card/50 rounded-xl border-2 border-border/50 hover:border-accent/50 transition-all backdrop-blur-sm"
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center">
@@ -381,12 +381,12 @@ export default function CheckpointsManagement() {
                     )}
 
                     {checkpoint.instructions && (
-                      <div className="mb-3 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
+                      <div className="mb-3 p-3 bg-card/50 rounded-lg border border-border/50">
                         <p className="text-xs text-slate-400 line-clamp-2">{checkpoint.instructions}</p>
                       </div>
                     )}
 
-                    <div className="mb-4 p-2 bg-slate-900/50 rounded border border-slate-700/50">
+                    <div className="mb-4 p-2 bg-card/50 rounded border border-border/50">
                       <p className="text-xs text-slate-500 uppercase font-semibold mb-1">QR Code</p>
                       <p className="font-mono text-xs text-accent">{checkpoint.qr_code}</p>
                     </div>

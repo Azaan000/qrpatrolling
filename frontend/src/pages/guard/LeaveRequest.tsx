@@ -31,7 +31,7 @@ export default function GuardLeaveRequest() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-page text-white p-6">
       <div className="max-w-2xl mx-auto">
         <div className="mb-6 flex items-center justify-between">
           <div>
@@ -48,7 +48,7 @@ export default function GuardLeaveRequest() {
           </Link>
         </div>
 
-        <div className="bg-gray-800 rounded-xl p-6">
+        <div className="bg-card rounded-xl p-6">
           {success && (
             <div className="mb-4 p-4 bg-green-500/20 border border-green-500/50 rounded-lg text-green-400">
               Leave request submitted successfully! You will be notified once it's reviewed.

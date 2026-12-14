@@ -105,7 +105,7 @@ export default function Scan() {
             <h2 className="text-2xl font-bold text-emerald-400 mb-2">Success!</h2>
             <p className="text-slate-300 mb-4">{message}</p>
             {scanData?.scan && (
-              <div className="text-left bg-slate-800/50 rounded-lg p-4 mt-4">
+              <div className="text-left bg-card/50 rounded-lg p-4 mt-4">
                 <div className="text-sm text-slate-400 mb-1">Checkpoint</div>
                 <div className="text-white font-semibold mb-3">
                   {scanData.scan.checkpoint?.name || `Checkpoint ${scanData.scan.checkpoint_id}`}

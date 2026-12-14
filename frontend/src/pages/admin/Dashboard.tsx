@@ -46,7 +46,7 @@ export default function AdminDashboard() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="card max-w-md">
           <h2 className="text-2xl font-bold text-rose-400 mb-4">Error Loading Dashboard</h2>
-          <pre className="bg-slate-900/50 p-4 rounded-lg text-xs overflow-auto text-slate-300">
+          <pre className="bg-card/50 p-4 rounded-lg text-xs overflow-auto text-slate-300">
             {JSON.stringify({ guardsError, checkpointsError }, null, 2)}
           </pre>
           <button onClick={logout} className="mt-4 btn btn-danger w-full">
@@ -58,10 +58,10 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div>
@@ -222,13 +222,13 @@ export default function AdminDashboard() {
 
           <Link to="/admin/schedule" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors ">
-                <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-4 bg-info/20 rounded-xl mr-4 group-hover:bg-info/30 transition-colors ">
+                <svg className="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-purple-400 transition-colors">Schedule</h3>
+                <h3 className="font-bold text-white group-hover:text-info transition-colors">Schedule</h3>
                 <p className="text-xs text-slate-400">Manage shifts</p>
               </div>
             </div>
@@ -236,13 +236,13 @@ export default function AdminDashboard() {
 
           <Link to="/admin/qr-codes" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-pink-500/20 rounded-xl mr-4 group-hover:bg-pink-500/30 transition-colors ">
-                <svg className="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-4 bg-accent/20 rounded-xl mr-4 group-hover:bg-accent/30 transition-colors ">
+                <svg className="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-pink-400 transition-colors">QR Codes</h3>
+                <h3 className="font-bold text-white group-hover:text-accent transition-colors">QR Codes</h3>
                 <p className="text-xs text-slate-400">Download & print</p>
               </div>
             </div>

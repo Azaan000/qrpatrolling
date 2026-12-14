@@ -209,10 +209,10 @@ export default function AdminRegister() {
           {/* Divider */}
           <div className="relative my-8">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-700"></div>
+              <div className="w-full border-t border-border"></div>
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-slate-800/60 text-slate-400 font-medium">Already have an account?</span>
+              <span className="px-4 bg-card/60 text-slate-400 font-medium">Already have an account?</span>
             </div>
           </div>
 
@@ -231,7 +231,7 @@ export default function AdminRegister() {
 
           {/* Info Note */}
           <div className="mt-8 p-5 bg-gradient-to-br from-purple-500/5 to-blue-500/5 rounded-xl border border-purple-500/20 backdrop-blur-sm">
-            <p className="text-xs font-bold text-purple-400 mb-2 flex items-center uppercase tracking-wide">
+            <p className="text-xs font-bold text-info mb-2 flex items-center uppercase tracking-wide">
               <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>

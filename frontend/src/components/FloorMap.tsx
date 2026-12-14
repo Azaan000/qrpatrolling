@@ -75,7 +75,7 @@ export default function FloorMap({
   }
 
   return (
-    <div className="relative w-full bg-slate-900/50 rounded-2xl border-2 border-slate-700/50 p-4 overflow-hidden">
+    <div className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-4 overflow-hidden">
       <svg
         ref={svgRef}
         viewBox="40 140 1470 870"

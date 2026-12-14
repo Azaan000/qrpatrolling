@@ -156,7 +156,7 @@ export default function ScheduleManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-page text-white p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -194,7 +194,7 @@ export default function ScheduleManagement() {
         </div>
 
         {/* Calendar */}
-        <div className="bg-gray-800 rounded-xl p-6 shadow-2xl">
+        <div className="bg-card rounded-xl p-6 shadow-2xl">
           {loading ? (
             <div className="flex items-center justify-center h-96">
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
@@ -223,11 +223,11 @@ export default function ScheduleManagement() {
 
         {/* Stats */}
         <div className="grid grid-cols-4 gap-4 mt-6">
-          <div className="bg-gray-800 rounded-lg p-4">
+          <div className="bg-card rounded-lg p-4">
             <div className="text-gray-400 text-sm">Total Schedules</div>
             <div className="text-2xl font-bold text-accent mt-1">{schedules.length}</div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-4">
+          <div className="bg-card rounded-lg p-4">
             <div className="text-gray-400 text-sm">This Week</div>
             <div className="text-2xl font-bold text-danger-500 mt-1">
               {schedules.filter(s => {
@@ -240,15 +240,15 @@ export default function ScheduleManagement() {
               }).length}
             </div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-4">
+          <div className="bg-card rounded-lg p-4">
             <div className="text-gray-400 text-sm">Scheduled</div>
             <div className="text-2xl font-bold text-green-400 mt-1">
               {schedules.filter(s => s.status === 'scheduled').length}
             </div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-4">
+          <div className="bg-card rounded-lg p-4">
             <div className="text-gray-400 text-sm">Completed</div>
-            <div className="text-2xl font-bold text-purple-400 mt-1">
+            <div className="text-2xl font-bold text-info mt-1">
               {schedules.filter(s => s.status === 'completed').length}
             </div>
           </div>

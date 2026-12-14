@@ -49,11 +49,11 @@ export default function GuardDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page pb-20">
       {/* Background Glows */}
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div>
@@ -97,7 +97,7 @@ export default function GuardDashboard() {
 
         {/* Active Round Status */}
         {hasActiveRound && roundStatus && (
-          <div className="card  mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-accent/50">
+          <div className="card  mb-6 bg-gradient-to-br from-accent/10 to-info/10 border-2 border-accent/50">
             <div className="flex items-center mb-4">
               <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 ">
                 <svg className="w-10 h-10 text-accent animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -111,13 +111,13 @@ export default function GuardDashboard() {
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-4">
-              <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+              <div className="p-4 bg-card/50 rounded-xl border border-border/50">
                 <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started At</p>
                 <p className="font-bold text-xl text-white">
                   {roundStatus.round.started_at ? new Date(roundStatus.round.started_at).toLocaleTimeString() : 'N/A'}
                 </p>
               </div>
-              <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+              <div className="p-4 bg-card/50 rounded-xl border border-border/50">
                 <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Progress</p>
                 <p className="font-bold text-xl text-white">
                   {roundStatus.scans.length} / {roundStatus.scans.length + roundStatus.remaining_checkpoints.length} checkpoints
@@ -206,13 +206,13 @@ export default function GuardDashboard() {
             className="card  hover:scale-105 transition-transform duration-300 group"
           >
             <div className="flex items-center">
-              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors ">
-                <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-4 bg-info/20 rounded-xl mr-4 group-hover:bg-info/30 transition-colors ">
+                <svg className="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white group-hover:text-purple-400 transition-colors">Leave Request</h3>
+                <h3 className="text-lg font-bold text-white group-hover:text-info transition-colors">Leave Request</h3>
                 <p className="text-sm text-slate-400">Request time off</p>
               </div>
             </div>
@@ -232,7 +232,7 @@ export default function GuardDashboard() {
               {history.map((round) => (
                 <div
                   key={round.id}
-                  className="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-all backdrop-blur-sm"
+                  className="flex items-center justify-between p-4 bg-card/50 rounded-xl border border-border/50 hover:border-slate-600 transition-all backdrop-blur-sm"
                 >
                   <div className="flex items-center flex-1">
                     <div className="p-3 bg-slate-700/50 rounded-lg mr-4">

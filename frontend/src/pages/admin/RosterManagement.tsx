@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 
 export default function RosterManagement() {
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
-      <header className="bg-white dark:bg-gray-800 shadow">
+    <div className="min-h-screen bg-gray-100 dark:bg-page">
+      <header className="bg-white dark:bg-card shadow">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center">
             <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">

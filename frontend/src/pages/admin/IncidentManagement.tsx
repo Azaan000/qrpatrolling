@@ -76,11 +76,11 @@ export default function IncidentManagement() {
   const incidents = incidentsData?.incidents || []
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
+    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
       {/* Background Glows */}
 
       {/* Header */}
-      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -93,7 +93,7 @@ export default function IncidentManagement() {
                 </svg>
               </Link>
               <div>
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-coral-400 to-cyan-400 bg-clip-text text-transparent">
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-accent to-cyan-400 bg-clip-text text-transparent">
                   Incident Management
                 </h1>
                 <p className="text-slate-400 text-sm mt-1">Monitor and resolve reported incidents</p>
@@ -119,7 +119,7 @@ export default function IncidentManagement() {
                   <h3 className="text-sm font-semibold text-slate-400 mb-1 uppercase tracking-wide">Total Incidents</h3>
                   <p className="text-4xl font-bold text-white">{stats.total}</p>
                 </div>
-                <div className="p-3 bg-coral-500/20 rounded-xl ">
+                <div className="p-3 bg-accent/20 rounded-xl ">
                   <svg className="w-8 h-8 text-danger-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
@@ -179,7 +179,7 @@ export default function IncidentManagement() {
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="px-4 py-2 bg-slate-800/50 border-2 border-slate-700 rounded-lg text-white focus:outline-none focus:border-coral-500"
+                className="px-4 py-2 bg-card/50 border-2 border-border rounded-lg text-white focus:outline-none focus:border-accent"
               >
                 <option value="all">All</option>
                 <option value="reported">Reported</option>
@@ -194,7 +194,7 @@ export default function IncidentManagement() {
               <select
                 value={selectedSeverity}
                 onChange={(e) => setSelectedSeverity(e.target.value)}
-                className="px-4 py-2 bg-slate-800/50 border-2 border-slate-700 rounded-lg text-white focus:outline-none focus:border-coral-500"
+                className="px-4 py-2 bg-card/50 border-2 border-border rounded-lg text-white focus:outline-none focus:border-accent"
               >
                 <option value="all">All</option>
                 <option value="low">Low</option>
@@ -320,7 +320,7 @@ export default function IncidentManagement() {
       {selectedIncident && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full border-2 border-emerald-500/30">
-            <div className="p-6 border-b border-slate-700/50">
+            <div className="p-6 border-b border-border/50">
               <h2 className="text-2xl font-bold text-emerald-400">Resolve Incident</h2>
               <p className="text-slate-400 text-sm mt-1">{selectedIncident.title}</p>
             </div>
@@ -334,7 +334,7 @@ export default function IncidentManagement() {
                 onChange={(e) => setResolutionNotes(e.target.value)}
                 placeholder="Describe how the incident was resolved..."
                 rows={6}
-                className="w-full px-4 py-3 bg-slate-800/50 border-2 border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
+                className="w-full px-4 py-3 bg-card/50 border-2 border-border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
               />
 
               <div className="flex gap-3 mt-6">

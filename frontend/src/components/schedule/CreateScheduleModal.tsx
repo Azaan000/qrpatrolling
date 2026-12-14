@@ -123,7 +123,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-card rounded-xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold">Create Schedule</h2>
           <button
@@ -211,7 +211,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
           </div>
 
           {formData.start_time && formData.end_time && formData.end_time < formData.start_time && (
-            <div className="text-sm text-purple-400 bg-purple-500/10 px-3 py-2 rounded">
+            <div className="text-sm text-info bg-info/10 px-3 py-2 rounded">
               ⏰ This is an overnight shift (crosses midnight)
             </div>
           )}

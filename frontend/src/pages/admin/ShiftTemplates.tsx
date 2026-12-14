@@ -106,7 +106,7 @@ export default function ShiftTemplates() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-page text-white p-6">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -138,7 +138,7 @@ export default function ShiftTemplates() {
             {templates.map((template) => (
               <div
                 key={template.id}
-                className="bg-gray-800 rounded-lg p-5 hover:bg-gray-750 transition-colors border border-gray-700"
+                className="bg-card rounded-lg p-5 hover:bg-gray-750 transition-colors border border-gray-700"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -160,7 +160,7 @@ export default function ShiftTemplates() {
                     <span className="text-gray-400">Time:</span>
                     <span className="font-mono">{template.start_time} - {template.end_time}</span>
                     {isOvernightShift(template.start_time, template.end_time) && (
-                      <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded">
+                      <span className="text-xs bg-info/20 text-info px-2 py-0.5 rounded">
                         Overnight
                       </span>
                     )}
@@ -200,7 +200,7 @@ export default function ShiftTemplates() {
       {/* Create/Edit Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full">
+          <div className="bg-card rounded-xl p-6 max-w-md w-full">
             <h2 className="text-xl font-bold mb-4">
               {editingTemplate ? 'Edit' : 'Create'} Shift Template
             </h2>
@@ -242,7 +242,7 @@ export default function ShiftTemplates() {
               </div>
 
               {formData.start_time && formData.end_time && formData.end_time < formData.start_time && (
-                <div className="text-sm text-purple-400 bg-purple-500/10 px-3 py-2 rounded">
+                <div className="text-sm text-info bg-info/10 px-3 py-2 rounded">
                   ⏰ This is an overnight shift (crosses midnight)
                 </div>
               )}
