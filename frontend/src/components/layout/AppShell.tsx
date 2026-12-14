@@ -1,0 +1,232 @@
+import { ReactNode, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import {
+  LayoutDashboard, Radio, MapPin, Route, QrCode,
+  AlertTriangle, Users, UserCheck, Calendar,
+  Clock, FileText, Menu, X, LogOut
+} from 'lucide-react'
+import { Icon } from '../ui/Icon'
+import { useAuth } from '../../hooks/useAuth'
+
+interface AppShellProps {
+  children: ReactNode
+  role: 'admin' | 'guard'
+}
+
+const adminNavItems = [
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
+  { icon: Radio, label: 'Live Board', path: '/admin/live' },
+  { icon: MapPin, label: 'Checkpoints', path: '/admin/checkpoints' },
+  { icon: Route, label: 'Routes', path: '/admin/routes' },
+  { icon: QrCode, label: 'QR Codes', path: '/admin/qr-codes' },
+  { icon: AlertTriangle, label: 'Incidents', path: '/admin/incidents' },
+  { icon: Users, label: 'Guards', path: '/admin/guards' },
+  { icon: UserCheck, label: 'Approvals', path: '/admin/approvals' },
+  { icon: Calendar, label: 'Schedule', path: '/admin/schedule' },
+  { icon: Clock, label: 'Shift Templates', path: '/admin/shift-templates' },
+  { icon: FileText, label: 'Leave Requests', path: '/admin/leave' },
+  { icon: FileText, label: 'Reports', path: '/admin/reports' },
+]
+
+const guardNavItems = [
+  { icon: LayoutDashboard, label: 'Home', path: '/guard' },
+  { icon: MapPin, label: 'Patrol', path: '/guard/patrol' },
+  { icon: AlertTriangle, label: 'Incidents', path: '/guard/incidents' },
+  { icon: FileText, label: 'Leave', path: '/guard/leave' },
+]
+
+export function AppShell({ children, role }: AppShellProps) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { logout, user } = useAuth()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const isActive = (path: string) => location.pathname === path
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
+  }
+
+  if (role === 'guard') {
+    // Guard layout: simple top bar + bottom tab navigation
+    return (
+      <div className="min-h-dvh bg-page pb-20" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>
+        {/* Top bar */}
+        <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
+            <button
+              onClick={handleLogout}
+              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+              aria-label="Logout"
+            >
+              <Icon icon={LogOut} size={20} className="text-slate-400" />
+            </button>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="pb-4">{children}</main>
+
+        {/* Bottom tab navigation */}
+        <nav
+          className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-40"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="flex items-center justify-around px-2 py-2">
+            {guardNavItems.map((item) => {
+              const active = isActive(item.path)
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-colors min-w-[64px] ${
+                    active ? 'text-accent bg-accent/10' : 'text-slate-400 hover:text-slate-300 hover:bg-slate-800'
+                  }`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon icon={item.icon} size={24} aria-hidden={true} />
+                  <span className="text-xs mt-1 font-medium">{item.label}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </nav>
+      </div>
+    )
+  }
+
+  // Admin layout: sidebar navigation
+  return (
+    <div className="min-h-dvh bg-page flex">
+      {/* Sidebar - desktop */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-card border-r border-border">
+        <div className="p-6 border-b border-border">
+          <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
+          <p className="text-sm text-slate-400 mt-1">Admin Panel</p>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+          {adminNavItems.map((item) => {
+            const active = isActive(item.path)
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  active
+                    ? 'bg-accent text-page font-semibold'
+                    : 'text-slate-300 hover:text-slate-50 hover:bg-slate-800'
+                }`}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon icon={item.icon} size={20} aria-hidden={true} />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-border">
+          <div className="mb-3 px-2">
+            <p className="text-sm font-medium text-slate-300">{user?.name || 'Admin'}</p>
+            <p className="text-xs text-slate-500">{user?.email}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800 transition-colors"
+          >
+            <Icon icon={LogOut} size={20} aria-hidden={true} />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile sidebar drawer */}
+      {sidebarOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/50 z-50"
+          onClick={() => setSidebarOpen(false)}
+        >
+          <aside
+            className="absolute left-0 top-0 bottom-0 w-64 bg-card border-r border-border flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-border flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
+                <p className="text-sm text-slate-400 mt-1">Admin Panel</p>
+              </div>
+              <button
+                onClick={() => setSidebarOpen(false)}
+                className="p-2 hover:bg-slate-700 rounded-lg"
+                aria-label="Close menu"
+              >
+                <Icon icon={X} size={20} className="text-slate-400" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+              {adminNavItems.map((item) => {
+                const active = isActive(item.path)
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setSidebarOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                      active
+                        ? 'bg-accent text-page font-semibold'
+                        : 'text-slate-300 hover:text-slate-50 hover:bg-slate-800'
+                    }`}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon icon={item.icon} size={20} aria-hidden={true} />
+                    <span>{item.label}</span>
+                  </Link>
+                )
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-border">
+              <div className="mb-3 px-2">
+                <p className="text-sm font-medium text-slate-300">{user?.name || 'Admin'}</p>
+                <p className="text-xs text-slate-500">{user?.email}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800 transition-colors"
+              >
+                <Icon icon={LogOut} size={20} aria-hidden={true} />
+                <span>Logout</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main content area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Mobile header */}
+        <header className="lg:hidden bg-card border-b border-border sticky top-0 z-30">
+          <div className="px-4 py-3 flex items-center gap-4">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+              aria-label="Open menu"
+            >
+              <Icon icon={Menu} size={24} className="text-slate-400" />
+            </button>
+            <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  )
+}
