@@ -266,30 +266,27 @@ export default function PatrolRound() {
     : undefined
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20 relative overflow-x-hidden overflow-y-auto">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
-
+    <div className="min-h-dvh bg-page pb-20 overflow-x-hidden overflow-y-auto" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigate('/guard')}
-              className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+              className="text-accent hover:text-cyan-300 font-semibold flex items-center transition-colors"
+              aria-label="Back to dashboard"
             >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
               Back
             </button>
             <div className="text-center flex-1">
-              <h1 className="text-lg font-bold gradient-text">
+              <h1 className="text-lg font-bold text-slate-50">
                 Patrol Round #{round.id}
               </h1>
               <p className="text-sm text-slate-400 flex items-center justify-center">
-                <span className="w-2 h-2 bg-neon-green rounded-full mr-2 animate-pulse"></span>
+                <span className="w-2 h-2 bg-success rounded-full mr-2 animate-pulse"></span>
                 Started: {round.started_at ? new Date(round.started_at).toLocaleTimeString() : 'N/A'}
               </p>
             </div>
@@ -302,9 +299,9 @@ export default function PatrolRound() {
         {/* Floor Map */}
         {allCheckpoints.length > 0 && (
           <div className="mb-6">
-            <div className="card-premium backdrop-blur-2xl">
-              <h2 className="text-lg font-bold gradient-text mb-4 flex items-center">
-                <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="card">
+              <h2 className="text-lg font-bold text-slate-50 mb-4 flex items-center">
+                <svg className="w-6 h-6 mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
                 Floor Map - Live Position
@@ -329,12 +326,12 @@ export default function PatrolRound() {
           </div>
         )}
         {/* Progress */}
-        <div className="card-premium backdrop-blur-2xl mb-6">
+        <div className="card mb-6">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-semibold text-cyan-300 uppercase tracking-wide">
+            <span className="text-sm font-semibold text-accent uppercase tracking-wide">
               Progress
             </span>
-            <span className="text-sm font-semibold text-cyan-300">
+            <span className="text-sm font-semibold text-accent">
               {scans.length} / {totalCheckpoints}
             </span>
           </div>
