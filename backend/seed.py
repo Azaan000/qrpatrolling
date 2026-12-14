@@ -22,8 +22,9 @@ from app.models.round import Round, RoundStatus
 def seed():
     app = create_app()
     with app.app_context():
-        # Wipe and recreate all tables for a clean seed
-        db.drop_all()
+        # Only wipe data when explicitly asked: python seed.py --reset
+        if "--reset" in sys.argv:
+            db.drop_all()
         db.create_all()
 
         # ── Site ─────────────────────────────────────────────────────────────────
@@ -130,6 +131,13 @@ def seed():
         print(f"Added {len(guards)} guards to roster")
 
         db.session.commit()
+
+        # Already seeded? Don't create duplicate rounds / scans.
+        if Round.query.filter_by(site_id=site.id).count() > 0:
+            print("Rounds already exist - skipping round seeding.")
+            print("  Admin: admin@demo.com / Admin1234!")
+            print("  Guards: guard1@demo.com through guard6@demo.com / Guard1234!")
+            return
 
         # ── Rounds for 2026-12-09 ─────────────────────────────────────────────
         # Create rounds manually for the demo day
