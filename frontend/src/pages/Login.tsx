@@ -30,6 +30,29 @@ export default function Login() {
     }
   }
 
+  const handleDemoLogin = async (role: 'admin' | 'guard') => {
+    setError('')
+    setLoading(true)
+
+    try {
+      // Generate device ID if not exists
+      let deviceId = localStorage.getItem('device_id')
+      if (!deviceId) {
+        deviceId = `web-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        localStorage.setItem('device_id', deviceId)
+      }
+
+      const demoEmail = role === 'admin' ? 'admin@demo.com' : 'guard1@demo.com'
+      const demoPassword = role === 'admin' ? 'Admin1234!' : 'Guard1234!'
+
+      await login({ email: demoEmail, password: demoPassword, device_id: deviceId })
+    } catch (err: any) {
+      console.error('Demo login error:', err)
+      setError(err.response?.data?.error || 'Demo login failed. Please ensure demo data is seeded.')
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
       {/* Animated Background */}
@@ -150,20 +173,32 @@ export default function Login() {
               <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
-              Demo Credentials
+              Quick Demo Access
             </p>
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between p-3 bg-slate-900/40 rounded-lg">
-                <span className="text-xs text-slate-400 font-semibold uppercase">Admin</span>
-                <code className="text-xs text-cyan-300 font-mono">admin@demo.com / Admin1234!</code>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-slate-900/40 rounded-lg">
-                <span className="text-xs text-slate-400 font-semibold uppercase">Guard</span>
-                <code className="text-xs text-emerald-300 font-mono">guard1@demo.com / Guard1234!</code>
-              </div>
+              <button
+                onClick={() => handleDemoLogin('admin')}
+                disabled={loading}
+                className="w-full flex items-center justify-between p-3 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 hover:from-cyan-500/30 hover:to-blue-500/30 border border-cyan-500/50 rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed group"
+              >
+                <span className="text-sm text-cyan-300 font-semibold uppercase">Login as Admin</span>
+                <svg className="w-5 h-5 text-cyan-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => handleDemoLogin('guard')}
+                disabled={loading}
+                className="w-full flex items-center justify-between p-3 bg-gradient-to-r from-emerald-500/20 to-green-500/20 hover:from-emerald-500/30 hover:to-green-500/30 border border-emerald-500/50 rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed group"
+              >
+                <span className="text-sm text-emerald-300 font-semibold uppercase">Login as Guard</span>
+                <svg className="w-5 h-5 text-emerald-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
             <p className="text-xs text-slate-500 mt-3 italic text-center">
-              🔒 Automatic role-based routing • One unified login for all users
+              🚀 One-click demo login • Auto-seeds data if needed
             </p>
           </div>
         </div>
