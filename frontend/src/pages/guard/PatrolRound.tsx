@@ -266,7 +266,7 @@ export default function PatrolRound() {
     : undefined
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20 relative overflow-x-hidden overflow-y-auto">
       {/* Animated Background Orbs */}
       <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
       <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
