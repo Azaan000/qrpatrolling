@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi, Guard } from '../../api/admin'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import { ResponsiveTable, Column } from '../../components/ui'
 
 export default function GuardManagement() {
   const [showForm, setShowForm] = useState(false)
   const [editingGuard, setEditingGuard] = useState<Guard | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; guardId: number; guardName: string } | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const queryClient = useQueryClient()
 
   const { data: guards, isLoading } = useQuery({
@@ -77,20 +80,134 @@ export default function GuardManagement() {
     })
   }
 
+  // Filter and search guards
+  const filteredGuards = useMemo(() => {
+    if (!guards) return []
+
+    return guards.filter((guard) => {
+      // Status filter
+      if (statusFilter === 'active' && !guard.active) return false
+      if (statusFilter === 'inactive' && guard.active) return false
+
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase()
+        return (
+          guard.name.toLowerCase().includes(query) ||
+          guard.username.toLowerCase().includes(query) ||
+          (guard.device_id && guard.device_id.toLowerCase().includes(query)) ||
+          ((guard as any).guard_id && (guard as any).guard_id.toLowerCase().includes(query))
+        )
+      }
+
+      return true
+    })
+  }, [guards, searchQuery, statusFilter])
+
+  const columns: Column<Guard>[] = [
+    {
+      key: 'guard_id',
+      label: 'Guard ID',
+      mobileLabel: 'ID',
+      render: (guard) => (
+        <span className="font-mono text-accent font-semibold">
+          {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
+        </span>
+      ),
+    },
+    {
+      key: 'name',
+      label: 'Name',
+      render: (guard) => (
+        <span className="font-semibold text-slate-50">{guard.name}</span>
+      ),
+    },
+    {
+      key: 'username',
+      label: 'Username',
+    },
+    {
+      key: 'device_id',
+      label: 'Device ID',
+      mobileHide: true,
+      render: (guard) => (
+        <span className="font-mono text-sm">{guard.device_id || '-'}</span>
+      ),
+    },
+    {
+      key: 'active',
+      label: 'Status',
+      render: (guard) => (
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            handleToggleActive(guard)
+          }}
+          className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
+            guard.active
+              ? 'bg-success/20 text-success border border-success/30 hover:bg-success/30'
+              : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+          }`}
+        >
+          {guard.active ? 'Active' : 'Inactive'}
+        </button>
+      ),
+    },
+    {
+      key: 'created_at',
+      label: 'Created',
+      mobileHide: true,
+      render: (guard) => new Date(guard.created_at).toLocaleDateString(),
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (guard) => (
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setEditingGuard(guard)
+              setShowForm(true)
+            }}
+            className="text-accent hover:text-accent/80 font-semibold"
+          >
+            Edit
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              handleDelete(guard.id, guard.name)
+            }}
+            disabled={deleteMutation.isPending}
+            className="text-danger hover:text-danger/80 font-semibold"
+          >
+            Delete
+          </button>
+        </div>
+      ),
+    },
+  ]
+
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
+    return <div className="min-h-screen flex items-center justify-center bg-page">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+        <p className="text-slate-400">Loading guards...</p>
+      </div>
+    </div>
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
-      <header className="bg-white dark:bg-gray-800 shadow">
+    <div className="min-h-screen bg-page">
+      <header className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">
+              <Link to="/admin" className="text-accent hover:text-accent/80 mr-4 font-semibold">
                 ← Back
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-slate-50">
                 Guard Management
               </h1>
             </div>
@@ -99,7 +216,7 @@ export default function GuardManagement() {
                 setEditingGuard(null)
                 setShowForm(true)
               }}
-              className="btn btn-primary"
+              className="btn bg-accent hover:bg-accent/90 text-slate-900 font-bold"
             >
               + Add Guard
             </button>
@@ -108,17 +225,66 @@ export default function GuardManagement() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        {/* Search and Filter */}
+        <div className="card mb-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-semibold text-accent mb-2">
+                Search Guards
+              </label>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name, username, device ID..."
+                className="input"
+              />
+            </div>
+            <div className="sm:w-48">
+              <label className="block text-sm font-semibold text-accent mb-2">
+                Status Filter
+              </label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                className="input"
+              >
+                <option value="all">All Guards</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
+              </select>
+            </div>
+          </div>
+          {(searchQuery || statusFilter !== 'all') && (
+            <div className="mt-3 flex items-center justify-between text-sm">
+              <span className="text-slate-400">
+                Showing {filteredGuards.length} of {guards?.length || 0} guards
+              </span>
+              {(searchQuery || statusFilter !== 'all') && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('')
+                    setStatusFilter('all')
+                  }}
+                  className="text-accent hover:text-accent/80 font-semibold"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         {/* Form Modal */}
         {showForm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+            <div className="card max-w-md w-full">
+              <h2 className="text-xl font-bold text-slate-50 mb-4">
                 {editingGuard ? 'Edit Guard' : 'Add New Guard'}
               </h2>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Full Name *
                   </label>
                   <input
@@ -132,7 +298,7 @@ export default function GuardManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Username *
                   </label>
                   <input
@@ -147,7 +313,7 @@ export default function GuardManagement() {
 
                 {!editingGuard && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label className="block text-sm font-semibold text-accent mb-2">
                       Password *
                     </label>
                     <input
@@ -164,7 +330,7 @@ export default function GuardManagement() {
                   <button
                     type="submit"
                     disabled={createMutation.isPending || updateMutation.isPending}
-                    className="btn btn-primary flex-1"
+                    className="flex-1 btn bg-accent hover:bg-accent/90 text-slate-900 font-bold"
                   >
                     {createMutation.isPending || updateMutation.isPending
                       ? 'Saving...'
@@ -178,7 +344,7 @@ export default function GuardManagement() {
                       setShowForm(false)
                       setEditingGuard(null)
                     }}
-                    className="btn btn-secondary flex-1"
+                    className="flex-1 btn btn-secondary"
                   >
                     Cancel
                   </button>
@@ -188,108 +354,66 @@ export default function GuardManagement() {
           </div>
         )}
 
-        {/* Guards List */}
-        <div className="card">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-800">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Guard ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Username
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Device ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Created
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-                {guards?.map((guard) => (
-                  <tr key={guard.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-bold text-cyan-600 dark:text-accent font-mono">
-                        {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {guard.name}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-700 dark:text-gray-300">
-                        {guard.username}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-700 dark:text-gray-300 font-mono">
-                        {guard.device_id || '-'}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <button
-                        onClick={() => handleToggleActive(guard)}
-                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full cursor-pointer ${
-                          guard.active
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                        }`}
-                      >
-                        {guard.active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                      {new Date(guard.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => {
-                          setEditingGuard(guard)
-                          setShowForm(true)
-                        }}
-                        className="text-danger-500 hover:text-danger-600 mr-3"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(guard.id, guard.name)}
-                        disabled={deleteMutation.isPending}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {guards?.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              No guards yet. Add your first guard to get started.
-            </p>
-            <button onClick={() => setShowForm(true)} className="btn btn-primary">
-              + Add First Guard
-            </button>
-          </div>
-        )}
+        {/* Guards Table */}
+        <ResponsiveTable
+          data={filteredGuards}
+          columns={columns}
+          keyExtractor={(guard) => guard.id}
+          emptyMessage={
+            searchQuery || statusFilter !== 'all'
+              ? 'No guards match your search criteria'
+              : 'No guards yet. Add your first guard to get started.'
+          }
+          mobileCardRender={(guard) => (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-semibold text-slate-50">{guard.name}</p>
+                  <p className="text-sm text-slate-400">@{guard.username}</p>
+                </div>
+                <span className="font-mono text-xs text-accent">
+                  {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleToggleActive(guard)
+                  }}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                    guard.active
+                      ? 'bg-success/20 text-success border border-success/30'
+                      : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                  }`}
+                >
+                  {guard.active ? 'Active' : 'Inactive'}
+                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setEditingGuard(guard)
+                      setShowForm(true)
+                    }}
+                    className="text-accent hover:text-accent/80 font-semibold text-sm"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDelete(guard.id, guard.name)
+                    }}
+                    className="text-danger hover:text-danger/80 font-semibold text-sm"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        />
       </main>
 
       {/* Delete Confirmation Dialog */}
