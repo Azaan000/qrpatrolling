@@ -21,7 +21,7 @@ const incidentTypes = [
 ]
 
 const severityLevels = [
-  { value: 'low', label: 'Low', color: 'text-cyan-400 bg-cyan-500/20' },
+  { value: 'low', label: 'Low', color: 'text-accent bg-cyan-500/20' },
   { value: 'medium', label: 'Medium', color: 'text-amber-400 bg-amber-500/20' },
   { value: 'high', label: 'High', color: 'text-orange-400 bg-orange-500/20' },
   { value: 'critical', label: 'Critical', color: 'text-red-400 bg-red-500/20' }

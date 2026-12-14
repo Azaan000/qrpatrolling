@@ -89,7 +89,7 @@ export default function AdminRegister() {
 
           {error && (
             <div className="mb-6 p-4 bg-danger/10 border border-danger text-red-300 rounded-xl flex items-start animate-slide-in">
-              <svg className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 icon-glow" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 " fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
               <span className="text-sm font-medium">{error}</span>
@@ -98,7 +98,7 @@ export default function AdminRegister() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="companyName" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="companyName" className="block text-sm font-semibold text-accent mb-2">
                 Company/Organization Name
               </label>
               <input
@@ -113,7 +113,7 @@ export default function AdminRegister() {
             </div>
 
             <div>
-              <label htmlFor="name" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="name" className="block text-sm font-semibold text-accent mb-2">
                 Admin Full Name *
               </label>
               <input
@@ -128,7 +128,7 @@ export default function AdminRegister() {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="email" className="block text-sm font-semibold text-accent mb-2">
                 Email Address *
               </label>
               <input
@@ -143,7 +143,7 @@ export default function AdminRegister() {
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="phone" className="block text-sm font-semibold text-accent mb-2">
                 Phone Number *
               </label>
               <input
@@ -158,7 +158,7 @@ export default function AdminRegister() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="password" className="block text-sm font-semibold text-accent mb-2">
                 Password *
               </label>
               <input
@@ -173,7 +173,7 @@ export default function AdminRegister() {
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-semibold text-cyan-300 mb-2">
+              <label htmlFor="confirmPassword" className="block text-sm font-semibold text-accent mb-2">
                 Confirm Password *
               </label>
               <input
@@ -219,10 +219,10 @@ export default function AdminRegister() {
           {/* Login Link */}
           <Link
             to="/login"
-            className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-cyan-400 border-2 border-cyan-500/50 hover:border-cyan-400 hover:bg-cyan-500/10 transition-all duration-300 group"
+            className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-accent border-2 border-accent/50 hover:border-cyan-400 hover:bg-cyan-500/10 transition-all duration-300 group"
           >
             <span className="flex items-center justify-center">
-              <svg className="w-5 h-5 mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 mr-2 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
               </svg>
               Back to Login
@@ -245,8 +245,8 @@ export default function AdminRegister() {
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-cyan-300/60 text-sm font-medium flex items-center justify-center">
-            <svg className="w-4 h-4 mr-2 icon-glow" fill="currentColor" viewBox="0 0 20 20">
+          <p className="text-accent/60 text-sm font-medium flex items-center justify-center">
+            <svg className="w-4 h-4 mr-2 " fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
             </svg>
             Enterprise-grade security for your organization

@@ -87,7 +87,7 @@ export default function GuardManagement() {
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <Link to="/admin" className="text-coral-500 hover:text-coral-600 mr-4">
+              <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">
                 ← Back
               </Link>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -221,7 +221,7 @@ export default function GuardManagement() {
                 {guards?.map((guard) => (
                   <tr key={guard.id}>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-bold text-cyan-600 dark:text-cyan-400 font-mono">
+                      <div className="text-sm font-bold text-cyan-600 dark:text-accent font-mono">
                         {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
                       </div>
                     </td>
@@ -261,7 +261,7 @@ export default function GuardManagement() {
                           setEditingGuard(guard)
                           setShowForm(true)
                         }}
-                        className="text-coral-500 hover:text-coral-600 mr-3"
+                        className="text-danger-500 hover:text-danger-600 mr-3"
                       >
                         Edit
                       </button>

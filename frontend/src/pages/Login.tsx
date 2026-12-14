@@ -64,7 +64,7 @@ export default function Login() {
             </svg>
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold">
-            <span className="gradient-text">QR Patrol</span>
+            <span className="text-slate-50">QR Patrol</span>
           </h1>
         </div>
 

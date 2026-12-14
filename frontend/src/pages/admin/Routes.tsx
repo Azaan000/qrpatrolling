@@ -194,7 +194,7 @@ export default function Routes() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading routes...</p>
         </div>
       </div>
@@ -203,18 +203,15 @@ export default function Routes() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -222,7 +219,7 @@ export default function Routes() {
                 Back
               </Link>
               <div>
-                <h1 className="text-3xl font-bold gradient-text">
+                <h1 className="text-3xl font-bold text-slate-50">
                   Patrol Routes
                 </h1>
                 <p className="text-sm text-slate-400 mt-1">
@@ -245,7 +242,7 @@ export default function Routes() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <p className="text-slate-300">
-              Total Routes: <span className="font-bold text-cyan-400">{routes?.length || 0}</span>
+              Total Routes: <span className="font-bold text-accent">{routes?.length || 0}</span>
             </p>
           </div>
           <button
@@ -265,7 +262,7 @@ export default function Routes() {
             {routes.map((route) => (
               <div
                 key={route.id}
-                className="card-premium backdrop-blur-2xl"
+                className="card "
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
@@ -282,7 +279,7 @@ export default function Routes() {
                       <p className="text-slate-400 text-sm mb-3">{route.description}</p>
                     )}
                     <p className="text-slate-300 text-sm">
-                      <span className="font-semibold text-cyan-400">{route.checkpoint_count}</span> checkpoints in sequence
+                      <span className="font-semibold text-accent">{route.checkpoint_count}</span> checkpoints in sequence
                     </p>
                   </div>
 
@@ -325,7 +322,7 @@ export default function Routes() {
                   <div className="flex flex-wrap gap-2">
                     {route.checkpoint_sequence.map((checkpointId, index) => (
                       <div key={index} className="flex items-center">
-                        <div className="px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 rounded-lg text-cyan-300 text-sm font-semibold">
+                        <div className="px-3 py-1 bg-cyan-500/20 border border-accent/30 rounded-lg text-accent text-sm font-semibold">
                           {getCheckpointName(checkpointId)}
                         </div>
                         {index < route.checkpoint_sequence.length - 1 && (
@@ -341,7 +338,7 @@ export default function Routes() {
             ))}
           </div>
         ) : (
-          <div className="card-premium backdrop-blur-2xl text-center py-12">
+          <div className="card  text-center py-12">
             <svg className="w-16 h-16 text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
             </svg>
@@ -354,9 +351,9 @@ export default function Routes() {
       {/* Create/Edit Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="card-premium max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold gradient-text">
+              <h2 className="text-2xl font-bold text-slate-50">
                 {editingRoute ? 'Edit Route' : 'Create New Route'}
               </h2>
               <button
@@ -375,7 +372,7 @@ export default function Routes() {
             <form onSubmit={handleSubmit}>
               {/* Route Name */}
               <div className="mb-4">
-                <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                <label className="block text-sm font-semibold text-accent mb-2">
                   Route Name *
                 </label>
                 <input
@@ -390,7 +387,7 @@ export default function Routes() {
 
               {/* Description */}
               <div className="mb-6">
-                <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                <label className="block text-sm font-semibold text-accent mb-2">
                   Description (optional)
                 </label>
                 <textarea
@@ -404,7 +401,7 @@ export default function Routes() {
 
               {/* Checkpoint Selection */}
               <div className="mb-6">
-                <label className="block text-sm font-semibold text-cyan-300 mb-3">
+                <label className="block text-sm font-semibold text-accent mb-3">
                   Select Checkpoints * (minimum 2)
                 </label>
                 <div className="grid grid-cols-1 gap-2 mb-4">
@@ -413,7 +410,7 @@ export default function Routes() {
                       key={checkpoint.id}
                       className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
                         selectedCheckpoints.includes(checkpoint.id)
-                          ? 'bg-cyan-500/20 border-cyan-500'
+                          ? 'bg-cyan-500/20 border-accent'
                           : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
                       }`}
                       onClick={() => handleToggleCheckpoint(checkpoint.id)}
@@ -428,7 +425,7 @@ export default function Routes() {
                           )}
                         </div>
                         {selectedCheckpoints.includes(checkpoint.id) && (
-                          <svg className="w-6 h-6 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                          <svg className="w-6 h-6 text-accent" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
                         )}
@@ -447,7 +444,7 @@ export default function Routes() {
                       {selectedCheckpoints.map((checkpointId, index) => (
                         <div key={checkpointId} className="flex items-center gap-2">
                           <span className="text-slate-500 font-mono text-sm w-8">{index + 1}.</span>
-                          <div className="flex-1 px-3 py-2 bg-cyan-500/10 border border-cyan-500/30 rounded-lg text-cyan-300 text-sm font-semibold">
+                          <div className="flex-1 px-3 py-2 bg-cyan-500/10 border border-accent/30 rounded-lg text-accent text-sm font-semibold">
                             {getCheckpointName(checkpointId)}
                           </div>
                           <div className="flex gap-1">
@@ -455,7 +452,7 @@ export default function Routes() {
                               type="button"
                               onClick={() => handleMoveCheckpoint(index, 'up')}
                               disabled={index === 0}
-                              className="p-1 text-slate-400 hover:text-cyan-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="p-1 text-slate-400 hover:text-accent disabled:opacity-30 disabled:cursor-not-allowed"
                             >
                               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
@@ -465,7 +462,7 @@ export default function Routes() {
                               type="button"
                               onClick={() => handleMoveCheckpoint(index, 'down')}
                               disabled={index === selectedCheckpoints.length - 1}
-                              className="p-1 text-slate-400 hover:text-cyan-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="p-1 text-slate-400 hover:text-accent disabled:opacity-30 disabled:cursor-not-allowed"
                             >
                               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

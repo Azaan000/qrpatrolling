@@ -93,7 +93,7 @@ export default function LiveBoard() {
       case 'checkpoint_scanned':
       case 'scan':
         return (
-          <svg className="w-5 h-5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="w-5 h-5 text-accent" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
           </svg>
         )
@@ -131,18 +131,15 @@ export default function LiveBoard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -150,11 +147,11 @@ export default function LiveBoard() {
                 Back
               </Link>
               <div>
-                <h1 className="text-3xl font-bold gradient-text">
+                <h1 className="text-3xl font-bold text-slate-50">
                   Live Monitoring Board
                 </h1>
                 <p className="text-sm text-slate-400 mt-1 flex items-center">
-                  <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-neon-green animate-pulse' : 'bg-red-500'}`}></span>
+                  <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-success animate-pulse' : 'bg-red-500'}`}></span>
                   {connected ? 'Connected' : 'Disconnected'} - Real-time patrol tracking
                 </p>
               </div>
@@ -175,11 +172,11 @@ export default function LiveBoard() {
           <div className="stat-card">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-cyan-400 mb-1 uppercase tracking-wide">Active Guards</h3>
+                <h3 className="text-sm font-semibold text-accent mb-1 uppercase tracking-wide">Active Guards</h3>
                 <p className="text-4xl font-bold text-white">{guards.filter(g => g.status === 'approved').length}</p>
               </div>
-              <div className="p-3 bg-cyan-500/20 rounded-xl icon-glow">
-                <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-3 bg-cyan-500/20 rounded-xl ">
+                <svg className="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               </div>
@@ -192,7 +189,7 @@ export default function LiveBoard() {
                 <h3 className="text-sm font-semibold text-emerald-400 mb-1 uppercase tracking-wide">Active Rounds</h3>
                 <p className="text-4xl font-bold text-white">{activeRounds.length}</p>
               </div>
-              <div className="p-3 bg-emerald-500/20 rounded-xl icon-glow">
+              <div className="p-3 bg-emerald-500/20 rounded-xl ">
                 <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
@@ -206,7 +203,7 @@ export default function LiveBoard() {
                 <h3 className="text-sm font-semibold text-purple-400 mb-1 uppercase tracking-wide">Checkpoints</h3>
                 <p className="text-4xl font-bold text-white">{checkpoints.length}</p>
               </div>
-              <div className="p-3 bg-purple-500/20 rounded-xl icon-glow">
+              <div className="p-3 bg-purple-500/20 rounded-xl ">
                 <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 </svg>
@@ -220,7 +217,7 @@ export default function LiveBoard() {
                 <h3 className="text-sm font-semibold text-amber-400 mb-1 uppercase tracking-wide">Live Events</h3>
                 <p className="text-4xl font-bold text-white">{events.length}</p>
               </div>
-              <div className="p-3 bg-amber-500/20 rounded-xl icon-glow">
+              <div className="p-3 bg-amber-500/20 rounded-xl ">
                 <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
@@ -230,10 +227,10 @@ export default function LiveBoard() {
         </div>
 
         {/* Round Selector */}
-        <div className="card-premium backdrop-blur-2xl mb-6">
+        <div className="card  mb-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold gradient-text flex items-center">
-              <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 className="text-xl font-bold text-slate-50 flex items-center">
+              <svg className="w-6 h-6 mr-2 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
               Select Round to Monitor
@@ -241,7 +238,7 @@ export default function LiveBoard() {
             <select
               value={selectedRoundId || ''}
               onChange={(e) => setSelectedRoundId(e.target.value ? Number(e.target.value) : null)}
-              className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:border-cyan-500 transition-colors"
+              className="px-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white focus:outline-none focus:border-accent transition-colors"
             >
               <option value="">-- Select a Round --</option>
               <optgroup label="Active Rounds">
@@ -271,10 +268,10 @@ export default function LiveBoard() {
 
         {/* Selected Round Details */}
         {selectedRoundId && selectedRoundDetails && (
-          <div className="card-premium backdrop-blur-2xl mb-6">
+          <div className="card  mb-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold gradient-text flex items-center">
-                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <h2 className="text-2xl font-bold text-slate-50 flex items-center">
+                <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 Round #{selectedRoundDetails.id} - {selectedRoundDetails.actual_guard?.name || selectedRoundDetails.assigned_guard?.name || 'No Guard'}
@@ -338,22 +335,22 @@ export default function LiveBoard() {
             {selectedRoundDetails.status === 'complete' && (selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard) && (
               <div className="mb-4">
                 <h3 className="text-xl font-bold text-white mb-3 flex items-center">
-                  <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                   Guard Who Completed Patrol
                 </h3>
-                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-xl border-2 border-cyan-500/30">
+                <div className="p-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-xl border-2 border-accent/30">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center space-x-4">
                       <div className="p-4 bg-cyan-500/20 rounded-xl">
-                        <svg className="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-10 h-10 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </div>
                       <div>
                         <p className="text-xs text-slate-400 mb-1">Guard ID</p>
-                        <p className="text-2xl font-bold text-cyan-400">
+                        <p className="text-2xl font-bold text-accent">
                           {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.guard_id || 'N/A'}
                         </p>
                       </div>
@@ -456,9 +453,9 @@ export default function LiveBoard() {
           </div>
         )}
           {!selectedRoundId && checkpoints.length > 0 && (
-            <div className="card-premium backdrop-blur-2xl mb-6">
-              <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
-                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="card  mb-6">
+              <h2 className="text-2xl font-bold text-slate-50 mb-4 flex items-center">
+                <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
                 Real-Time Floor Map
@@ -479,14 +476,14 @@ export default function LiveBoard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Live Events Feed */}
-          <div className="card-premium backdrop-blur-2xl">
-            <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card ">
+            <h2 className="text-2xl font-bold text-slate-50 mb-4 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
               Live Event Feed
-              <span className={`ml-auto text-xs font-normal flex items-center ${connected ? 'text-neon-green' : 'text-red-400'}`}>
-                <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-neon-green animate-pulse' : 'bg-red-500'}`}></span>
+              <span className={`ml-auto text-xs font-normal flex items-center ${connected ? 'text-success' : 'text-red-400'}`}>
+                <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-success animate-pulse' : 'bg-red-500'}`}></span>
                 {connected ? 'Live' : 'Offline'}
               </span>
             </h2>
@@ -504,7 +501,7 @@ export default function LiveBoard() {
                 events.map((event, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:border-cyan-500/30 transition-all"
+                    className="flex items-start p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:border-accent/30 transition-all"
                   >
                     <div className="p-2 bg-slate-700/50 rounded-lg mr-3">
                       {getEventIcon(event.type)}
@@ -524,9 +521,9 @@ export default function LiveBoard() {
           </div>
 
           {/* Active Rounds */}
-          <div className="card-premium backdrop-blur-2xl">
-            <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card ">
+            <h2 className="text-2xl font-bold text-slate-50 mb-4 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Active Patrol Rounds
@@ -576,9 +573,9 @@ export default function LiveBoard() {
           </div>
 
           {/* Recent Rounds History */}
-          <div className="card-premium backdrop-blur-2xl">
-            <h2 className="text-2xl font-bold gradient-text mb-4 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-purple-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card ">
+            <h2 className="text-2xl font-bold text-slate-50 mb-4 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-purple-400 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
               Recent Rounds
@@ -598,7 +595,7 @@ export default function LiveBoard() {
                   const statusColors = {
                     complete: 'from-emerald-500/10 to-green-500/10 border-emerald-500/30',
                     incomplete: 'from-amber-500/10 to-orange-500/10 border-amber-500/30',
-                    in_progress: 'from-cyan-500/10 to-purple-500/10 border-cyan-500/30',
+                    in_progress: 'from-cyan-500/10 to-purple-500/10 border-accent/30',
                     open: 'from-purple-500/10 to-indigo-500/10 border-purple-500/30',
                     missed: 'from-rose-500/10 to-red-500/10 border-rose-500/30',
                     scheduled: 'from-slate-500/10 to-gray-500/10 border-slate-500/30'

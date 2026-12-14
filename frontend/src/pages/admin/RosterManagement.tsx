@@ -6,7 +6,7 @@ export default function RosterManagement() {
       <header className="bg-white dark:bg-gray-800 shadow">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center">
-            <Link to="/admin" className="text-coral-500 hover:text-coral-600 mr-4">
+            <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">
               ← Back
             </Link>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">

@@ -78,7 +78,7 @@ export default function GuardApproval() {
       <header className="bg-white dark:bg-gray-800 shadow">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center">
-            <Link to="/admin" className="text-coral-500 hover:text-coral-600 mr-4">
+            <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">
               ← Back
             </Link>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -100,7 +100,7 @@ export default function GuardApproval() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <span className="text-sm font-bold text-cyan-600 dark:text-cyan-400 font-mono bg-cyan-50 dark:bg-cyan-900/30 px-2 py-1 rounded">
+                        <span className="text-sm font-bold text-cyan-600 dark:text-accent font-mono bg-cyan-50 dark:bg-cyan-900/30 px-2 py-1 rounded">
                           {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
                         </span>
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -171,11 +171,11 @@ export default function GuardApproval() {
       {/* Confirmation Dialog */}
       {confirmDialog && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="card-premium max-w-md w-full animate-slide-in">
+          <div className="card max-w-md w-full animate-slide-in">
             <div className="text-center mb-6">
               <div className={`inline-block p-5 rounded-full mb-4 ${
                 confirmDialog.type === 'approve'
-                  ? 'bg-gradient-to-br from-emerald-500/20 to-green-500/20 icon-glow'
+                  ? 'bg-gradient-to-br from-emerald-500/20 to-green-500/20 '
                   : 'bg-gradient-to-br from-rose-500/20 to-red-500/20'
               }`}>
                 {confirmDialog.type === 'approve' ? (

@@ -5,7 +5,7 @@ import { incidentsApi, Incident } from '../../api/incidents'
 import { useAuth } from '../../hooks/useAuth'
 
 const severityColors = {
-  low: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+  low: 'text-accent bg-cyan-500/10 border-accent/30',
   medium: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
   high: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
   critical: 'text-red-400 bg-red-500/10 border-red-500/30'
@@ -13,7 +13,7 @@ const severityColors = {
 
 const statusColors = {
   reported: 'text-blue-400 bg-blue-500/10',
-  in_progress: 'text-cyan-400 bg-cyan-500/10',
+  in_progress: 'text-accent bg-cyan-500/10',
   resolved: 'text-emerald-400 bg-emerald-500/10',
   closed: 'text-slate-400 bg-slate-500/10'
 }
@@ -78,17 +78,15 @@ export default function IncidentManagement() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
       {/* Background Glows */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-coral-500/10 rounded-full blur-3xl animate-float pointer-events-none"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-float pointer-events-none" style={{ animationDelay: '2s' }}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-coral-500 hover:text-coral-600 transition-colors"
+                className="text-danger-500 hover:text-danger-600 transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -121,8 +119,8 @@ export default function IncidentManagement() {
                   <h3 className="text-sm font-semibold text-slate-400 mb-1 uppercase tracking-wide">Total Incidents</h3>
                   <p className="text-4xl font-bold text-white">{stats.total}</p>
                 </div>
-                <div className="p-3 bg-coral-500/20 rounded-xl icon-glow">
-                  <svg className="w-8 h-8 text-coral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="p-3 bg-coral-500/20 rounded-xl ">
+                  <svg className="w-8 h-8 text-danger-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
@@ -135,7 +133,7 @@ export default function IncidentManagement() {
                   <h3 className="text-sm font-semibold text-amber-400 mb-1 uppercase tracking-wide">Open</h3>
                   <p className="text-4xl font-bold text-white">{stats.open}</p>
                 </div>
-                <div className="p-3 bg-amber-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-amber-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
@@ -149,7 +147,7 @@ export default function IncidentManagement() {
                   <h3 className="text-sm font-semibold text-emerald-400 mb-1 uppercase tracking-wide">Resolved</h3>
                   <p className="text-4xl font-bold text-white">{stats.by_status.resolved || 0}</p>
                 </div>
-                <div className="p-3 bg-emerald-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-emerald-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -163,7 +161,7 @@ export default function IncidentManagement() {
                   <h3 className="text-sm font-semibold text-red-400 mb-1 uppercase tracking-wide">Critical</h3>
                   <p className="text-4xl font-bold text-white">{stats.by_severity.critical || 0}</p>
                 </div>
-                <div className="p-3 bg-red-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-red-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -174,7 +172,7 @@ export default function IncidentManagement() {
         )}
 
         {/* Filters */}
-        <div className="card-premium backdrop-blur-2xl mb-6">
+        <div className="card  mb-6">
           <div className="flex flex-wrap gap-4">
             <div>
               <label className="block text-sm font-semibold text-slate-400 mb-2">Status</label>
@@ -212,18 +210,18 @@ export default function IncidentManagement() {
         <div className="space-y-4">
           {isLoading ? (
             <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
               <p className="text-slate-400">Loading incidents...</p>
             </div>
           ) : incidents.length === 0 ? (
-            <div className="card-premium backdrop-blur-2xl text-center py-12">
+            <div className="card  text-center py-12">
               <p className="text-slate-400">No incidents found</p>
             </div>
           ) : (
             incidents.map((incident) => (
               <div
                 key={incident.id}
-                className={`card-premium backdrop-blur-2xl border-2 ${severityColors[incident.severity]}`}
+                className={`card  border-2 ${severityColors[incident.severity]}`}
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -280,7 +278,7 @@ export default function IncidentManagement() {
                       <>
                         <button
                           onClick={() => handleUpdateStatus(incident.id, 'in_progress')}
-                          className="px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 rounded-lg transition-colors text-sm font-semibold"
+                          className="px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-accent rounded-lg transition-colors text-sm font-semibold"
                         >
                           Start Working
                         </button>

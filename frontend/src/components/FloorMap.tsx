@@ -546,13 +546,13 @@ export default function FloorMap({
 
       {/* Selected checkpoint info */}
       {selectedCheckpoint && interactive && (
-        <div className="mt-4 p-4 bg-cyan-500/10 border border-cyan-500/30 rounded-xl">
+        <div className="mt-4 p-4 bg-cyan-500/10 border border-accent/30 rounded-xl">
           {(() => {
             const cp = checkpoints.find(c => c.id === selectedCheckpoint)
             if (!cp) return null
             return (
               <div>
-                <h3 className="font-bold text-cyan-300 mb-1">Checkpoint {cp.sequence}</h3>
+                <h3 className="font-bold text-accent mb-1">Checkpoint {cp.sequence}</h3>
                 <p className="text-white font-semibold">{cp.name}</p>
                 {cp.location && <p className="text-sm text-slate-400 mt-1">{cp.location}</p>}
               </div>

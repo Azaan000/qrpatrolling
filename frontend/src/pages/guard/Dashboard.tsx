@@ -51,11 +51,9 @@ export default function GuardDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy pb-20">
       {/* Background Glows */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-float pointer-events-none"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-float pointer-events-none" style={{ animationDelay: '2s' }}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div>
@@ -79,8 +77,8 @@ export default function GuardDashboard() {
 
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Current Time */}
-        <div className="card-premium backdrop-blur-2xl mb-6 text-center">
-          <div className="text-5xl font-bold gradient-text mb-2 font-mono">
+        <div className="card  mb-6 text-center">
+          <div className="text-5xl font-bold text-slate-50 mb-2 font-mono">
             {currentTime.toLocaleTimeString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
@@ -99,16 +97,16 @@ export default function GuardDashboard() {
 
         {/* Active Round Status */}
         {hasActiveRound && roundStatus && (
-          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-cyan-500/50">
+          <div className="card  mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-accent/50">
             <div className="flex items-center mb-4">
-              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 icon-glow">
-                <svg className="w-10 h-10 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 ">
+                <svg className="w-10 h-10 text-accent animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
               <div>
-                <h2 className="text-2xl font-bold gradient-text">Active Patrol Round</h2>
-                <p className="text-cyan-300 font-medium">Round #{roundStatus.round.id} in progress</p>
+                <h2 className="text-2xl font-bold text-slate-50">Active Patrol Round</h2>
+                <p className="text-accent font-medium">Round #{roundStatus.round.id} in progress</p>
               </div>
             </div>
 
@@ -143,7 +141,7 @@ export default function GuardDashboard() {
               className="w-full btn btn-primary text-lg py-4 group"
             >
               <span className="flex items-center justify-center">
-                <svg className="w-6 h-6 mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 mr-2 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
                 Continue Patrol
@@ -154,15 +152,15 @@ export default function GuardDashboard() {
 
         {/* Start New Patrol */}
         {!hasActiveRound && (
-          <div className="card-premium backdrop-blur-2xl mb-6 text-center">
+          <div className="card  mb-6 text-center">
             <div className="mb-6">
-              <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-3xl mb-4 icon-glow">
-                <svg className="w-20 h-20 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-3xl mb-4 ">
+                <svg className="w-20 h-20 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
               </div>
             </div>
-            <h2 className="text-2xl font-bold gradient-text mb-3">
+            <h2 className="text-2xl font-bold text-slate-50 mb-3">
               Ready to Start Patrol
             </h2>
             <p className="text-slate-400 mb-6">
@@ -174,7 +172,7 @@ export default function GuardDashboard() {
               className="btn btn-primary text-lg py-4 px-10 group"
             >
               <span className="flex items-center justify-center">
-                <svg className="w-6 h-6 mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 mr-2 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -188,10 +186,10 @@ export default function GuardDashboard() {
         <div className="grid grid-cols-2 gap-4 mb-6">
           <Link
             to="/guard/incidents"
-            className="card-premium backdrop-blur-2xl hover:scale-105 transition-transform duration-300 group"
+            className="card  hover:scale-105 transition-transform duration-300 group"
           >
             <div className="flex items-center">
-              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
@@ -205,10 +203,10 @@ export default function GuardDashboard() {
 
           <Link
             to="/guard/leave-request"
-            className="card-premium backdrop-blur-2xl hover:scale-105 transition-transform duration-300 group"
+            className="card  hover:scale-105 transition-transform duration-300 group"
           >
             <div className="flex items-center">
-              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -223,9 +221,9 @@ export default function GuardDashboard() {
 
         {/* Recent History */}
         {history && history.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl">
-            <h2 className="text-2xl font-bold gradient-text mb-6 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card ">
+            <h2 className="text-2xl font-bold text-slate-50 mb-6 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Recent Patrol History
@@ -238,7 +236,7 @@ export default function GuardDashboard() {
                 >
                   <div className="flex items-center flex-1">
                     <div className="p-3 bg-slate-700/50 rounded-lg mr-4">
-                      <svg className="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                       </svg>
                     </div>

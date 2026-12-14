@@ -197,7 +197,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
       {mode === 'manual' && (
         <div className="space-y-3">
           <form onSubmit={handleManualSubmit}>
-            <label className="block text-sm font-semibold text-cyan-300 mb-2">
+            <label className="block text-sm font-semibold text-accent mb-2">
               Enter QR Code
             </label>
             <div className="flex gap-2">
@@ -207,7 +207,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Type or paste QR code..."
                 disabled={disabled}
-                className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors font-mono text-sm"
+                className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors font-mono text-sm"
                 autoFocus
               />
               <button
@@ -241,7 +241,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
             </button>
           ) : (
             <div>
-              <div id="qr-reader" className="rounded-xl overflow-hidden border-2 border-cyan-500/50 shadow-lg"></div>
+              <div id="qr-reader" className="rounded-xl overflow-hidden border-2 border-accent/50 shadow-lg"></div>
               <button
                 onClick={() => setScanning(false)}
                 className="btn btn-secondary w-full mt-3"
@@ -273,7 +273,7 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
             className={`block w-full py-8 px-6 border-2 border-dashed rounded-xl text-center cursor-pointer transition-all ${
               disabled || uploading
                 ? 'border-slate-700 bg-slate-900/30 cursor-not-allowed'
-                : 'border-cyan-500/50 bg-slate-900/50 hover:border-cyan-500 hover:bg-slate-800/50'
+                : 'border-accent/50 bg-slate-900/50 hover:border-accent hover:bg-slate-800/50'
             }`}
           >
             {uploading ? (
@@ -283,11 +283,11 @@ export default function QRScannerEnhanced({ onScan, onError, disabled = false }:
               </div>
             ) : (
               <div className="space-y-2">
-                <svg className="w-12 h-12 mx-auto text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-12 h-12 mx-auto text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
                 <div>
-                  <p className="text-cyan-300 font-semibold">Click to upload QR code image</p>
+                  <p className="text-accent font-semibold">Click to upload QR code image</p>
                   <p className="text-xs text-slate-400 mt-1">JPG, PNG, or any image format</p>
                 </div>
               </div>

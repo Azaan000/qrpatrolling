@@ -44,7 +44,7 @@ export default function AdminDashboard() {
   if (guardsError || checkpointsError) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="card-premium max-w-md">
+        <div className="card max-w-md">
           <h2 className="text-2xl font-bold text-rose-400 mb-4">Error Loading Dashboard</h2>
           <pre className="bg-slate-900/50 p-4 rounded-lg text-xs overflow-auto text-slate-300">
             {JSON.stringify({ guardsError, checkpointsError }, null, 2)}
@@ -59,16 +59,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-red-500/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-red-400/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold gradient-text">
+              <h1 className="text-3xl font-bold text-slate-50">
                 Admin Dashboard
               </h1>
               <p className="text-sm text-slate-400 mt-1 flex items-center">
@@ -97,7 +94,7 @@ export default function AdminDashboard() {
                   <p className="text-5xl font-bold text-white mb-2">{pendingGuards.length}</p>
                   <p className="text-xs text-slate-400">Guard registrations</p>
                 </div>
-                <div className="p-4 bg-amber-500/20 rounded-2xl backdrop-blur-sm border border-amber-500/30 group-hover:border-amber-400 transition-all icon-glow">
+                <div className="p-4 bg-amber-500/20 rounded-2xl backdrop-blur-sm border border-amber-500/30 group-hover:border-amber-400 transition-all ">
                   <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -113,7 +110,7 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">{guards?.filter(g => g.status === 'approved').length || 0}</p>
                 <p className="text-xs text-slate-400">Active personnel</p>
               </div>
-              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all icon-glow">
+              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all ">
                 <svg className="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
@@ -128,7 +125,7 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">{checkpoints?.length || 0}</p>
                 <p className="text-xs text-slate-400">Active locations</p>
               </div>
-              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all icon-glow">
+              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all ">
                 <svg className="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -140,9 +137,9 @@ export default function AdminDashboard() {
 
         {/* Live Floor Map */}
         {checkpoints && checkpoints.length > 0 && (
-          <div className="card-premium mb-8">
-            <h2 className="text-2xl font-bold gradient-text mb-6 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-red-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card mb-8">
+            <h2 className="text-2xl font-bold text-slate-50 mb-6 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-red-400 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
               Live Floor Monitoring
@@ -167,23 +164,23 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-          <Link to="/admin/live-board" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/live-board" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-red-500/20 rounded-xl mr-4 group-hover:bg-red-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-red-500/20 rounded-xl mr-4 group-hover:bg-red-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
               </div>
               <div>
-                <h3 className="font-bold text-white group-hover:text-cyan-400 transition-colors">Live Monitoring</h3>
+                <h3 className="font-bold text-white group-hover:text-accent transition-colors">Live Monitoring</h3>
                 <p className="text-xs text-slate-400">Real-time tracking</p>
               </div>
             </div>
           </Link>
 
-          <Link to="/admin/incidents" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/incidents" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
@@ -195,9 +192,9 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/reports" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/reports" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-emerald-500/20 rounded-xl mr-4 group-hover:bg-emerald-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-emerald-500/20 rounded-xl mr-4 group-hover:bg-emerald-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
@@ -209,9 +206,9 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/routes" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/routes" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
@@ -223,9 +220,9 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/schedule" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/schedule" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-purple-500/20 rounded-xl mr-4 group-hover:bg-purple-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -237,9 +234,9 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/qr-codes" className="card-premium group hover:scale-105 transition-transform duration-300">
+          <Link to="/admin/qr-codes" className="card group hover:scale-105 transition-transform duration-300">
             <div className="flex items-center">
-              <div className="p-4 bg-pink-500/20 rounded-xl mr-4 group-hover:bg-pink-500/30 transition-colors icon-glow">
+              <div className="p-4 bg-pink-500/20 rounded-xl mr-4 group-hover:bg-pink-500/30 transition-colors ">
                 <svg className="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                 </svg>
@@ -254,9 +251,9 @@ export default function AdminDashboard() {
 
         {/* Recent Activity */}
         {recentRounds && recentRounds.length > 0 && (
-          <div className="card-premium">
-            <h2 className="text-2xl font-bold gradient-text mb-6 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card">
+            <h2 className="text-2xl font-bold text-slate-50 mb-6 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Recent Patrol Rounds
@@ -275,7 +272,7 @@ export default function AdminDashboard() {
                 <tbody>
                   {recentRounds.slice(0, 8).map((round: any) => (
                     <tr key={round.id}>
-                      <td className="font-mono text-cyan-400">#{round.id}</td>
+                      <td className="font-mono text-accent">#{round.id}</td>
                       <td className="font-medium">{round.assigned_guard?.name || 'N/A'}</td>
                       <td className="text-slate-400 text-sm">
                         {new Date(round.scheduled_for).toLocaleString()}

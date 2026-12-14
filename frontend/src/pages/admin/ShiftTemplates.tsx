@@ -131,7 +131,7 @@ export default function ShiftTemplates() {
         {/* Templates Grid */}
         {loading ? (
           <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -174,7 +174,7 @@ export default function ShiftTemplates() {
                 <div className="mt-4 flex gap-2">
                   <button
                     onClick={() => handleEdit(template)}
-                    className="flex-1 px-3 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 rounded transition-colors text-sm"
+                    className="flex-1 px-3 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-accent rounded transition-colors text-sm"
                   >
                     Edit
                   </button>

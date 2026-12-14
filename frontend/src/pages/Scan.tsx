@@ -90,7 +90,7 @@ export default function Scan() {
         {status === 'scanning' && (
           <>
             <div className="spinner w-16 h-16 rounded-full mx-auto mb-6"></div>
-            <h2 className="text-2xl font-bold gradient-text mb-2">Processing Scan</h2>
+            <h2 className="text-2xl font-bold text-slate-50 mb-2">Processing Scan</h2>
             <p className="text-slate-400">{message}</p>
           </>
         )}

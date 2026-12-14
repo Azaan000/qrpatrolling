@@ -233,7 +233,7 @@ export default function PatrolRound() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-gray-600 dark:text-gray-400">Loading patrol round...</p>
         </div>
       </div>
@@ -273,7 +273,7 @@ export default function PatrolRound() {
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigate('/guard')}
-              className="text-accent hover:text-cyan-300 font-semibold flex items-center transition-colors"
+              className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               aria-label="Back to dashboard"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -349,9 +349,9 @@ export default function PatrolRound() {
 
         {/* Missed Checkpoints Alert */}
         {missed_checkpoints.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-2 border-amber-500/50">
+          <div className="card  mb-6 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-2 border-amber-500/50">
             <div className="flex items-start">
-              <div className="p-3 bg-amber-500/20 rounded-xl mr-4 icon-glow">
+              <div className="p-3 bg-amber-500/20 rounded-xl mr-4 ">
                 <svg className="w-6 h-6 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                 </svg>
@@ -375,16 +375,16 @@ export default function PatrolRound() {
 
         {/* Next Checkpoint */}
         {next_checkpoint && (
-          <div className="card-premium backdrop-blur-2xl mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-cyan-500/50">
+          <div className="card  mb-6 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border-2 border-accent/50">
             <div className="flex items-start mb-4">
-              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 icon-glow">
-                <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="p-4 bg-cyan-500/20 rounded-2xl mr-4 ">
+                <svg className="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
               <div className="flex-1">
-                <h2 className="text-lg font-bold gradient-text mb-2">
+                <h2 className="text-lg font-bold text-slate-50 mb-2">
                   Next Checkpoint
                 </h2>
                 <p className="text-2xl font-bold text-white mb-2">
@@ -392,7 +392,7 @@ export default function PatrolRound() {
                 </p>
                 {next_checkpoint.location && (
                   <p className="text-slate-300 flex items-center mb-1">
-                    <svg className="w-4 h-4 mr-2 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-4 h-4 mr-2 text-accent" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                     </svg>
                     {next_checkpoint.location}
@@ -400,15 +400,15 @@ export default function PatrolRound() {
                 )}
                 {next_checkpoint.floor && (
                   <p className="text-slate-300 flex items-center">
-                    <svg className="w-4 h-4 mr-2 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-4 h-4 mr-2 text-accent" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
                     </svg>
                     Floor: {next_checkpoint.floor}
                   </p>
                 )}
                 {next_checkpoint.instructions && (
-                  <div className="mt-3 p-3 bg-cyan-500/10 border-l-4 border-cyan-500 rounded">
-                    <p className="text-sm font-semibold text-cyan-300 mb-1">📋 Instructions:</p>
+                  <div className="mt-3 p-3 bg-cyan-500/10 border-l-4 border-accent rounded">
+                    <p className="text-sm font-semibold text-accent mb-1">📋 Instructions:</p>
                     <p className="text-sm text-slate-300">{next_checkpoint.instructions}</p>
                   </div>
                 )}
@@ -439,10 +439,10 @@ export default function PatrolRound() {
         )}
 
         {/* QR Scanner */}
-        <div className="card-premium backdrop-blur-2xl mb-6">
+        <div className="card  mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold gradient-text flex items-center">
-              <svg className="w-6 h-6 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 className="text-lg font-bold text-slate-50 flex items-center">
+              <svg className="w-6 h-6 mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
               </svg>
               Scan Checkpoint
@@ -462,14 +462,14 @@ export default function PatrolRound() {
               {/* SSE Connection Status */}
               <div className={`flex items-center px-3 py-1 rounded-lg ${
                 sseConnected
-                  ? 'bg-cyan-500/20 border border-cyan-500/30'
+                  ? 'bg-cyan-500/20 border border-accent/30'
                   : 'bg-slate-700/20 border border-slate-700/30'
               }`}>
                 <span className={`w-2 h-2 rounded-full mr-2 ${
                   sseConnected ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'
                 }`}></span>
                 <span className={`text-xs font-semibold ${
-                  sseConnected ? 'text-cyan-300' : 'text-slate-400'
+                  sseConnected ? 'text-accent' : 'text-slate-400'
                 }`}>
                   {sseConnected ? 'Live' : 'Connecting...'}
                 </span>
@@ -536,7 +536,7 @@ export default function PatrolRound() {
               />
 
               <div>
-                <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                <label className="block text-sm font-semibold text-accent mb-2">
                   Notes (optional)
                 </label>
                 <textarea
@@ -566,7 +566,7 @@ export default function PatrolRound() {
               className="btn btn-primary text-lg py-4 w-full"
               disabled={scanMutation.isPending}
             >
-              <svg className="w-6 h-6 inline-block mr-2 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 inline-block mr-2 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
               </svg>
               Open Scanner
@@ -583,8 +583,8 @@ export default function PatrolRound() {
 
         {/* Scanned Checkpoints */}
         {scans.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl mb-6">
-            <h2 className="text-lg font-bold gradient-text mb-4">
+          <div className="card  mb-6">
+            <h2 className="text-lg font-bold text-slate-50 mb-4">
               Scanned Checkpoints ({scans.length})
             </h2>
             <div className="space-y-3">
@@ -594,7 +594,7 @@ export default function PatrolRound() {
                   className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-500/10 to-green-500/10 rounded-xl border border-emerald-500/30 backdrop-blur-sm"
                 >
                   <div className="flex items-center flex-1">
-                    <div className="p-2 bg-emerald-500/20 rounded-lg mr-3 icon-glow">
+                    <div className="p-2 bg-emerald-500/20 rounded-lg mr-3 ">
                       <svg className="w-5 h-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
@@ -608,7 +608,7 @@ export default function PatrolRound() {
                       </p>
                     </div>
                   </div>
-                  <svg className="w-6 h-6 text-neon-green" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="w-6 h-6 text-success" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
                 </div>
@@ -619,8 +619,8 @@ export default function PatrolRound() {
 
         {/* Remaining Checkpoints */}
         {remaining_checkpoints.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl mb-6">
-            <h2 className="text-lg font-bold gradient-text mb-4">
+          <div className="card  mb-6">
+            <h2 className="text-lg font-bold text-slate-50 mb-4">
               Remaining Checkpoints ({remaining_checkpoints.length})
             </h2>
             <div className="space-y-3">

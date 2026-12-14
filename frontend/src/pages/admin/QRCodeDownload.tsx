@@ -78,7 +78,7 @@ export default function QRCodeDownload() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading QR codes...</p>
         </div>
       </div>
@@ -87,18 +87,15 @@ export default function QRCodeDownload() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
 
       {/* Header - hide on print */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40 print:hidden">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40 print:hidden">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -106,7 +103,7 @@ export default function QRCodeDownload() {
                 Back
               </Link>
               <div>
-                <h1 className="text-3xl font-bold gradient-text">
+                <h1 className="text-3xl font-bold text-slate-50">
                   QR Code Downloads
                 </h1>
                 <p className="text-sm text-slate-400 mt-1">
@@ -175,7 +172,7 @@ export default function QRCodeDownload() {
             {qrData.map((item) => (
               <div
                 key={item.checkpoint.id}
-                className={`card-premium backdrop-blur-2xl cursor-pointer transition-all print:break-inside-avoid print:mb-6 ${
+                className={`card  cursor-pointer transition-all print:break-inside-avoid print:mb-6 ${
                   selectedCheckpoints.includes(item.checkpoint.id)
                     ? 'ring-4 ring-cyan-500 ring-offset-4 ring-offset-slate-900'
                     : ''
@@ -185,7 +182,7 @@ export default function QRCodeDownload() {
                 {/* Selection Indicator */}
                 <div className="absolute top-4 right-4 print:hidden">
                   {selectedCheckpoints.includes(item.checkpoint.id) ? (
-                    <div className="w-8 h-8 bg-cyan-500 rounded-full flex items-center justify-center icon-glow">
+                    <div className="w-8 h-8 bg-cyan-500 rounded-full flex items-center justify-center ">
                       <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
@@ -198,8 +195,8 @@ export default function QRCodeDownload() {
                 {/* Checkpoint Info */}
                 <div className="mb-4">
                   <div className="flex items-center mb-2">
-                    <div className="p-2 bg-cyan-500/20 rounded-lg mr-3 icon-glow">
-                      <span className="text-2xl font-bold text-cyan-400">#{item.checkpoint.sequence}</span>
+                    <div className="p-2 bg-cyan-500/20 rounded-lg mr-3 ">
+                      <span className="text-2xl font-bold text-accent">#{item.checkpoint.sequence}</span>
                     </div>
                     <div>
                       <h3 className="font-bold text-white text-lg">{item.checkpoint.name}</h3>
@@ -211,7 +208,7 @@ export default function QRCodeDownload() {
 
                   {item.checkpoint.floor && (
                     <p className="text-sm text-slate-300 mb-2">
-                      <span className="font-semibold text-cyan-300">Floor:</span> {item.checkpoint.floor}
+                      <span className="font-semibold text-accent">Floor:</span> {item.checkpoint.floor}
                     </p>
                   )}
                 </div>
@@ -228,7 +225,7 @@ export default function QRCodeDownload() {
                 {/* QR Code Value */}
                 <div className="p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
                   <p className="text-xs text-slate-500 uppercase font-semibold mb-1">QR Code</p>
-                  <p className="font-mono text-xs text-cyan-400 break-all">{item.checkpoint.qr_code}</p>
+                  <p className="font-mono text-xs text-accent break-all">{item.checkpoint.qr_code}</p>
                 </div>
 
                 {/* Instructions */}
@@ -242,7 +239,7 @@ export default function QRCodeDownload() {
             ))}
           </div>
         ) : (
-          <div className="card-premium backdrop-blur-2xl text-center py-12">
+          <div className="card  text-center py-12">
             <svg className="w-16 h-16 text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
             </svg>
@@ -264,13 +261,13 @@ export default function QRCodeDownload() {
           .print\\:hidden {
             display: none !important;
           }
-          .card-premium {
+          .card {
             background: white !important;
             border: 2px solid #333 !important;
             box-shadow: none !important;
             page-break-inside: avoid;
           }
-          .gradient-text {
+          .text-slate-50 {
             background: none !important;
             color: #000 !important;
           }

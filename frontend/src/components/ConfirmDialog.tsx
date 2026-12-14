@@ -56,7 +56,7 @@ export default function ConfirmDialog({
     },
     info: {
       bgGradient: 'from-cyan-500/20 to-blue-500/20',
-      iconColor: 'text-cyan-400',
+      iconColor: 'text-accent',
       buttonClass: 'btn-primary',
       icon: (
         <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -70,9 +70,9 @@ export default function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="card-premium max-w-md w-full animate-slide-in">
+      <div className="card max-w-md w-full animate-slide-in">
         <div className="text-center mb-6">
-          <div className={`inline-block p-5 rounded-full mb-4 bg-gradient-to-br ${style.bgGradient} ${type === 'success' ? 'icon-glow' : ''}`}>
+          <div className={`inline-block p-5 rounded-full mb-4 bg-gradient-to-br ${style.bgGradient} ${type === 'success' ? '' : ''}`}>
             <div className={style.iconColor}>
               {style.icon}
             </div>

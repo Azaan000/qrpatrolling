@@ -123,7 +123,7 @@ export default function CheckpointsManagement() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading checkpoints...</p>
         </div>
       </div>
@@ -132,18 +132,15 @@ export default function CheckpointsManagement() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
-      {/* Animated Background Orbs */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-cyber-blue/10 rounded-full blur-3xl animate-float"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-electric-purple/10 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -151,7 +148,7 @@ export default function CheckpointsManagement() {
                 Back
               </Link>
               <div>
-                <h1 className="text-3xl font-bold gradient-text">
+                <h1 className="text-3xl font-bold text-slate-50">
                   Checkpoint Management
                 </h1>
                 <p className="text-sm text-slate-400 mt-1">
@@ -187,10 +184,10 @@ export default function CheckpointsManagement() {
 
         {/* Checkpoint Form */}
         {showForm && (
-          <div className="card-premium backdrop-blur-2xl mb-6">
+          <div className="card  mb-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold gradient-text flex items-center">
-                <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <h2 className="text-2xl font-bold text-slate-50 flex items-center">
+                <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
                 {editingCheckpoint ? 'Edit Checkpoint' : 'New Checkpoint'}
@@ -208,7 +205,7 @@ export default function CheckpointsManagement() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Checkpoint Name *
                   </label>
                   <input
@@ -222,7 +219,7 @@ export default function CheckpointsManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Sequence Number *
                   </label>
                   <input
@@ -236,7 +233,7 @@ export default function CheckpointsManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Location
                   </label>
                   <input
@@ -249,7 +246,7 @@ export default function CheckpointsManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Floor
                   </label>
                   <input
@@ -262,7 +259,7 @@ export default function CheckpointsManagement() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     QR Code *
                   </label>
                   <div className="flex gap-2">
@@ -285,7 +282,7 @@ export default function CheckpointsManagement() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-cyan-300 mb-2">
+                  <label className="block text-sm font-semibold text-accent mb-2">
                     Instructions
                   </label>
                   <textarea
@@ -331,10 +328,10 @@ export default function CheckpointsManagement() {
         )}
 
         {/* Checkpoints List */}
-        <div className="card-premium backdrop-blur-2xl">
+        <div className="card ">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold gradient-text flex items-center">
-              <svg className="w-7 h-7 mr-3 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 className="text-2xl font-bold text-slate-50 flex items-center">
+              <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               </svg>
               Active Checkpoints ({checkpoints.length})
@@ -356,12 +353,12 @@ export default function CheckpointsManagement() {
                 .map((checkpoint: Checkpoint) => (
                   <div
                     key={checkpoint.id}
-                    className="p-5 bg-slate-800/50 rounded-xl border-2 border-slate-700/50 hover:border-cyan-500/50 transition-all backdrop-blur-sm"
+                    className="p-5 bg-slate-800/50 rounded-xl border-2 border-slate-700/50 hover:border-accent/50 transition-all backdrop-blur-sm"
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center">
-                        <div className="p-2 bg-cyan-500/20 rounded-lg mr-3 icon-glow">
-                          <span className="text-2xl font-bold text-cyan-400">{checkpoint.sequence}</span>
+                        <div className="p-2 bg-cyan-500/20 rounded-lg mr-3 ">
+                          <span className="text-2xl font-bold text-accent">{checkpoint.sequence}</span>
                         </div>
                         <div>
                           <h3 className="font-bold text-white text-lg">{checkpoint.name}</h3>
@@ -379,7 +376,7 @@ export default function CheckpointsManagement() {
 
                     {checkpoint.floor && (
                       <div className="mb-3 text-sm text-slate-300">
-                        <span className="font-semibold text-cyan-300">Floor:</span> {checkpoint.floor}
+                        <span className="font-semibold text-accent">Floor:</span> {checkpoint.floor}
                       </div>
                     )}
 
@@ -391,7 +388,7 @@ export default function CheckpointsManagement() {
 
                     <div className="mb-4 p-2 bg-slate-900/50 rounded border border-slate-700/50">
                       <p className="text-xs text-slate-500 uppercase font-semibold mb-1">QR Code</p>
-                      <p className="font-mono text-xs text-cyan-400">{checkpoint.qr_code}</p>
+                      <p className="font-mono text-xs text-accent">{checkpoint.qr_code}</p>
                     </div>
 
                     <div className="flex gap-2">

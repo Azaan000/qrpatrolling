@@ -163,7 +163,7 @@ export default function ScheduleManagement() {
           <div className="flex items-center mb-4">
             <Link
               to="/admin"
-              className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors mr-4"
+              className="text-accent hover:text-accent font-semibold flex items-center transition-colors mr-4"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -197,7 +197,7 @@ export default function ScheduleManagement() {
         <div className="bg-gray-800 rounded-xl p-6 shadow-2xl">
           {loading ? (
             <div className="flex items-center justify-center h-96">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-500"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
             </div>
           ) : (
             <div style={{ height: '700px' }} className="schedule-calendar">
@@ -225,11 +225,11 @@ export default function ScheduleManagement() {
         <div className="grid grid-cols-4 gap-4 mt-6">
           <div className="bg-gray-800 rounded-lg p-4">
             <div className="text-gray-400 text-sm">Total Schedules</div>
-            <div className="text-2xl font-bold text-cyan-400 mt-1">{schedules.length}</div>
+            <div className="text-2xl font-bold text-accent mt-1">{schedules.length}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-4">
             <div className="text-gray-400 text-sm">This Week</div>
-            <div className="text-2xl font-bold text-coral-500 mt-1">
+            <div className="text-2xl font-bold text-danger-500 mt-1">
               {schedules.filter(s => {
                 const scheduleDate = new Date(s.scheduled_date);
                 const weekStart = new Date();

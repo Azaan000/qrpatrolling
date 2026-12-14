@@ -68,17 +68,15 @@ export default function Reports() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy">
       {/* Background Glows */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-red-500/10 rounded-full blur-3xl animate-float pointer-events-none"></div>
-      <div className="fixed bottom-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-float pointer-events-none" style={{ animationDelay: '2s' }}></div>
 
       {/* Header */}
-      <header className="backdrop-blur-xl bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
+      <header className=" bg-slate-900/50 border-b border-slate-700/50 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center transition-colors"
+                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -86,7 +84,7 @@ export default function Reports() {
                 Back
               </Link>
               <div>
-                <h1 className="text-3xl font-bold gradient-text">
+                <h1 className="text-3xl font-bold text-slate-50">
                   Patrol Reports & Analytics
                 </h1>
                 <p className="text-sm text-slate-400 mt-1">
@@ -110,7 +108,7 @@ export default function Reports() {
 
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Date Filter Card */}
-        <div className="card-premium backdrop-blur-2xl mb-8">
+        <div className="card  mb-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
             <div>
               <label className="block text-sm font-semibold text-slate-300 mb-2">
@@ -120,7 +118,7 @@ export default function Reports() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               />
             </div>
             <div>
@@ -131,7 +129,7 @@ export default function Reports() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               />
             </div>
             <div>
@@ -141,7 +139,7 @@ export default function Reports() {
               <select
                 value={selectedRouteId || ''}
                 onChange={(e) => setSelectedRouteId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
               >
                 <option value="">All Routes</option>
                 {routes.map(route => (
@@ -167,10 +165,10 @@ export default function Reports() {
 
         {/* Route Map Visualization */}
         {selectedRoute && routeCheckpoints.length > 0 && (
-          <div className="card-premium backdrop-blur-2xl mb-8">
+          <div className="card  mb-8">
             <div className="mb-4">
               <h2 className="text-xl font-bold text-white flex items-center">
-                <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 mr-2 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
                 Route Map: {selectedRoute.name}
@@ -179,7 +177,7 @@ export default function Reports() {
                 <p className="text-sm text-slate-400 mt-1">{selectedRoute.description}</p>
               )}
               <p className="text-sm text-slate-300 mt-2">
-                <span className="font-semibold text-cyan-400">{routeCheckpoints.length}</span> checkpoints in sequence
+                <span className="font-semibold text-accent">{routeCheckpoints.length}</span> checkpoints in sequence
               </p>
             </div>
             <FloorMap
@@ -196,11 +194,11 @@ export default function Reports() {
             <div className="stat-card">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-cyan-400 mb-1 uppercase tracking-wide">Rounds Completed</h3>
+                  <h3 className="text-sm font-semibold text-accent mb-1 uppercase tracking-wide">Rounds Completed</h3>
                   <p className="text-4xl font-bold text-white">{totalRounds}</p>
                 </div>
-                <div className="p-3 bg-cyan-500/20 rounded-xl icon-glow">
-                  <svg className="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="p-3 bg-cyan-500/20 rounded-xl ">
+                  <svg className="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -213,7 +211,7 @@ export default function Reports() {
                   <h3 className="text-sm font-semibold text-emerald-400 mb-1 uppercase tracking-wide">Scanned Points</h3>
                   <p className="text-4xl font-bold text-white">{totalScanned}</p>
                 </div>
-                <div className="p-3 bg-emerald-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-emerald-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
@@ -227,7 +225,7 @@ export default function Reports() {
                   <h3 className="text-sm font-semibold text-amber-400 mb-1 uppercase tracking-wide">Missed Points</h3>
                   <p className="text-4xl font-bold text-white">{totalMissed}</p>
                 </div>
-                <div className="p-3 bg-amber-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-amber-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
@@ -241,7 +239,7 @@ export default function Reports() {
                   <h3 className="text-sm font-semibold text-purple-400 mb-1 uppercase tracking-wide">Avg Compliance</h3>
                   <p className="text-4xl font-bold text-white">{avgCompletion}%</p>
                 </div>
-                <div className="p-3 bg-purple-500/20 rounded-xl icon-glow">
+                <div className="p-3 bg-purple-500/20 rounded-xl ">
                   <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
@@ -253,14 +251,14 @@ export default function Reports() {
 
         {/* Reports Table Card */}
         {isLoading ? (
-          <div className="card-premium text-center py-16">
+          <div className="card text-center py-16">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-400 mx-auto mb-4"></div>
             <p className="text-slate-400">Loading patrol reports...</p>
           </div>
         ) : reports.length > 0 ? (
-          <div className="card-premium backdrop-blur-2xl">
+          <div className="card ">
             <h2 className="text-xl font-bold text-white mb-6 flex items-center">
-              <svg className="w-6 h-6 mr-2 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 mr-2 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               Conducted Patrol Log & Compliance Breakdown
@@ -299,7 +297,7 @@ export default function Reports() {
                         <div className="flex items-center space-x-2">
                           <span className="font-semibold text-white">{report.guard_name}</span>
                           {report.guard_id && (
-                            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-cyan-500/20 text-accent border border-accent/30">
                               {report.guard_id}
                             </span>
                           )}
@@ -351,7 +349,7 @@ export default function Reports() {
             </div>
           </div>
         ) : (
-          <div className="card-premium text-center py-16">
+          <div className="card text-center py-16">
             <svg
               className="w-16 h-16 mx-auto text-slate-600 mb-4"
               fill="none"
