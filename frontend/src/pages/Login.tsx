@@ -160,59 +160,55 @@ export default function Login() {
                 Register as Guard
               </span>
             </Link>
-            {(import.meta as any).env?.VITE_DEMO === 'true' && (
-              <Link
-                to="/admin/register"
-                className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-slate-300 border-2 border-border hover:border-slate-400 hover:bg-slate-800 transition-all duration-200 group"
-              >
-                <span className="flex items-center justify-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                  </svg>
-                  Register as Admin (First Time)
-                </span>
-              </Link>
-            )}
+            <Link
+              to="/admin/register"
+              className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-slate-300 border-2 border-border hover:border-slate-400 hover:bg-slate-800 transition-all duration-200 group"
+            >
+              <span className="flex items-center justify-center">
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                Register as Admin (First Time)
+              </span>
+            </Link>
           </div>
 
           {/* Demo Credentials */}
-          {(import.meta as any).env?.VITE_DEMO === 'true' && (
-            <div className="mt-8 p-5 bg-info/5 rounded-xl border border-info/20">
-              <p className="text-xs font-bold text-info mb-3 flex items-center uppercase tracking-wide">
-                <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+          <div className="mt-8 p-5 bg-info/5 rounded-xl border border-info/20">
+            <p className="text-xs font-bold text-info mb-3 flex items-center uppercase tracking-wide">
+              <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+            </svg>
+            Quick Demo Access
+          </p>
+          <div className="space-y-2.5">
+            <button
+              onClick={() => handleDemoLogin('admin')}
+              disabled={loading}
+              className="w-full flex items-center justify-between p-3 bg-accent/10 hover:bg-accent/20 border border-accent/50 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Demo login as admin"
+            >
+              <span className="text-sm text-accent font-semibold uppercase">Login as Admin</span>
+              <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
-              Quick Demo Access
-            </p>
-            <div className="space-y-2.5">
-              <button
-                onClick={() => handleDemoLogin('admin')}
-                disabled={loading}
-                className="w-full flex items-center justify-between p-3 bg-accent/10 hover:bg-accent/20 border border-accent/50 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-label="Demo login as admin"
-              >
-                <span className="text-sm text-accent font-semibold uppercase">Login as Admin</span>
-                <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-              <button
-                onClick={() => handleDemoLogin('guard')}
-                disabled={loading}
-                className="w-full flex items-center justify-between p-3 bg-success/10 hover:bg-success/20 border border-success/50 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-label="Demo login as guard"
-              >
-                <span className="text-sm text-success font-semibold uppercase">Login as Guard</span>
-                <svg className="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-            <p className="text-xs text-slate-500 mt-3 italic text-center">
-              🚀 One-click demo login • Auto-seeds data if needed
-            </p>
+            </button>
+            <button
+              onClick={() => handleDemoLogin('guard')}
+              disabled={loading}
+              className="w-full flex items-center justify-between p-3 bg-success/10 hover:bg-success/20 border border-success/50 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Demo login as guard"
+            >
+              <span className="text-sm text-success font-semibold uppercase">Login as Guard</span>
+              <svg className="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
-          )}
+          <p className="text-xs text-slate-500 mt-3 italic text-center">
+            🚀 One-click demo login • Auto-seeds data if needed
+          </p>
+        </div>
         </div>
 
         {/* Footer */}
