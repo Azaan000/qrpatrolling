@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient as api } from '../../api/client';
@@ -70,7 +71,7 @@ export default function GuardLeaveRequest() {
                 onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
                 className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
                 required
-                min={new Date().toISOString().split('T')[0]}
+                min={format(new Date(), 'yyyy-MM-dd')}
               />
             </div>
 
@@ -82,7 +83,7 @@ export default function GuardLeaveRequest() {
                 onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
                 className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
                 required
-                min={formData.start_date || new Date().toISOString().split('T')[0]}
+                min={formData.start_date || format(new Date(), 'yyyy-MM-dd')}
               />
             </div>
 

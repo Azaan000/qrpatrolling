@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
@@ -6,12 +6,16 @@ import { useAuth } from '../hooks/useAuth'
 export default function Scan() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  const submittedRef = useRef<string | null>(null)
   const [status, setStatus] = useState<'scanning' | 'success' | 'error'>('scanning')
   const [message, setMessage] = useState('Processing scan...')
   const [scanData, setScanData] = useState<any>(null)
 
   useEffect(() => {
+    // The session is still being restored; `user` is not known yet
+    if (loading) return
+
     const performScan = async () => {
       // Extract URL parameters
       const token = searchParams.get('t')
@@ -30,6 +34,11 @@ export default function Scan() {
         setTimeout(() => navigate('/login'), 2000)
         return
       }
+
+      // Never send the same QR code twice (effects can run more than once)
+      const scanKey = searchParams.toString()
+      if (submittedRef.current === scanKey) return
+      submittedRef.current = scanKey
 
       try {
         // Generate idempotency key
@@ -82,7 +91,7 @@ export default function Scan() {
     }
 
     performScan()
-  }, [searchParams, navigate, user])
+  }, [searchParams, navigate, user, loading])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 p-4">

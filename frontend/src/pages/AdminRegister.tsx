@@ -53,8 +53,12 @@ export default function AdminRegister() {
           localStorage.setItem('refresh_token', data.refresh_token)
         }
 
-        // Redirect to admin dashboard
-        navigate('/admin')
+        // Full load so AuthProvider reads the new token. Without a token, sign in.
+        if (data.access_token) {
+          window.location.replace('/admin')
+        } else {
+          navigate('/login')
+        }
       } else {
         setError('Registration failed. Please contact support.')
       }

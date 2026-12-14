@@ -48,6 +48,7 @@ export default function IncidentReportDialog({
 
   const createMutation = useMutation({
     mutationFn: incidentsApi.createIncident,
+    onError: () => {}, // shown inside the dialog
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
       queryClient.invalidateQueries({ queryKey: ['checkpointIncidents'] })

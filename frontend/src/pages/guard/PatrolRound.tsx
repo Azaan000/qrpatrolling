@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { roundsApi } from '../../api/rounds'
+import { roundsApi, checkpointsApi, Checkpoint } from '../../api/rounds'
 import QRScannerFullscreen from '../../components/QRScannerFullscreen'
 import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
@@ -20,11 +20,12 @@ export default function PatrolRound() {
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [showEndDialog, setShowEndDialog] = useState(false)
 
-  const { data: roundStatus, refetch } = useQuery({
+  const { data: roundStatus, refetch, isError } = useQuery({
     queryKey: ['roundStatus', roundId],
     queryFn: roundsApi.getCurrentRound,
     // Removed refetchInterval - using SSE instead
     enabled: !!roundId,
+    staleTime: 0, // patrol progress must never be served from an old cache
   })
 
   // Connect to SSE for real-time updates
@@ -91,6 +92,10 @@ export default function PatrolRound() {
     onSuccess: () => {
       navigate('/guard')
     },
+    onError: (error: any) => {
+      setShowEndDialog(false)
+      alert(error.response?.data?.error || 'Failed to end the round. Please try again.')
+    },
   })
 
   const simulateScanMutation = useMutation({
@@ -106,15 +111,12 @@ export default function PatrolRound() {
     },
   })
 
-  // Get all checkpoints for the floor map
-  const { data: allCheckpoints = [] } = useQuery({
+  // Full checkpoint list for the floor map (includes already-scanned ones)
+  const { data: siteCheckpoints = [] } = useQuery({
     queryKey: ['checkpoints'],
-    queryFn: () => roundsApi.getCurrentRound().then(data => [
-      ...data.remaining_checkpoints,
-      ...data.missed_checkpoints,
-      ...(data.next_checkpoint ? [data.next_checkpoint] : [])
-    ]),
-    staleTime: 60000
+    queryFn: () => checkpointsApi.getAll(),
+    staleTime: 60000,
+    retry: false,
   })
 
   useEffect(() => {
@@ -159,6 +161,20 @@ export default function PatrolRound() {
     endRoundMutation.mutate()
   }
 
+  // The request failed, or the round is already closed
+  if ((isError && !roundStatus) || (roundStatus && !roundStatus.round)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-page p-4">
+        <div className="card max-w-md w-full text-center">
+          <p className="text-slate-300 mb-4">No active patrol round could be loaded.</p>
+          <button onClick={() => navigate('/guard')} className="btn btn-secondary w-full">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   if (!roundStatus) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-page">
@@ -170,7 +186,19 @@ export default function PatrolRound() {
     )
   }
 
-  const { round, next_checkpoint, missed_checkpoints, remaining_checkpoints, scans } = roundStatus
+  const { round, next_checkpoint, missed_checkpoints = [], remaining_checkpoints = [], scans = [] } = roundStatus
+
+  // Checkpoints belonging to this round, without duplicates
+  const pending = [
+    ...remaining_checkpoints,
+    ...missed_checkpoints,
+    ...(next_checkpoint ? [next_checkpoint] : []),
+  ]
+  const roundIds = new Set([...pending.map(cp => cp.id), ...scans.map(s => s.checkpoint_id)])
+  const byId = new Map<number, Checkpoint>(
+    [...pending, ...siteCheckpoints.filter(cp => roundIds.has(cp.id))].map(cp => [cp.id, cp])
+  )
+  const allCheckpoints = [...byId.values()]
   const totalCheckpoints = scans.length + remaining_checkpoints.length
   const progress = totalCheckpoints > 0 ? (scans.length / totalCheckpoints) * 100 : 0
 
@@ -188,7 +216,8 @@ export default function PatrolRound() {
           3: { x: 310, y: 262 },
           4: { x: 715, y: 238 },
           5: { x: 1275, y: 218 },
-          6: { x: 1325, y: 905 }
+          6: { x: 1325, y: 905 },
+          7: { x: 700, y: 905 }
         }
 
         return defaultPositions[checkpoint.sequence] || undefined
@@ -226,6 +255,20 @@ export default function PatrolRound() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 relative z-10">
+        {scanMutation.isPending && (
+          <div role="status" className="card mb-6 text-center text-slate-300">
+            Submitting scan...
+          </div>
+        )}
+        {scanMutation.isError && (
+          <div role="alert" className="mb-6 p-4 bg-danger/10 border border-danger text-red-300 rounded-xl">
+            Scan not recorded:{' '}
+            {(scanMutation.error as any).response?.data?.error ||
+              (scanMutation.error as any).response?.data?.reason ||
+              'please check your connection and scan again.'}
+          </div>
+        )}
+
         {/* Next Checkpoint - Primary Card */}
         {next_checkpoint && (
           <div className="card mb-6 border-2 border-accent/50">

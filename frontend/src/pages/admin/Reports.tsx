@@ -1,3 +1,4 @@
+import { format, subDays } from 'date-fns'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -7,9 +8,9 @@ import FloorMap from '../../components/FloorMap'
 
 export default function Reports() {
   const [startDate, setStartDate] = useState(
-    new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    format(subDays(new Date(), 7), 'yyyy-MM-dd')
   )
-  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0])
+  const [endDate, setEndDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null)
   const [isExporting, setIsExporting] = useState(false)
 

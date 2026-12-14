@@ -47,7 +47,7 @@ export default function AdminDashboard() {
         <div className="card max-w-md">
           <h2 className="text-2xl font-bold text-rose-400 mb-4">Error Loading Dashboard</h2>
           <pre className="bg-card/50 p-4 rounded-lg text-xs overflow-auto text-slate-300">
-            {JSON.stringify({ guardsError, checkpointsError }, null, 2)}
+            {(guardsError || checkpointsError)?.message}
           </pre>
           <button onClick={logout} className="mt-4 btn btn-danger w-full">
             Logout

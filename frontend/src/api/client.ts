@@ -19,29 +19,47 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+// Endpoints whose 401 means "bad credentials", not "expired session"
+const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh']
+
+// Shared so that simultaneous 401s trigger only one refresh request
+let refreshPromise: Promise<string> | null = null
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = localStorage.getItem('refresh_token')
+  if (!refreshToken) throw new Error('No refresh token stored')
+
+  const response = await axios.post(
+    `${API_BASE_URL}/auth/refresh`,
+    {},
+    { headers: { Authorization: `Bearer ${refreshToken}` } }
+  )
+  const { access_token, refresh_token: newRefresh } = response.data
+  localStorage.setItem('access_token', access_token)
+  if (newRefresh) {
+    localStorage.setItem('refresh_token', newRefresh)
+  }
+  return access_token
+}
+
 // Handle token refresh
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !NO_REFRESH.includes(originalRequest.url)
+    ) {
       originalRequest._retry = true
 
       try {
-        const refreshToken = localStorage.getItem('refresh_token')
-        if (!refreshToken) throw new Error('No refresh token stored')
-
-        const response = await axios.post(
-          `${API_BASE_URL}/auth/refresh`,
-          {},
-          { headers: { Authorization: `Bearer ${refreshToken}` } }
-        )
-        const { access_token, refresh_token: newRefresh } = response.data
-        localStorage.setItem('access_token', access_token)
-        if (newRefresh) {
-          localStorage.setItem('refresh_token', newRefresh)
-        }
+        refreshPromise ??= refreshAccessToken().finally(() => {
+          refreshPromise = null
+        })
+        const access_token = await refreshPromise
 
         originalRequest.headers.Authorization = `Bearer ${access_token}`
         return apiClient(originalRequest)

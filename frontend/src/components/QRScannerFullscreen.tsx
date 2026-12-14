@@ -19,6 +19,13 @@ export default function QRScannerFullscreen({
   const [showManualEntry, setShowManualEntry] = useState(false)
   const scannerRef = useRef<Html5QrcodeScanner | null>(null)
 
+  // Parents pass new callback functions on every render. Keeping them in refs
+  // stops the camera from restarting each time.
+  const onScanRef = useRef(onScan)
+  const onCloseRef = useRef(onClose)
+  onScanRef.current = onScan
+  onCloseRef.current = onClose
+
   // Initialize camera scanner when opened
   useEffect(() => {
     if (isOpen && !disabled && !showManualEntry) {
@@ -33,11 +40,17 @@ export default function QRScannerFullscreen({
         false
       )
 
+      let handled = false
+
       scanner.render(
         (decodedText) => {
-          onScan(decodedText)
-          scanner.clear()
-          onClose()
+          // The camera can report the same code on several frames
+          if (handled) return
+          handled = true
+
+          // Closing unmounts the scanner; the effect cleanup clears it
+          onScanRef.current(decodedText)
+          onCloseRef.current()
 
           // Vibration feedback
           if (navigator.vibrate) {
@@ -60,7 +73,7 @@ export default function QRScannerFullscreen({
         }
       }
     }
-  }, [isOpen, disabled, showManualEntry, onScan, onClose])
+  }, [isOpen, disabled, showManualEntry])
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault()
