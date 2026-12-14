@@ -62,24 +62,17 @@ export default function Register() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 relative overflow-x-hidden overflow-y-auto">
-        {/* Animated Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy"></div>
-
-        {/* Floating Orbs */}
-        <div className="absolute top-20 left-20 w-72 h-72 bg-neon-green/20 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float" style={{animationDelay: '1s'}}></div>
-
-        <div className="max-w-md w-full relative z-50">
-          <div className="card-premium text-center backdrop-blur-2xl animate-slide-in">
+      <div className="min-h-dvh flex items-center justify-center px-4 bg-page">
+        <div className="max-w-md w-full">
+          <div className="card text-center animate-slide-in">
             <div className="mb-6">
-              <div className="inline-block p-5 bg-gradient-to-br from-neon-green/20 to-emerald-500/20 rounded-full mb-4 icon-glow">
-                <svg className="w-20 h-20 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="inline-block p-5 bg-success/10 rounded-full mb-4 border border-success/50">
+                <svg className="w-20 h-20 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-4">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50 mb-4">
               Registration Submitted!
             </h2>
             <p className="text-slate-300 mb-8 leading-relaxed">
@@ -87,7 +80,7 @@ export default function Register() {
               You will be able to login once an administrator approves your account.
             </p>
             <Link to="/login" className="btn btn-success w-full py-4 text-lg font-bold">
-              <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
               </svg>
               Back to Login
@@ -99,39 +92,30 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 relative overflow-x-hidden overflow-y-auto">
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy"></div>
-
-      {/* Floating Orbs */}
-      <div className="absolute top-20 left-20 w-72 h-72 bg-cyber-blue/20 rounded-full blur-3xl animate-float pointer-events-none"></div>
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '1s'}}></div>
-      <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-neon-green/10 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '2s'}}></div>
-
-      <div className="max-w-md w-full relative z-50">
-
+    <div className="min-h-dvh flex items-center justify-center px-4 py-8 bg-page">
+      <div className="max-w-md w-full">
         {/* Logo and Title */}
-        <div className="text-center mb-8 float-animation">
-          <div className="inline-block p-5 bg-gradient-to-br from-cyber-blue/20 to-electric-purple/20 rounded-3xl mb-6 backdrop-blur-sm border border-cyan-500/30">
-            <svg className="w-20 h-20 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="text-center mb-8">
+          <div className="inline-block p-5 bg-card rounded-3xl mb-6 border border-accent/30">
+            <svg className="w-20 h-20 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
             </svg>
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold">
-            <span className="gradient-text">QR Patrol</span>
+            <span className="text-slate-50">QR Patrol</span>
           </h1>
         </div>
 
         {/* Register Card */}
-        <div className="card-premium backdrop-blur-2xl">
+        <div className="card">
           <div className="mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-2">Create Account</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50 mb-2">Create Account</h2>
             <p className="text-slate-400">Join the security team</p>
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/50 text-rose-300 rounded-xl flex items-start backdrop-blur-sm animate-slide-in">
-              <svg className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 icon-glow" fill="currentColor" viewBox="0 0 20 20">
+            <div className="mb-6 p-4 bg-danger/10 border border-danger text-red-300 rounded-xl flex items-start animate-slide-in">
+              <svg className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
               <span className="text-sm font-medium">{error}</span>
@@ -293,8 +277,8 @@ export default function Register() {
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-cyan-300/60 text-sm font-medium flex items-center justify-center">
-            <svg className="w-4 h-4 mr-2 icon-glow" fill="currentColor" viewBox="0 0 20 20">
+          <p className="text-accent/60 text-sm font-medium flex items-center justify-center">
+            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
               <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
             </svg>
             Enterprise-grade security for your organization

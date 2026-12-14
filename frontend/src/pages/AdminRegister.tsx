@@ -66,38 +66,29 @@ export default function AdminRegister() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 relative overflow-x-hidden overflow-y-auto">
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-deep-navy via-slate-dark to-deep-navy"></div>
-
-      {/* Floating Orbs */}
-      <div className="absolute top-20 left-20 w-72 h-72 bg-cyber-blue/20 rounded-full blur-3xl animate-float pointer-events-none"></div>
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-electric-purple/20 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '1s'}}></div>
-      <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-neon-green/10 rounded-full blur-3xl animate-float pointer-events-none" style={{animationDelay: '2s'}}></div>
-
-      <div className="max-w-md w-full relative z-50">
-
+    <div className="min-h-dvh flex items-center justify-center px-4 py-8 bg-page">
+      <div className="max-w-md w-full">
         {/* Logo and Title */}
-        <div className="text-center mb-8 float-animation">
-          <div className="inline-block p-5 bg-gradient-to-br from-cyber-blue/20 to-electric-purple/20 rounded-3xl mb-6 backdrop-blur-sm border border-cyan-500/30">
-            <svg className="w-20 h-20 text-cyan-400 icon-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="text-center mb-8">
+          <div className="inline-block p-5 bg-card rounded-3xl mb-6 border border-accent/30">
+            <svg className="w-20 h-20 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold">
-            <span className="gradient-text">QR Patrol</span>
+            <span className="text-slate-50">QR Patrol</span>
           </h1>
         </div>
 
         {/* Register Card */}
-        <div className="card-premium backdrop-blur-2xl">
+        <div className="card">
           <div className="mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold gradient-text mb-2">Create Admin Account</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50 mb-2">Create Admin Account</h2>
             <p className="text-slate-400">Set up your organization</p>
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/50 text-rose-300 rounded-xl flex items-start backdrop-blur-sm animate-slide-in">
+            <div className="mb-6 p-4 bg-danger/10 border border-danger text-red-300 rounded-xl flex items-start animate-slide-in">
               <svg className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0 icon-glow" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
