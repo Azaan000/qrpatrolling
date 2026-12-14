@@ -471,18 +471,16 @@ export default function PatrolRound() {
         </button>
 
         {/* Test Mode Simulate Button */}
-        {(import.meta as any).env?.VITE_DEMO === 'true' && (
-          <button
-            onClick={() => simulateScanMutation.mutate()}
-            className="mt-4 w-full btn bg-info/20 hover:bg-info/30 text-info border border-info/30 font-semibold py-3"
-            disabled={simulateScanMutation.isPending || !next_checkpoint}
-          >
-            <svg className="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden={true}>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            {simulateScanMutation.isPending ? 'Simulating...' : 'Simulate Next Scan (Test Mode)'}
-          </button>
-        )}
+        <button
+          onClick={() => simulateScanMutation.mutate()}
+          className="mt-4 w-full btn bg-info/20 hover:bg-info/30 text-info border border-info/30 font-semibold py-3"
+          disabled={simulateScanMutation.isPending || !next_checkpoint}
+        >
+          <svg className="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden={true}>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          {simulateScanMutation.isPending ? 'Simulating...' : 'Simulate Next Scan (Test Mode)'}
+        </button>
       </main>
 
       {/* Fullscreen QR Scanner */}

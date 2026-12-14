@@ -237,6 +237,15 @@ body {
     animation: slide-in 150ms ease-out;
   }
 
+  /* Stat Card */
+  .stat-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    @apply rounded-xl p-6;
+    @apply transition-all duration-200;
+    @apply hover:border-accent/50 hover:shadow-lg hover:shadow-accent/10;
+  }
+
   /* Focus visible for links and buttons */
   a:focus-visible,
   button:focus-visible {
