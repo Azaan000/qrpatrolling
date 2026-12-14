@@ -68,9 +68,18 @@ def create_app(config=None):
         "http://localhost:5174",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
-        app.config.get("FRONTEND_ORIGIN", "")
+        "https://qrpatrolling.vercel.app",  # Production frontend
     ]
-    CORS(app, origins=[o for o in allowed_origins if o], supports_credentials=True, allow_headers=["Content-Type", "Authorization"], methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+    frontend_origin = os.environ.get("FRONTEND_ORIGIN", "")
+    if frontend_origin:
+        allowed_origins.append(frontend_origin)
+
+    CORS(app,
+         origins=allowed_origins,
+         supports_credentials=True,
+         allow_headers=["Content-Type", "Authorization"],
+         expose_headers=["Content-Type", "Authorization"],
+         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 
     @app.route("/api/health")
     def health():
