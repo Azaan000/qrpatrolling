@@ -381,12 +381,14 @@ export default function PatrolRound() {
             Submitting scan...
           </div>
         )}
-        {scanMutation.isError && (
+        {scanMutation.isError && !queuedNotice && (
           <div role="alert" className="mb-6 p-4 bg-danger/10 border border-danger text-red-300 rounded-xl">
             Scan not recorded:{' '}
             {(scanMutation.error as any).response?.data?.error ||
               (scanMutation.error as any).response?.data?.reason ||
-              'please check your connection and scan again.'}
+              ((scanMutation.error as any).response?.status
+                ? `Server error (${(scanMutation.error as any).response.status})`
+                : (scanMutation.error as any).message || 'please check your connection and scan again.')}
           </div>
         )}
 
