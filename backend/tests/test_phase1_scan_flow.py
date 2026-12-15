@@ -72,8 +72,8 @@ def test_wrong_token_rejected_422(client, db, seed_guard, seed_roster, seed_chec
     assert 'Invalid QR token' in data['reason']
 
 
-def test_wrong_order_rejected(client, db, seed_guard, seed_roster, seed_checkpoints, open_round):
-    """Scanning CP3 before CP2 is rejected"""
+def test_forward_skip_and_backward_rejected(client, db, seed_guard, seed_roster, seed_checkpoints, open_round):
+    """Forward skip CP1->CP3 succeeds (marking CP2 missed), while backward CP3->CP2 is rejected"""
     headers = get_auth_headers(client, 'guard1@test.com', 'Guard1234!')
 
     # Start round with CP1
@@ -87,7 +87,12 @@ def test_wrong_order_rejected(client, db, seed_guard, seed_roster, seed_checkpoi
     }, headers=headers)
     assert resp.status_code == 200
 
-    # Try to scan CP3 (order 3) before CP2 (order 2)
+    # Backdate CP1 scan so cumulative walk time to CP3 (17+23=40s) is satisfied
+    cp1_scan = Scan.query.filter_by(checkpoint_id=cp1.id).first()
+    cp1_scan.server_time = datetime.utcnow() - timedelta(seconds=60)
+    db.session.commit()
+
+    # Forward skip to CP3 (order 3) succeeds and marks CP2 as missed
     cp3 = seed_checkpoints[2]
     token3, nonce3 = sign_checkpoint_token(cp3, get_or_create_stable_nonce(cp3))
     resp = client.post('/api/rounds/scan', json={
@@ -96,11 +101,27 @@ def test_wrong_order_rejected(client, db, seed_guard, seed_roster, seed_checkpoi
         'checkpoint_id': cp3.id,
         'idempotency_key': f'test_{secrets.token_hex(8)}'
     }, headers=headers)
+    assert resp.status_code == 200
+    assert resp.json['valid'] is True
 
+    # /rounds/current reports CP2 in missed_checkpoints
+    cur = client.get('/api/rounds/current', headers=headers)
+    assert cur.status_code == 200
+    missed_ids = [cp['id'] for cp in cur.json['missed_checkpoints']]
+    assert seed_checkpoints[1].id in missed_ids
+
+    # Trying to scan CP2 backwards after CP3 is rejected
+    cp2 = seed_checkpoints[1]
+    token2, nonce2 = sign_checkpoint_token(cp2, get_or_create_stable_nonce(cp2))
+    resp = client.post('/api/rounds/scan', json={
+        'token': token2,
+        'nonce': nonce2,
+        'checkpoint_id': cp2.id,
+        'idempotency_key': f'test_{secrets.token_hex(8)}'
+    }, headers=headers)
     assert resp.status_code == 422
-    data = resp.json
-    assert data['valid'] is False
-    assert 'Wrong checkpoint order' in data['reason']
+    assert resp.json['valid'] is False
+    assert 'Wrong checkpoint order' in resp.json['reason']
 
 
 def test_too_fast_rejected(client, db, seed_guard, seed_roster, seed_checkpoints, open_round):

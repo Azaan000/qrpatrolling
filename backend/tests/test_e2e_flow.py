@@ -250,15 +250,29 @@ def test_guard_cannot_scan_wrong_order(client, db):
     assert start_scan.status_code == 200
     assert start_scan.json['action'] == 'round_started'
 
-    # Skipping CP2 and scanning CP3 is a wrong-order scan and is rejected
+    # Forward skip CP1 -> CP3 is allowed; backwards scan CP3 -> CP2 is rejected
     token3, nonce3 = sign_checkpoint_token(cp3, get_or_create_stable_nonce(cp3))
-    scan_resp = client.post('/api/rounds/scan', headers={
+    scan_cp3 = client.post('/api/rounds/scan', headers={
         'Authorization': f'Bearer {guard_token}'
     }, json={
         'token': token3,
         'checkpoint_id': cp3.id,
         'nonce': nonce3,
         'idempotency_key': f'test_scan_cp3_{round_id}',
+        'client_time': datetime.utcnow().isoformat()
+    })
+    assert scan_cp3.status_code == 200
+    assert scan_cp3.json['valid'] is True
+
+    # Scanning CP2 after CP3 (backwards) is rejected
+    token2, nonce2 = sign_checkpoint_token(cp2, get_or_create_stable_nonce(cp2))
+    scan_resp = client.post('/api/rounds/scan', headers={
+        'Authorization': f'Bearer {guard_token}'
+    }, json={
+        'token': token2,
+        'checkpoint_id': cp2.id,
+        'nonce': nonce2,
+        'idempotency_key': f'test_scan_cp2_back_{round_id}',
         'client_time': datetime.utcnow().isoformat()
     })
 

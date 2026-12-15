@@ -260,22 +260,24 @@ def get_current_round():
 
     # Get valid scans for this round
     scans = round_obj.scans.filter_by(valid=True).order_by(Scan.server_time).all()
-    scanned_checkpoint_ids = [s.checkpoint_id for s in scans]
+    scanned_checkpoint_ids = {s.checkpoint_id for s in scans}
+    max_scanned_order = max(
+        (s.checkpoint.order for s in scans if s.checkpoint),
+        default=0,
+    )
 
-    # Determine next checkpoint
-    next_checkpoint = None
-    for cp in checkpoints:
-        if cp.id not in scanned_checkpoint_ids:
-            next_checkpoint = cp
-            break
-
-    # Determine missed and remaining checkpoints
+    # Determine missed, remaining, and next checkpoints
     missed_checkpoints = []
     remaining_checkpoints = []
 
     for cp in checkpoints:
         if cp.id not in scanned_checkpoint_ids:
-            remaining_checkpoints.append(cp)
+            if cp.order < max_scanned_order:
+                missed_checkpoints.append(cp)
+            else:
+                remaining_checkpoints.append(cp)
+
+    next_checkpoint = remaining_checkpoints[0] if remaining_checkpoints else None
 
     return jsonify({
         "round": round_obj.to_dict(),

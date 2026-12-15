@@ -108,27 +108,37 @@ def validate_scan(
             return _reject(guard, checkpoint_id, server_time, client_time,
                            idempotency_key, "Round belongs to another guard")
 
-        # Must be in order
+        # Must move forward (forward skips allowed; backwards/duplicate rejected)
         last_order = _last_scanned_order(active_round)
-        if checkpoint.order != last_order + 1:
-            expected = last_order + 1
+        if checkpoint.order <= last_order:
             return _reject(guard, checkpoint_id, server_time, client_time,
                            idempotency_key,
-                           f"Wrong checkpoint order: expected {expected}, got {checkpoint.order}")
+                           f"Wrong checkpoint order: expected after checkpoint {last_order}, got {checkpoint.order}")
 
-        # ── Rule 4: minimum walk time ─────────────────────────────────────────
+        # ── Rule 4: cumulative minimum walk time ──────────────────────────────
         prev_scan = (Scan.query
                      .filter_by(round_id=active_round.id, valid=True)
                      .order_by(Scan.server_time.desc())
                      .first())
-        if prev_scan and checkpoint.min_walk_seconds > 0:
+        required_walk = (
+            db.session.query(db.func.coalesce(db.func.sum(Checkpoint.min_walk_seconds), 0))
+            .filter(
+                Checkpoint.site_id == guard.site_id,
+                Checkpoint.active == True,
+                Checkpoint.order > last_order,
+                Checkpoint.order <= checkpoint.order,
+            )
+            .scalar()
+            or 0
+        )
+        if prev_scan and required_walk > 0:
             elapsed = (server_time - prev_scan.server_time).total_seconds()
-            if elapsed < checkpoint.min_walk_seconds:
-                wait = int(checkpoint.min_walk_seconds - elapsed)
+            if elapsed < required_walk:
+                wait = int(required_walk - elapsed)
                 return _reject(guard, checkpoint_id, server_time, client_time,
                                idempotency_key,
                                f"Too fast: arrived {int(elapsed)}s after previous scan, "
-                               f"minimum is {checkpoint.min_walk_seconds}s. Wait {wait}s.")
+                               f"minimum is {required_walk}s. Wait {wait}s.")
 
         scan = _create_scan(active_round, checkpoint, guard, server_time,
                             client_time, idempotency_key, valid=True)

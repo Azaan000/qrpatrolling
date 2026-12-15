@@ -197,24 +197,37 @@ def test_incomplete_round_missing_cp(db, seed_guard, seed_roster, open_round, se
     assert result.round.status == RoundStatus.incomplete
 
 
-def test_wrong_checkpoint_order_rejected(db, seed_guard, seed_roster, open_round, seed_checkpoints):
-    # Start round with CP1
-    r1 = _scan_cp(seed_guard, seed_checkpoints[0], offset_seconds=120)
+def test_forward_skip_allowed_and_backward_rejected(db, seed_guard, seed_roster, open_round, seed_checkpoints):
+    """Forward skip CP1->CP3 is allowed when cumulative walk time passes; backward CP3->CP2 is rejected."""
+    from app.rounds.validator import validate_scan
+    # Start round with CP1 (backdated 60s so CP2+CP3 = 40s walk time passes)
+    r1 = _scan_cp(seed_guard, seed_checkpoints[0], offset_seconds=60)
     assert r1.valid is True
 
-    # Try CP3 (skipping CP2)
-    from app.rounds.validator import validate_scan
+    # Forward skip to CP3
     cp3 = seed_checkpoints[2]
-    token, nonce = _get_token(cp3)
-    result = validate_scan(
+    token3, nonce3 = _get_token(cp3)
+    r3 = validate_scan(
         guard=seed_guard,
         checkpoint_id=cp3.id,
-        token=token,
-        nonce=nonce,
+        token=token3,
+        nonce=nonce3,
         idempotency_key=_ikey(),
     )
-    assert result.valid is False
-    assert "order" in result.reason.lower() or "expected" in result.reason.lower()
+    assert r3.valid is True, r3.reason
+
+    # Backwards scan to CP2 is rejected
+    cp2 = seed_checkpoints[1]
+    token2, nonce2 = _get_token(cp2)
+    r2 = validate_scan(
+        guard=seed_guard,
+        checkpoint_id=cp2.id,
+        token=token2,
+        nonce=nonce2,
+        idempotency_key=_ikey(),
+    )
+    assert r2.valid is False
+    assert "order" in r2.reason.lower() or "expected" in r2.reason.lower()
 
 
 # ── Rule 4: minimum walk time ────────────────────────────────────────────────
