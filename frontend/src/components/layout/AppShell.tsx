@@ -1,12 +1,14 @@
-import { ReactNode, useState } from 'react'
+import { ReactNode, useState, useCallback } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useQueryClient, useIsFetching } from '@tanstack/react-query'
 import {
   LayoutDashboard, Radio, MapPin, Route, QrCode,
   AlertTriangle, Users, UserCheck, Calendar,
-  Clock, FileText, Menu, X, LogOut
+  Clock, FileText, Menu, X, LogOut, RefreshCw
 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { useAuth } from '../../hooks/useAuth'
+import { useSSE } from '../../hooks/useSSE'
 
 interface AppShellProps {
   children: ReactNode
@@ -37,8 +39,39 @@ const guardNavItems = [
 export function AppShell({ children, role }: AppShellProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const isFetching = useIsFetching()
   const { logout, user } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const handleSSEEvent = useCallback((event: { type: string; data: any }) => {
+    if (event.type === 'scan' || event.type === 'scan_recorded') {
+      queryClient.invalidateQueries({ queryKey: ['activeRound'] })
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['recentRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
+    } else if (event.type === 'round_started' || event.type === 'round_ended') {
+      queryClient.invalidateQueries({ queryKey: ['activeRound'] })
+      queryClient.invalidateQueries({ queryKey: ['roundHistory'] })
+      queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['recentRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['allRounds'] })
+      queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
+      queryClient.invalidateQueries({ queryKey: ['guards'] })
+    } else if (event.type === 'incident_reported' || event.type === 'incident_updated') {
+      queryClient.invalidateQueries({ queryKey: ['incidents'] })
+      queryClient.invalidateQueries({ queryKey: ['guardIncidents'] })
+    }
+  }, [queryClient])
+
+  const { isConnected: sseConnected } = useSSE({
+    onEvent: handleSSEEvent,
+  })
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries()
+  }
 
   const isActive = (path: string) => location.pathname === path
 
@@ -54,14 +87,30 @@ export function AppShell({ children, role }: AppShellProps) {
         {/* Top bar */}
         <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-            <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
-            <button
-              onClick={handleLogout}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
-              aria-label="Logout"
-            >
-              <Icon icon={LogOut} size={20} className="text-slate-400" />
-            </button>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
+              <span
+                className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
+                title={sseConnected ? 'Live updates connected' : 'Live updates reconnecting'}
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleRefresh}
+                className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-300 hover:text-accent"
+                aria-label="Refresh data"
+                title="Refresh data"
+              >
+                <Icon icon={RefreshCw} size={19} className={isFetching > 0 ? 'animate-spin text-accent' : ''} />
+              </button>
+              <button
+                onClick={handleLogout}
+                className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                aria-label="Logout"
+              >
+                <Icon icon={LogOut} size={20} className="text-slate-400" />
+              </button>
+            </div>
           </div>
         </header>
 
@@ -101,9 +150,25 @@ export function AppShell({ children, role }: AppShellProps) {
     <div className="min-h-dvh bg-page flex">
       {/* Sidebar - desktop */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:sticky lg:top-0 lg:h-dvh bg-card border-r border-border shrink-0">
-        <div className="p-6 border-b border-border">
-          <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
-          <p className="text-sm text-slate-400 mt-1">Admin Panel</p>
+        <div className="p-6 border-b border-border flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
+            <p className="text-sm text-slate-400 mt-1 flex items-center gap-1.5">
+              <span
+                className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
+                title={sseConnected ? 'Live updates connected' : 'Live updates reconnecting'}
+              />
+              Admin Panel
+            </p>
+          </div>
+          <button
+            onClick={handleRefresh}
+            className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-300 hover:text-accent"
+            aria-label="Refresh data"
+            title="Refresh data"
+          >
+            <Icon icon={RefreshCw} size={18} className={isFetching > 0 ? 'animate-spin text-accent' : ''} />
+          </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
@@ -209,15 +274,31 @@ export function AppShell({ children, role }: AppShellProps) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile header */}
         <header className="lg:hidden bg-card border-b border-border sticky top-0 z-30">
-          <div className="px-4 py-3 flex items-center gap-4">
+          <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                aria-label="Open menu"
+              >
+                <Icon icon={Menu} size={24} className="text-slate-400" />
+              </button>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
+                <span
+                  className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
+                  title={sseConnected ? 'Live updates connected' : 'Live updates reconnecting'}
+                />
+              </div>
+            </div>
             <button
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
-              aria-label="Open menu"
+              onClick={handleRefresh}
+              className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-300 hover:text-accent"
+              aria-label="Refresh data"
+              title="Refresh data"
             >
-              <Icon icon={Menu} size={24} className="text-slate-400" />
+              <Icon icon={RefreshCw} size={20} className={isFetching > 0 ? 'animate-spin text-accent' : ''} />
             </button>
-            <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
           </div>
         </header>
 
