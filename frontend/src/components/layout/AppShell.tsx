@@ -333,7 +333,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1">
           {liveAlert && (
             <div className="mx-4 mt-4 sm:mx-6 lg:mx-8 p-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 flex items-center justify-between gap-3 animate-slide-in">
               <Link to={liveAlert.path} onClick={() => setLiveAlert(null)} className="text-sm font-semibold hover:underline flex items-center gap-2">

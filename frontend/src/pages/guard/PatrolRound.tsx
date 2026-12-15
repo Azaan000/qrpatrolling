@@ -406,7 +406,7 @@ export default function PatrolRound() {
     : undefined
 
   return (
-    <div className="min-h-dvh bg-page pb-20 overflow-x-hidden overflow-y-auto" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>
+    <div className="min-h-dvh bg-page pb-20 overflow-x-hidden" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>
       {/* Header */}
       <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">

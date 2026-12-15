@@ -112,7 +112,7 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">{pendingGuards?.length || 0}</p>
                 <p className="text-xs text-slate-400">Guard registrations</p>
               </div>
-              <div className="p-4 bg-amber-500/20 rounded-2xl backdrop-blur-sm border border-amber-500/30 group-hover:border-amber-400 transition-all ">
+              <div className="p-4 bg-amber-500/20 rounded-2xl border border-amber-500/30 group-hover:border-amber-400 transition-all ">
                 <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -127,7 +127,7 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">{guards?.filter(g => g.status === 'approved').length || 0}</p>
                 <p className="text-xs text-slate-400">Active personnel</p>
               </div>
-              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all ">
+              <div className="p-4 bg-red-500/20 rounded-2xl border border-red-500/30 group-hover:border-red-400 transition-all ">
                 <svg className="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
@@ -142,7 +142,7 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">{checkpoints?.length || 0}</p>
                 <p className="text-xs text-slate-400">Active locations</p>
               </div>
-              <div className="p-4 bg-red-500/20 rounded-2xl backdrop-blur-sm border border-red-500/30 group-hover:border-red-400 transition-all ">
+              <div className="p-4 bg-red-500/20 rounded-2xl border border-red-500/30 group-hover:border-red-400 transition-all ">
                 <svg className="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
