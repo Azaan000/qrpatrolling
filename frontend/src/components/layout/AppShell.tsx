@@ -15,16 +15,16 @@ interface AppShellProps {
 
 const adminNavItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
-  { icon: Radio, label: 'Live Board', path: '/admin/live' },
+  { icon: Radio, label: 'Live Board', path: '/admin/live-board' },
   { icon: MapPin, label: 'Checkpoints', path: '/admin/checkpoints' },
   { icon: Route, label: 'Routes', path: '/admin/routes' },
   { icon: QrCode, label: 'QR Codes', path: '/admin/qr-codes' },
   { icon: AlertTriangle, label: 'Incidents', path: '/admin/incidents' },
   { icon: Users, label: 'Guards', path: '/admin/guards' },
-  { icon: UserCheck, label: 'Approvals', path: '/admin/approvals' },
+  { icon: UserCheck, label: 'Approvals', path: '/admin/guards/approval' },
   { icon: Calendar, label: 'Schedule', path: '/admin/schedule' },
   { icon: Clock, label: 'Shift Templates', path: '/admin/shift-templates' },
-  { icon: FileText, label: 'Leave Requests', path: '/admin/leave' },
+  { icon: FileText, label: 'Leave Requests', path: '/admin/leave-requests' },
   { icon: FileText, label: 'Reports', path: '/admin/reports' },
 ]
 
@@ -32,7 +32,7 @@ const guardNavItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/guard' },
   { icon: MapPin, label: 'Patrol', path: '/guard/patrol' },
   { icon: AlertTriangle, label: 'Incidents', path: '/guard/incidents' },
-  { icon: FileText, label: 'Leave', path: '/guard/leave' },
+  { icon: FileText, label: 'Leave', path: '/guard/leave-request' },
 ]
 
 export function AppShell({ children, role }: AppShellProps) {
