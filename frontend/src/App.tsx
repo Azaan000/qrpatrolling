@@ -1,71 +1,80 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import AdminRegister from './pages/AdminRegister'
-import Scan from './pages/Scan'
-import GuardDashboard from './pages/guard/Dashboard'
-import PatrolRound from './pages/guard/PatrolRound'
-import GuardLeaveRequest from './pages/guard/LeaveRequest'
-import GuardIncidents from './pages/guard/Incidents'
-import AdminDashboard from './pages/admin/Dashboard'
-import CheckpointManagement from './pages/admin/Checkpoints'
-import QRCodeDownload from './pages/admin/QRCodeDownload'
-import LiveBoard from './pages/admin/LiveBoard'
-import GuardManagement from './pages/admin/GuardManagement'
-import GuardApproval from './pages/admin/GuardApproval'
-import IncidentManagement from './pages/admin/IncidentManagement'
-import Reports from './pages/admin/Reports'
-import RosterManagement from './pages/admin/RosterManagement'
-import ShiftTemplates from './pages/admin/ShiftTemplates'
-import ScheduleManagement from './pages/admin/ScheduleManagement'
-import LeaveManagement from './pages/admin/LeaveManagement'
-import RoutesManagement from './pages/admin/Routes'
+import { AppShell } from './components/layout/AppShell'
+
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
+const AdminRegister = lazy(() => import('./pages/AdminRegister'))
+const Scan = lazy(() => import('./pages/Scan'))
+const GuardDashboard = lazy(() => import('./pages/guard/Dashboard'))
+const PatrolRound = lazy(() => import('./pages/guard/PatrolRound'))
+const GuardLeaveRequest = lazy(() => import('./pages/guard/LeaveRequest'))
+const GuardIncidents = lazy(() => import('./pages/guard/Incidents'))
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
+const CheckpointManagement = lazy(() => import('./pages/admin/Checkpoints'))
+const QRCodeDownload = lazy(() => import('./pages/admin/QRCodeDownload'))
+const LiveBoard = lazy(() => import('./pages/admin/LiveBoard'))
+const GuardManagement = lazy(() => import('./pages/admin/GuardManagement'))
+const GuardApproval = lazy(() => import('./pages/admin/GuardApproval'))
+const IncidentManagement = lazy(() => import('./pages/admin/IncidentManagement'))
+const Reports = lazy(() => import('./pages/admin/Reports'))
+const RosterManagement = lazy(() => import('./pages/admin/RosterManagement'))
+const ShiftTemplates = lazy(() => import('./pages/admin/ShiftTemplates'))
+const ScheduleManagement = lazy(() => import('./pages/admin/ScheduleManagement'))
+const LeaveManagement = lazy(() => import('./pages/admin/LeaveManagement'))
+const RoutesManagement = lazy(() => import('./pages/admin/Routes'))
+
+function PageFallback() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-dvh bg-page">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mb-4"></div>
+      <p className="text-slate-400">Loading...</p>
+    </div>
+  )
+}
 
 function App() {
 
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/admin/register" element={<AdminRegister />} />
-      <Route path="/scan" element={<Scan />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/admin/register" element={<AdminRegister />} />
+        <Route path="/scan" element={<Scan />} />
 
-      <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
-      <Route path="/guard/patrol/:roundId" element={<ProtectedRoute><PatrolRound /></ProtectedRoute>} />
-      <Route path="/guard/incidents" element={<ProtectedRoute><GuardIncidents /></ProtectedRoute>} />
-      <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />
+        <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
+        <Route path="/guard/patrol/:roundId" element={<ProtectedRoute useShell={false}><PatrolRound /></ProtectedRoute>} />
+        <Route path="/guard/incidents" element={<ProtectedRoute><GuardIncidents /></ProtectedRoute>} />
+        <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />
 
-      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-      <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />
-      <Route path="/admin/routes" element={<AdminRoute><RoutesManagement /></AdminRoute>} />
-      <Route path="/admin/qr-codes" element={<AdminRoute><QRCodeDownload /></AdminRoute>} />
-      <Route path="/admin/live-board" element={<AdminRoute><LiveBoard /></AdminRoute>} />
-      <Route path="/admin/incidents" element={<AdminRoute><IncidentManagement /></AdminRoute>} />
-      <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />
-      <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
-      <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />
-      <Route path="/admin/reports" element={<AdminRoute><Reports /></AdminRoute>} />
-      <Route path="/admin/shift-templates" element={<AdminRoute><ShiftTemplates /></AdminRoute>} />
-      <Route path="/admin/schedule" element={<AdminRoute><ScheduleManagement /></AdminRoute>} />
-      <Route path="/admin/leave-requests" element={<AdminRoute><LeaveManagement /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />
+        <Route path="/admin/routes" element={<AdminRoute><RoutesManagement /></AdminRoute>} />
+        <Route path="/admin/qr-codes" element={<AdminRoute><QRCodeDownload /></AdminRoute>} />
+        <Route path="/admin/live-board" element={<AdminRoute><LiveBoard /></AdminRoute>} />
+        <Route path="/admin/incidents" element={<AdminRoute><IncidentManagement /></AdminRoute>} />
+        <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />
+        <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
+        <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />
+        <Route path="/admin/reports" element={<AdminRoute><Reports /></AdminRoute>} />
+        <Route path="/admin/shift-templates" element={<AdminRoute><ShiftTemplates /></AdminRoute>} />
+        <Route path="/admin/schedule" element={<AdminRoute><ScheduleManagement /></AdminRoute>} />
+        <Route path="/admin/leave-requests" element={<AdminRoute><LeaveManagement /></AdminRoute>} />
 
-      <Route path="/" element={<Navigate to="/login" replace />} />
-    </Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children, useShell = true }: { children: React.ReactNode; useShell?: boolean }) {
   const { user, loading } = useAuth()
 
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mb-4"></div>
-        <p className="text-gray-600">Loading...</p>
-      </div>
-    )
+    return <PageFallback />
   }
 
   if (!user) {
@@ -82,7 +91,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />
   }
 
-  return <>{children}</>
+  return useShell ? <AppShell role="guard">{children}</AppShell> : <>{children}</>
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -90,12 +99,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mb-4"></div>
-        <p className="text-gray-600">Loading...</p>
-      </div>
-    )
+    return <PageFallback />
   }
 
   if (!user) {
@@ -106,7 +110,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/guard" replace />
   }
 
-  return <>{children}</>
+  return <AppShell role="admin">{children}</AppShell>
 }
 
 export default App

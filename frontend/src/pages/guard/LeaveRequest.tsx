@@ -1,6 +1,5 @@
 import { format } from 'date-fns';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { apiClient as api } from '../../api/client';
 
 export default function GuardLeaveRequest() {
@@ -32,21 +31,15 @@ export default function GuardLeaveRequest() {
   };
 
   return (
-    <div className="min-h-screen bg-page text-white p-6">
+    <div className="bg-page text-white px-4 py-6 sm:px-6">
       <div className="max-w-2xl mx-auto">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
               Request Leave
-            </h1>
-            <p className="text-gray-400 mt-1">Submit a leave request for approval</p>
+            </h2>
+            <p className="text-slate-400 text-sm mt-1">Submit a leave request for approval</p>
           </div>
-          <Link
-            to="/guard"
-            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
-          >
-            ← Back
-          </Link>
         </div>
 
         <div className="bg-card rounded-xl p-6">

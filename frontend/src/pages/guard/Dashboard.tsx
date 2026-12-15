@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
 import { apiClient } from '../../api/client'
-import { useAuth } from '../../hooks/useAuth'
 import { scanQueue } from '../../utils/offlineQueue'
 
 export default function GuardDashboard() {
   const navigate = useNavigate()
-  const { logout } = useAuth()
   const [currentTime, setCurrentTime] = useState(new Date())
 
   useEffect(() => {
@@ -75,33 +73,14 @@ export default function GuardDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page pb-20">
-      {/* Background Glows */}
-
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-                Guard Dashboard
-              </h1>
-              <p className="text-slate-400 text-sm mt-1">Welcome back, ready for patrol</p>
-            </div>
-            <button
-              onClick={logout}
-              className="flex items-center px-4 py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg transition-colors"
-            >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
-          </div>
+    <div className="bg-page">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+            Guard Dashboard
+          </h2>
+          <p className="text-slate-400 text-sm mt-1">Welcome back, ready for patrol</p>
         </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Current Time */}
         <div className="card  mb-6 text-center">
           <div className="text-5xl font-bold text-slate-50 mb-2 font-mono">
@@ -251,7 +230,7 @@ export default function GuardDashboard() {
         )}
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
           <Link
             to="/guard/incidents"
             className="card  hover:scale-105 transition-transform duration-300 group"

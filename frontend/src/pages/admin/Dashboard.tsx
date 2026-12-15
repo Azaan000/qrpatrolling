@@ -92,32 +92,17 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
-
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-50">
-                Admin Dashboard
-              </h1>
-              <p className="text-sm text-slate-400 mt-1 flex items-center">
-                <span className="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span>
-                Welcome back, <span className="font-semibold text-red-400 ml-1">{user?.name}</span>
-              </p>
-            </div>
-            <button onClick={logout} className="btn btn-secondary">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
-          </div>
+    <div className="bg-page">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
+            Admin Dashboard
+          </h2>
+          <p className="text-sm text-slate-400 mt-1 flex items-center">
+            <span className="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span>
+            Welcome back, <span className="font-semibold text-red-400 ml-1">{user?.name}</span>
+          </p>
         </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <Link to="/admin/guards/approval" className="stat-card group cursor-pointer">
@@ -429,7 +414,43 @@ export default function AdminDashboard() {
               </svg>
               Recent Patrol Rounds
             </h2>
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3">
+              {recentRounds.slice(0, 8).map((round: any) => (
+                <div
+                  key={round.id}
+                  onClick={() => {
+                    setSelectedRoundId(round.id)
+                    mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
+                  className={`p-4 rounded-xl border border-border bg-page/60 cursor-pointer transition-colors ${
+                    selectedRoundId === round.id ? 'ring-1 ring-accent border-accent/60 bg-accent/10' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-mono text-accent font-semibold">#{round.id}</span>
+                    <span className={`badge ${
+                      round.status === 'complete' ? 'badge-success' :
+                      round.status === 'open' ? 'badge-primary' :
+                      round.status === 'missed' ? 'badge-danger' :
+                      round.status === 'scheduled' ? 'badge-purple' :
+                      'badge-warning'
+                    }`}>
+                      {round.status}
+                    </span>
+                  </div>
+                  <div className="text-sm font-medium text-slate-100">
+                    {round.actual_guard?.name || round.assigned_guard?.name || 'N/A'}
+                  </div>
+                  <div className="text-xs text-slate-400 mt-1">
+                    {new Date(round.scheduled_for).toLocaleString()}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="table-premium">
                 <thead>
                   <tr>

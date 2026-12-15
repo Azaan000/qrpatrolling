@@ -30,7 +30,6 @@ const adminNavItems = [
 
 const guardNavItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/guard' },
-  { icon: MapPin, label: 'Patrol', path: '/guard/patrol' },
   { icon: AlertTriangle, label: 'Incidents', path: '/guard/incidents' },
   { icon: FileText, label: 'Leave', path: '/guard/leave-request' },
 ]
@@ -82,7 +81,7 @@ export function AppShell({ children, role }: AppShellProps) {
                   key={item.path}
                   to={item.path}
                   className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-colors min-w-[64px] ${
-                    active ? 'text-accent bg-accent/10' : 'text-slate-400 hover:text-slate-300 hover:bg-card'
+                    active ? 'text-accent bg-accent/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
@@ -101,7 +100,7 @@ export function AppShell({ children, role }: AppShellProps) {
   return (
     <div className="min-h-dvh bg-page flex">
       {/* Sidebar - desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-card border-r border-border">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:sticky lg:top-0 lg:h-dvh bg-card border-r border-border shrink-0">
         <div className="p-6 border-b border-border">
           <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
           <p className="text-sm text-slate-400 mt-1">Admin Panel</p>
@@ -117,7 +116,7 @@ export function AppShell({ children, role }: AppShellProps) {
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   active
                     ? 'bg-accent text-page font-semibold'
-                    : 'text-slate-300 hover:text-slate-50 hover:bg-card'
+                    : 'text-slate-300 hover:text-slate-50 hover:bg-slate-800/60'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -135,7 +134,7 @@ export function AppShell({ children, role }: AppShellProps) {
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-card transition-colors"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800/60 transition-colors"
           >
             <Icon icon={LogOut} size={20} aria-hidden={true} />
             <span>Logout</span>
@@ -196,7 +195,7 @@ export function AppShell({ children, role }: AppShellProps) {
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-card transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800/60 transition-colors"
               >
                 <Icon icon={LogOut} size={20} aria-hidden={true} />
                 <span>Logout</span>

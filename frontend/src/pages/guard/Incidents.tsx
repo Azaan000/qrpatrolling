@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { incidentsApi } from '../../api/incidents'
-import { useAuth } from '../../hooks/useAuth'
 
 const severityColors = {
   low: 'bg-cyan-500/10 text-accent border-accent/30',
@@ -19,7 +17,6 @@ const statusColors = {
 }
 
 export default function GuardIncidents() {
-  const { logout } = useAuth()
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
 
   const { data: incidentsData, isLoading } = useQuery({
@@ -33,43 +30,18 @@ export default function GuardIncidents() {
   const myIncidents = incidents.filter(inc => inc.status !== 'closed')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page pb-20">
-      {/* Background Glows */}
-
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/guard"
-                className="text-accent hover:text-accent transition-colors"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-              </Link>
-              <div>
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-                  My Incidents
-                </h1>
-                <p className="text-slate-400 text-sm mt-1">Issues you've reported</p>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              className="px-4 py-2 bg-slate-700/50 hover:bg-slate-700 text-white rounded-lg transition-colors"
-            >
-              Logout
-            </button>
-          </div>
+    <div className="bg-page">
+      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+            My Incidents
+          </h2>
+          <p className="text-slate-400 text-sm mt-1">Issues you've reported</p>
         </div>
-      </header>
 
-      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Filter */}
-        <div className="card  mb-6">
-          <div className="flex items-center gap-2">
+        <div className="card mb-6">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setSelectedStatus('all')}
               className={`px-4 py-2 rounded-lg font-semibold transition-colors ${

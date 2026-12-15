@@ -279,10 +279,10 @@ export default function PatrolRound() {
 
   if (!roundStatus) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-page">
+      <div className="min-h-dvh flex items-center justify-center bg-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading patrol round...</p>
+          <p className="text-slate-400">Loading patrol round...</p>
         </div>
       </div>
     )

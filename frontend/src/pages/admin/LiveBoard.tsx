@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
@@ -13,7 +11,6 @@ interface SSEEvent {
 }
 
 export default function LiveBoard() {
-  const { logout } = useAuth()
   const queryClient = useQueryClient()
   const [events, setEvents] = useState<SSEEvent[]>([])
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
@@ -132,41 +129,16 @@ export default function LiveBoard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
 
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/admin"
-                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Back
-              </Link>
-              <div>
-                <h1 className="text-3xl font-bold text-slate-50">
-                  Live Monitoring Board
-                </h1>
-                <p className="text-sm text-slate-400 mt-1 flex items-center">
-                  <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-success animate-pulse' : 'bg-red-500'}`}></span>
-                  {connected ? 'Connected' : 'Disconnected'} - Real-time patrol tracking
-                </p>
-              </div>
-            </div>
-            <button onClick={logout} className="btn btn-secondary">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
-          </div>
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
+            Live Monitoring Board
+          </h2>
+          <p className="text-sm text-slate-400 mt-1 flex items-center">
+            <span className={`w-2 h-2 rounded-full mr-2 ${connected ? 'bg-success animate-pulse' : 'bg-red-500'}`}></span>
+            {connected ? 'Connected' : 'Disconnected'} - Real-time patrol tracking
+          </p>
         </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Stats Row */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <div className="stat-card">

@@ -264,7 +264,63 @@ export default function Reports() {
               </svg>
               Conducted Patrol Log & Compliance Breakdown
             </h2>
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3">
+              {reports.map((report, idx) => (
+                <div key={idx} className="p-4 rounded-xl border border-border bg-page/60 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-white">{report.guard_name}</div>
+                      <div className="text-xs text-slate-400">{report.date}</div>
+                    </div>
+                    {report.guard_id && (
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-cyan-500/20 text-accent border border-accent/30">
+                        {report.guard_id}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs bg-card/60 rounded-lg p-2.5 border border-border/50">
+                    <div>
+                      <div className="text-slate-400">Rounds</div>
+                      <div className="font-bold text-emerald-400 mt-0.5">
+                        {report.rounds_completed}
+                        {report.total_rounds && report.total_rounds > report.rounds_completed ? `/${report.total_rounds}` : ''}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Scanned</div>
+                      <div className="font-bold text-slate-200 mt-0.5">{report.checkpoints_scanned}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Missed</div>
+                      <div className={`font-bold mt-0.5 ${report.missed_checkpoints > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+                        {report.missed_checkpoints}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 bg-slate-700/60 rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`h-2 rounded-full ${
+                          report.completion_rate >= 90 ? 'bg-emerald-500' :
+                          report.completion_rate >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${Math.min(100, report.completion_rate)}%` }}
+                      ></div>
+                    </div>
+                    <span className={`text-xs font-bold ${
+                      report.completion_rate >= 90 ? 'text-emerald-400' :
+                      report.completion_rate >= 50 ? 'text-amber-400' : 'text-rose-400'
+                    }`}>
+                      {report.completion_rate.toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-700/50">
                 <thead className="bg-card/60">
                   <tr>

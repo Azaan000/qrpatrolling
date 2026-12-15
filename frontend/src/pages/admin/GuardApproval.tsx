@@ -70,70 +70,77 @@ export default function GuardApproval() {
   }
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
+    return (
+      <div className="min-h-dvh bg-page flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+          <p className="text-slate-400">Loading pending approvals...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-page">
-      <header className="bg-white dark:bg-card shadow">
+    <div className="min-h-dvh bg-page">
+      <header className="bg-card/80 backdrop-blur-sm border-b border-border sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center">
-            <Link to="/admin" className="text-danger-500 hover:text-danger-600 mr-4">
+            <Link to="/admin" className="text-slate-300 hover:text-accent transition-colors mr-4 font-medium">
               ← Back
             </Link>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-50">
               Pending Guard Approvals
             </h1>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
         {pendingGuards && pendingGuards.length > 0 ? (
           <div className="card">
             <div className="space-y-4">
               {pendingGuards.map((guard) => (
                 <div
                   key={guard.id}
-                  className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600"
+                  className="p-4 bg-page/60 rounded-xl border border-border"
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <span className="text-sm font-bold text-cyan-600 dark:text-accent font-mono bg-cyan-50 dark:bg-cyan-900/30 px-2 py-1 rounded">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-3 mb-2">
+                        <span className="text-sm font-bold text-accent font-mono bg-accent/10 border border-accent/30 px-2 py-1 rounded">
                           {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
                         </span>
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                        <h3 className="text-lg font-bold text-slate-50">
                           {guard.name}
                         </h3>
                       </div>
-                      <div className="mt-2 space-y-1 text-sm text-gray-700 dark:text-gray-300">
-                        <p>
-                          <span className="font-medium">Email:</span> {guard.email}
+                      <div className="mt-2 space-y-1 text-sm text-slate-300">
+                        <p className="break-all">
+                          <span className="font-medium text-slate-400">Email:</span> {guard.email}
                         </p>
                         {guard.phone && (
                           <p>
-                            <span className="font-medium">Phone:</span> {guard.phone}
+                            <span className="font-medium text-slate-400">Phone:</span> {guard.phone}
                           </p>
                         )}
                         <p>
-                          <span className="font-medium">Applied:</span>{' '}
+                          <span className="font-medium text-slate-400">Applied:</span>{' '}
                           {new Date(guard.created_at).toLocaleString()}
                         </p>
                       </div>
                     </div>
-                    <div className="ml-4 flex gap-2">
+                    <div className="flex gap-2 sm:ml-4 shrink-0">
                       <button
                         onClick={() => handleApprove(guard.id, guard.name)}
                         disabled={approveMutation.isPending}
-                        className="btn btn-success text-sm py-2"
+                        className="btn btn-success flex-1 sm:flex-initial text-sm py-2 px-4"
                       >
                         ✓ Approve
                       </button>
                       <button
                         onClick={() => handleReject(guard.id, guard.name)}
                         disabled={rejectMutation.isPending}
-                        className="btn btn-danger text-sm py-2"
+                        className="btn btn-danger flex-1 sm:flex-initial text-sm py-2 px-4"
                       >
                         ✗ Reject
                       </button>
@@ -146,7 +153,7 @@ export default function GuardApproval() {
         ) : (
           <div className="card text-center py-12">
             <svg
-              className="w-16 h-16 mx-auto text-gray-400 mb-4"
+              className="w-16 h-16 mx-auto text-slate-500 mb-4"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -158,10 +165,10 @@ export default function GuardApproval() {
                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+            <h2 className="text-xl font-bold text-slate-50 mb-2">
               No Pending Approvals
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-slate-400">
               All guard applications have been processed
             </p>
           </div>
