@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { apiClient } from '../api/client'
+import { apiClient, refreshAccessToken } from '../api/client'
 
 interface SSEEvent {
   type: string
@@ -40,8 +40,8 @@ export function useSSE(options: UseSSEOptions = {}) {
         return
       }
 
-      // Parse the token to get the base URL
-      const baseURL = apiClient.defaults.baseURL || 'http://localhost:5000'
+      // Parse the base URL
+      const baseURL = (apiClient.defaults.baseURL || '/api').replace(/\/$/, '')
       const sseUrl = `${baseURL}/events?token=${encodeURIComponent(token)}`
 
       // Close existing connection
@@ -83,19 +83,35 @@ export function useSSE(options: UseSSEOptions = {}) {
         onEvent?.({ type: 'round_ended', data })
       })
 
+      eventSource.addEventListener('incident_reported', (e) => {
+        const data = JSON.parse(e.data)
+        onEvent?.({ type: 'incident_reported', data })
+      })
+
+      eventSource.addEventListener('incident_updated', (e) => {
+        const data = JSON.parse(e.data)
+        onEvent?.({ type: 'incident_updated', data })
+      })
+
       // Handle errors
       eventSource.onerror = (error) => {
         console.error('SSE error:', error)
         setIsConnected(false)
         onError?.(error)
+        eventSource.close()
 
-        // Auto-reconnect
+        // Auto-reconnect (refresh token first in case access_token expired)
         if (autoReconnect && shouldConnectRef.current) {
           if (reconnectTimeoutRef.current) {
-            clearTimeout(reconnectTimeoutRef.current)
+            window.clearTimeout(reconnectTimeoutRef.current)
           }
-          reconnectTimeoutRef.current = setTimeout(() => {
+          reconnectTimeoutRef.current = window.setTimeout(async () => {
             console.log('SSE reconnecting...')
+            try {
+              await refreshAccessToken()
+            } catch {
+              // Keep existing token if refresh unavailable
+            }
             connect()
           }, reconnectDelay)
         }
@@ -149,6 +165,7 @@ export function useSSE(options: UseSSEOptions = {}) {
     return () => {
       disconnect()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return {

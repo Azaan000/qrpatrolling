@@ -78,14 +78,45 @@ export const roundsApi = {
     return response.data
   },
 
-  scanCheckpoint: async (roundId: number, data: {
+  scanCheckpoint: async (_roundId: number, data: {
     qr_code: string
     latitude?: number
     longitude?: number
     notes?: string
   }): Promise<Scan> => {
-    const response = await apiClient.post(`/rounds/${roundId}/scan`, data)
-    return response.data
+    let token = ''
+    let nonce = ''
+    let checkpointId: string | number = ''
+
+    const raw = data.qr_code.trim()
+    try {
+      const parsed = raw.startsWith('{') ? JSON.parse(raw) : null
+      if (parsed) {
+        token = parsed.token || parsed.t || ''
+        nonce = parsed.nonce || parsed.n || ''
+        checkpointId = parsed.checkpoint_id || parsed.cp || ''
+      } else {
+        const url = new URL(raw, window.location.origin)
+        token = url.searchParams.get('t') || url.searchParams.get('token') || ''
+        nonce = url.searchParams.get('n') || url.searchParams.get('nonce') || ''
+        checkpointId = url.searchParams.get('cp') || url.searchParams.get('checkpoint_id') || ''
+      }
+    } catch {
+      // Fallback: leave empty so server returns a clear 400 error
+    }
+
+    const idempotencyKey = `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
+    const response = await apiClient.post('/rounds/scan', {
+      token,
+      nonce,
+      checkpoint_id: checkpointId,
+      idempotency_key: idempotencyKey,
+      client_time: new Date().toISOString(),
+      latitude: data.latitude,
+      longitude: data.longitude,
+      notes: data.notes,
+    })
+    return response.data.scan || response.data
   },
 
   endRound: async (roundId: number): Promise<Round> => {

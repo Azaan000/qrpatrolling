@@ -4,7 +4,7 @@ from collections import defaultdict
 from flask import Blueprint, Response, request, jsonify
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, decode_token
 from app.auth.decorators import get_current_user
-from app.models.user import User
+from app.models.user import User, UserRole, UserStatus
 from app.extensions import limiter
 import queue
 import threading
@@ -148,6 +148,8 @@ def stream_events():
 
     if not user:
         return jsonify({"error": "User not found"}), 404
+    if user.status != UserStatus.approved:
+        return jsonify({"error": "Account not active"}), 403
 
     client_id = get_client_id()
     register_client(client_id, user.site_id, user.id)
@@ -199,7 +201,6 @@ def stream_events():
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
-            "Access-Control-Allow-Origin": "*",
             "Connection": "keep-alive",
         },
     )
@@ -213,7 +214,7 @@ def get_connection_stats():
         verify_jwt_in_request()
         user = get_current_user()
 
-        if not user or user.role != 'admin':
+        if not user or user.role != UserRole.admin:
             return jsonify({"error": "Admin access required"}), 403
 
         stats = get_stats()

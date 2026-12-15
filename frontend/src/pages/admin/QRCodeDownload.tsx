@@ -17,7 +17,9 @@ export default function QRCodeDownload() {
   const { data: qrData, isLoading } = useQuery({
     queryKey: ['qrData'],
     queryFn: async () => {
-      const response = await apiClient.get('/checkpoints/qr-data')
+      const response = await apiClient.get('/checkpoints/qr-data', {
+        params: { host: window.location.origin },
+      })
       return response.data.checkpoints as QRCodeData[]
     },
   })
@@ -41,6 +43,7 @@ export default function QRCodeDownload() {
   const handleDownloadPDF = async () => {
     try {
       const response = await apiClient.get('/checkpoints/qr-sheet', {
+        params: { host: window.location.origin },
         responseType: 'blob',
       })
       const url = window.URL.createObjectURL(new Blob([response.data]))

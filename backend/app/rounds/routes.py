@@ -54,7 +54,7 @@ def list_rounds():
             d = datetime.strptime(date_str, "%Y-%m-%d")
             query = query.filter(
                 Round.scheduled_for >= d,
-                Round.scheduled_for < d.replace(hour=23, minute=59),
+                Round.scheduled_for < d + timedelta(days=1),
             )
         except ValueError:
             pass
@@ -78,7 +78,11 @@ def get_round(round_id):
         return jsonify({"error": "Authentication required"}), 401
 
     user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     round_obj = Round.query.get_or_404(round_id)
+    if round_obj.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     from app.models.user import UserRole
     if user.role == UserRole.guard:
@@ -165,9 +169,9 @@ def scan_checkpoint():
                 qr_condition_reported=scan_details.get("qr_condition_reported"),
             )
 
-            # Calculate sequence validation
-            if result.round:
-                scans_before = Scan.query.filter_by(round_id=result.round.id).filter(
+            # Calculate sequence validation (skip for closing CP1 scan)
+            if result.round and result.action not in ("round_complete", "round_incomplete"):
+                scans_before = Scan.query.filter_by(round_id=result.round.id, valid=True).filter(
                     Scan.server_time < result.scan.server_time
                 ).count()
 
@@ -254,8 +258,8 @@ def get_current_round():
         active=True
     ).order_by(Checkpoint.order).all()
 
-    # Get scans for this round
-    scans = round_obj.scans.order_by(Scan.server_time).all()
+    # Get valid scans for this round
+    scans = round_obj.scans.filter_by(valid=True).order_by(Scan.server_time).all()
     scanned_checkpoint_ids = [s.checkpoint_id for s in scans]
 
     # Determine next checkpoint
@@ -343,8 +347,13 @@ def end_round(round_id):
     if round_obj.status not in [RoundStatus.open, RoundStatus.in_progress]:
         return jsonify({"error": "Round is not active"}), 400
 
-    # Count scanned checkpoints
-    scans_count = round_obj.scans.count()
+    # Count distinct valid scanned checkpoints
+    scans_count = (
+        db.session.query(db.func.count(db.func.distinct(Scan.checkpoint_id)))
+        .filter(Scan.round_id == round_obj.id, Scan.valid == True)
+        .scalar()
+        or 0
+    )
     total_checkpoints = Checkpoint.query.filter_by(
         site_id=user.site_id,
         active=True

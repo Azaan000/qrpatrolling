@@ -8,7 +8,7 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from app.extensions import db
 from app.models.checkpoint import Checkpoint
-from app.auth.decorators import require_admin
+from app.auth.decorators import require_admin, get_current_user
 from app.qr import generate_qr_image, get_or_create_stable_nonce, sign_checkpoint_token
 
 checkpoints_bp = Blueprint("checkpoints", __name__)
@@ -16,21 +16,39 @@ checkpoints_bp = Blueprint("checkpoints", __name__)
 
 @checkpoints_bp.route("/checkpoints", methods=["GET"])
 def list_checkpoints():
-    site_id = request.headers.get("X-Site-Id") or 1
-    checkpoints = Checkpoint.query.filter_by(site_id=site_id, active=True).order_by(Checkpoint.order).all()
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    checkpoints = Checkpoint.query.filter_by(site_id=user.site_id, active=True).order_by(Checkpoint.order).all()
     return jsonify({"checkpoints": [cp.to_dict() for cp in checkpoints]})
 
 
 @checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["GET"])
 def get_checkpoint(cp_id):
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Authentication required"}), 401
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     cp = Checkpoint.query.get_or_404(cp_id)
+    if cp.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
     return jsonify(cp.to_dict())
 
 
 @checkpoints_bp.route("/checkpoints", methods=["POST"])
 @require_admin
 def create_checkpoint():
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    site_id = user.site_id
     data = request.get_json(silent=True) or {}
 
     # Check for required fields
@@ -40,11 +58,20 @@ def create_checkpoint():
     # Check for duplicate QR code
     existing = Checkpoint.query.filter_by(site_id=site_id, qr_code=data["qr_code"]).first()
     if existing:
-        return jsonify({"error": "QR code already exists"}), 400
+        return jsonify({"error": "QR code already exists"}), 409
+
+    order = data.get("sequence", data.get("order"))
+    if order is None:
+        max_order = db.session.query(db.func.max(Checkpoint.order)).filter_by(site_id=site_id).scalar() or 0
+        order = max_order + 1
+    else:
+        existing_order = Checkpoint.query.filter_by(site_id=site_id, order=order).first()
+        if existing_order:
+            return jsonify({"error": f"Checkpoint sequence {order} already exists"}), 409
 
     cp = Checkpoint(
         site_id=site_id,
-        order=data.get("sequence", data.get("order", 1)),
+        order=order,
         name=data["name"],
         qr_code=data["qr_code"],
         area=data.get("area", ""),
@@ -65,20 +92,27 @@ def create_checkpoint():
 @checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["PATCH", "PUT"])
 @require_admin
 def update_checkpoint(cp_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     cp = Checkpoint.query.get_or_404(cp_id)
+    if cp.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
     data = request.get_json(silent=True) or {}
 
     # Check for duplicate QR code if changing
     if "qr_code" in data and data["qr_code"] != cp.qr_code:
         existing = Checkpoint.query.filter_by(site_id=cp.site_id, qr_code=data["qr_code"]).first()
         if existing:
-            return jsonify({"error": "QR code already exists"}), 400
+            return jsonify({"error": "QR code already exists"}), 409
 
-    # Update fields
-    if "sequence" in data:
-        cp.order = data["sequence"]
-    if "order" in data:
-        cp.order = data["order"]
+    new_order = data.get("sequence", data.get("order"))
+    if new_order is not None and new_order != cp.order:
+        existing_order = Checkpoint.query.filter_by(site_id=cp.site_id, order=new_order).first()
+        if existing_order:
+            return jsonify({"error": f"Checkpoint sequence {new_order} already exists"}), 409
+        cp.order = new_order
+
     if "name" in data:
         cp.name = data["name"]
     if "qr_code" in data:
@@ -103,7 +137,12 @@ def update_checkpoint(cp_id):
 @checkpoints_bp.route("/checkpoints/<int:cp_id>", methods=["DELETE"])
 @require_admin
 def delete_checkpoint(cp_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     cp = Checkpoint.query.get_or_404(cp_id)
+    if cp.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
     # Soft delete
     cp.active = False
     db.session.commit()
@@ -111,8 +150,14 @@ def delete_checkpoint(cp_id):
 
 
 @checkpoints_bp.route("/checkpoints/<int:cp_id>/qr", methods=["GET"])
+@require_admin
 def get_checkpoint_qr(cp_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     cp = Checkpoint.query.get_or_404(cp_id)
+    if cp.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
     host = request.args.get("host", "http://localhost:5173")
     png_data = generate_qr_image(cp, host)
     return send_file(BytesIO(png_data), mimetype="image/png")
@@ -121,17 +166,25 @@ def get_checkpoint_qr(cp_id):
 @checkpoints_bp.route("/checkpoints/<int:cp_id>/regenerate-token", methods=["POST"])
 @require_admin
 def regenerate_token(cp_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     cp = Checkpoint.query.get_or_404(cp_id)
+    if cp.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
     cp.token_secret = secrets.token_hex(32)
     db.session.commit()
     return jsonify({"checkpoint": {"id": cp.id, "token_secret": "regenerated"}})
 
 
 @checkpoints_bp.route("/checkpoints/qr-sheet", methods=["GET"])
+@require_admin
 def get_qr_sheet():
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     host = request.args.get("host", "http://localhost:5173")
-    checkpoints = Checkpoint.query.filter_by(site_id=site_id).order_by(Checkpoint.order).all()
+    checkpoints = Checkpoint.query.filter_by(site_id=user.site_id, active=True).order_by(Checkpoint.order).all()
 
     buffer = BytesIO()
     c = canvas.Canvas(buffer, pagesize=A4)
@@ -166,16 +219,15 @@ def get_qr_sheet():
 
 
 @checkpoints_bp.route("/checkpoints/qr-data", methods=["GET"])
+@require_admin
 def get_qr_data():
     """Get QR code data as base64 for all checkpoints"""
-    try:
-        verify_jwt_in_request()
-    except Exception:
-        return jsonify({"error": "Authentication required"}), 401
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
 
-    site_id = request.headers.get("X-Site-Id") or 1
     host = request.args.get("host", "http://localhost:5173")
-    checkpoints = Checkpoint.query.filter_by(site_id=site_id, active=True).order_by(Checkpoint.order).all()
+    checkpoints = Checkpoint.query.filter_by(site_id=user.site_id, active=True).order_by(Checkpoint.order).all()
 
     result = []
     for cp in checkpoints:

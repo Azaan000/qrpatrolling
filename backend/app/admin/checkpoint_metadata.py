@@ -20,6 +20,8 @@ def get_checkpoint_metadata(checkpoint_id):
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     metadata = CheckpointMetadata.query.filter_by(checkpoint_id=checkpoint_id).first()
 
@@ -45,6 +47,8 @@ def update_checkpoint_metadata(checkpoint_id):
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     metadata = CheckpointMetadata.query.filter_by(checkpoint_id=checkpoint_id).first()
 
@@ -52,7 +56,7 @@ def update_checkpoint_metadata(checkpoint_id):
         metadata = CheckpointMetadata(checkpoint_id=checkpoint_id)
         db.session.add(metadata)
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     # Update fields
     if "qr_code_condition" in data:
@@ -100,8 +104,10 @@ def update_checkpoint_instructions(checkpoint_id):
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     if "instructions" in data:
         checkpoint.instructions = data["instructions"]
@@ -124,14 +130,16 @@ def get_checkpoint_statistics(checkpoint_id):
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     # Get scan statistics
     total_scans = Scan.query.filter_by(checkpoint_id=checkpoint_id, valid=True).count()
 
-    # Get recent scans with notes
-    recent_scans = db.session.query(Scan).join(
-        db.aliased(db.session.query(Scan.id).order_by(Scan.server_time.desc()).limit(10).subquery())
-    ).filter(Scan.checkpoint_id == checkpoint_id).all()
+    # Get recent scans
+    recent_scans = Scan.query.filter_by(
+        checkpoint_id=checkpoint_id
+    ).order_by(Scan.server_time.desc()).limit(10).all()
 
     # Get incidents
     total_incidents = Incident.query.filter_by(checkpoint_id=checkpoint_id).count()
@@ -167,6 +175,8 @@ def get_checkpoint_notes_history(checkpoint_id):
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     # Get scans with details that have notes
     from app.models import ScanDetail
@@ -212,6 +222,7 @@ def get_maintenance_due():
     due_checkpoints = db.session.query(Checkpoint, CheckpointMetadata).join(
         CheckpointMetadata, Checkpoint.id == CheckpointMetadata.checkpoint_id
     ).filter(
+        Checkpoint.site_id == user.site_id,
         CheckpointMetadata.next_maintenance_date <= today
     ).all()
 
@@ -243,6 +254,7 @@ def get_damaged_qr_codes():
     damaged_checkpoints = db.session.query(Checkpoint, CheckpointMetadata).join(
         CheckpointMetadata, Checkpoint.id == CheckpointMetadata.checkpoint_id
     ).filter(
+        Checkpoint.site_id == user.site_id,
         CheckpointMetadata.qr_code_condition.in_(["damaged", "faded"])
     ).all()
 

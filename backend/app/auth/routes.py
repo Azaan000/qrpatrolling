@@ -59,9 +59,24 @@ def register():
         invited_by = None
         # Check invite code
         if invite_code:
-            inviter = User.query.filter_by(invite_code=invite_code, site_id=site.id).first()
-            if inviter and inviter.role == UserRole.admin:
-                invited_by = inviter.id
+            invited_record = User.query.filter_by(invite_code=invite_code, site_id=site.id).first()
+            if invited_record and invited_record.role == UserRole.admin:
+                invited_by = invited_record.id
+            elif (
+                invited_record
+                and invited_record.role == UserRole.guard
+                and invited_record.status == UserStatus.pending
+                and (invited_record.email or "").endswith("@invited.local")
+            ):
+                # Claim pre-created invited guard record
+                invited_record.name = name
+                invited_record.email = email if email else None
+                if phone:
+                    invited_record.phone = phone
+                invited_record.set_password(password)
+                invited_record.invite_code = None
+                db.session.commit()
+                return jsonify({"user": invited_record.to_dict(), "message": "Account pending approval"}), 201
             # Still pending — admin must approve
 
     user = User(
@@ -108,6 +123,8 @@ def login():
     if not user or not user.check_password(password):
         return jsonify({"error": "Invalid email or password"}), 401
 
+    if user.status == UserStatus.pending:
+        return jsonify({"error": "Account pending approval"}), 403
     if user.status == UserStatus.rejected:
         return jsonify({"error": "Account rejected"}), 403
     if user.status == UserStatus.inactive:
@@ -142,6 +159,8 @@ def refresh():
     user = User.query.get(user_id)
     if not user:
         return jsonify({"error": "User not found"}), 404
+    if user.status != UserStatus.approved:
+        return jsonify({"error": "Account not active"}), 403
 
     tokens = rotate_refresh_token(jti, user)
     return jsonify({
@@ -174,6 +193,8 @@ def me():
     user = User.query.get(user_id)
     if not user:
         return jsonify({"error": "User not found"}), 404
+    if user.status != UserStatus.approved:
+        return jsonify({"error": "Account not active"}), 403
     user.last_seen_at = datetime.utcnow()
     db.session.commit()
     return jsonify({"user": user.to_dict()})

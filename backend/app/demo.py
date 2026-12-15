@@ -69,7 +69,7 @@ def simulate_round():
         must_start_by=start_time + timedelta(minutes=15),
         status=RoundStatus.in_progress,
         started_at=start_time,
-        notes="Demo simulation"
+        is_demo=True,
     )
     db.session.add(new_round)
     db.session.flush()
@@ -80,14 +80,14 @@ def simulate_round():
 
     for i, checkpoint in enumerate(checkpoints):
         # Generate realistic token and nonce
-        token, nonce = sign_checkpoint_token(checkpoint.id, checkpoint.token_secret)
+        token, nonce = sign_checkpoint_token(checkpoint)
 
         # Record nonce as used
         qr_nonce = QrNonce(
             nonce=nonce,
             checkpoint_id=checkpoint.id,
-            guard_id=guard_id,
-            used_at=current_time
+            used=True,
+            expires_at=current_time + timedelta(hours=48),
         )
         db.session.add(qr_nonce)
 

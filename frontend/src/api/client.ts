@@ -25,21 +25,28 @@ const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh']
 // Shared so that simultaneous 401s trigger only one refresh request
 let refreshPromise: Promise<string> | null = null
 
-async function refreshAccessToken(): Promise<string> {
-  const refreshToken = localStorage.getItem('refresh_token')
-  if (!refreshToken) throw new Error('No refresh token stored')
+export async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise
+  const run = (async () => {
+    const refreshToken = localStorage.getItem('refresh_token')
+    if (!refreshToken) throw new Error('No refresh token stored')
 
-  const response = await axios.post(
-    `${API_BASE_URL}/auth/refresh`,
-    {},
-    { headers: { Authorization: `Bearer ${refreshToken}` } }
-  )
-  const { access_token, refresh_token: newRefresh } = response.data
-  localStorage.setItem('access_token', access_token)
-  if (newRefresh) {
-    localStorage.setItem('refresh_token', newRefresh)
-  }
-  return access_token
+    const response = await axios.post(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      { headers: { Authorization: `Bearer ${refreshToken}` } }
+    )
+    const { access_token, refresh_token: newRefresh } = response.data
+    localStorage.setItem('access_token', access_token)
+    if (newRefresh) {
+      localStorage.setItem('refresh_token', newRefresh)
+    }
+    return access_token
+  })().finally(() => {
+    refreshPromise = null
+  })
+  refreshPromise = run
+  return run
 }
 
 // Handle token refresh

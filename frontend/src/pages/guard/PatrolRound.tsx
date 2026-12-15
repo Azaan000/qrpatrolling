@@ -33,9 +33,9 @@ export default function PatrolRound() {
     onEvent: (event) => {
       // Refetch round status when scan events occur
       if (event.type === 'scan' || event.type === 'scan_recorded') {
-        // Check if this scan is for our current round
         const scanData = event.data
-        if (scanData.round_id === Number(roundId)) {
+        const eventRoundId = scanData?.scan?.round_id ?? scanData?.round?.id ?? scanData?.round_id
+        if (eventRoundId === Number(roundId)) {
           refetch()
         }
       }
@@ -43,7 +43,8 @@ export default function PatrolRound() {
       // Handle round ended event
       if (event.type === 'round_ended') {
         const roundData = event.data
-        if (roundData.round_id === Number(roundId)) {
+        const eventRoundId = roundData?.round?.id ?? roundData?.round_id
+        if (eventRoundId === Number(roundId)) {
           refetch()
         }
       }

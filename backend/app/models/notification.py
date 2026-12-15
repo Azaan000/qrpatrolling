@@ -55,7 +55,7 @@ class Notification(db.Model):
     delivered_at = db.Column(db.DateTime, nullable=True)
 
     # Relationships
-    site = db.relationship('Site', backref='site_notifications')
+    site = db.relationship('Site', back_populates='notifications')
     round = db.relationship('Round', backref='round_notifications', foreign_keys=[round_id])
     checkpoint = db.relationship('Checkpoint', backref='checkpoint_notifications', foreign_keys=[checkpoint_id])
     guard = db.relationship('User', backref='guard_notifications', foreign_keys=[guard_id])

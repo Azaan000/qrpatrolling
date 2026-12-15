@@ -5,7 +5,7 @@ from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 from app.extensions import db
 from app.models.user import User, UserRole, UserStatus
 from app.models.audit_log import AuditLog
-from app.auth.decorators import require_admin
+from app.auth.decorators import require_admin, get_current_user
 
 guards_bp = Blueprint("guards", __name__)
 
@@ -13,34 +13,126 @@ guards_bp = Blueprint("guards", __name__)
 @guards_bp.route("/guards", methods=["GET"])
 @require_admin
 def list_guards():
-    site_id = request.headers.get("X-Site-Id") or 1
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     status = request.args.get("status")
-    query = User.query.filter_by(site_id=site_id)
+    query = User.query.filter_by(site_id=user.site_id)
     if status:
-        query = query.filter_by(status=UserStatus(status))
+        try:
+            query = query.filter_by(status=UserStatus(status))
+        except ValueError:
+            return jsonify({"error": "Invalid status"}), 400
     guards = query.order_by(User.created_at.desc()).all()
     return jsonify({"guards": [g.to_dict() for g in guards]})
+
+
+@guards_bp.route("/guards", methods=["POST"])
+@require_admin
+def create_guard():
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    email = (data.get("email") or data.get("username") or "").strip().lower()
+    password = data.get("password") or ""
+    phone = (data.get("phone") or "").strip()
+
+    if not name or not email or not password:
+        return jsonify({"error": "name, email, and password are required"}), 400
+    if len(password) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
+
+    existing = User.query.filter_by(site_id=admin.site_id, email=email).first()
+    if existing:
+        return jsonify({"error": "Email already registered"}), 409
+
+    guard = User(
+        site_id=admin.site_id,
+        name=name,
+        email=email,
+        phone=phone,
+        role=UserRole.guard,
+        status=UserStatus.approved,
+        invited_by=admin.id,
+    )
+    guard.set_password(password)
+    db.session.add(guard)
+    db.session.commit()
+    return jsonify(guard.to_dict()), 201
+
+
+@guards_bp.route("/guards/<int:guard_id>", methods=["PUT", "PATCH"])
+@require_admin
+def update_guard(guard_id):
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
+    guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
+
+    data = request.get_json(silent=True) or {}
+    if "name" in data and data["name"]:
+        guard.name = data["name"].strip()
+    if "phone" in data:
+        guard.phone = (data["phone"] or "").strip()
+    if "email" in data and data["email"]:
+        new_email = data["email"].strip().lower()
+        if new_email != guard.email:
+            existing = User.query.filter_by(site_id=admin.site_id, email=new_email).first()
+            if existing:
+                return jsonify({"error": "Email already registered"}), 409
+            guard.email = new_email
+    if "active" in data:
+        guard.status = UserStatus.approved if data["active"] else UserStatus.inactive
+    elif "status" in data and data["status"] in [s.value for s in UserStatus]:
+        guard.status = UserStatus(data["status"])
+
+    db.session.commit()
+    return jsonify(guard.to_dict())
+
+
+@guards_bp.route("/guards/<int:guard_id>", methods=["DELETE"])
+@require_admin
+def delete_guard(guard_id):
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
+    guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
+    if guard.id == admin.id:
+        return jsonify({"error": "Cannot deactivate your own account"}), 400
+
+    guard.status = UserStatus.inactive
+    db.session.commit()
+    return jsonify({"message": "Guard deactivated"})
 
 
 @guards_bp.route("/guards/<int:guard_id>/status", methods=["PATCH"])
 @require_admin
 def update_guard_status(guard_id):
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
     data = request.get_json(silent=True) or {}
     new_status = data.get("status")
     if new_status not in [s.value for s in UserStatus]:
         return jsonify({"error": "Invalid status"}), 400
 
     guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
     old_status = guard.status.value
     guard.status = UserStatus(new_status)
     guard.last_seen_at = datetime.utcnow()
 
     # Audit log
-    from flask_jwt_extended import get_jwt_identity
-    actor_id = int(get_jwt_identity())
     log = AuditLog(
         site_id=guard.site_id,
-        actor_id=actor_id,
+        actor_id=admin.id,
         action=f"guard_status_change",
         target_type="user",
         target_id=guard.id,
@@ -55,19 +147,19 @@ def update_guard_status(guard_id):
 @guards_bp.route("/guards/invite", methods=["POST"])
 @require_admin
 def invite_guard():
-    site_id = request.headers.get("X-Site-Id") or 1
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
     import secrets
     code = secrets.token_urlsafe(6)[:8]
 
-    # Store invite code on a pending user record (or just return code for sharing)
-    # For simplicity: generate code and optionally pre-create a pending user
     data = request.get_json(silent=True) or {}
     name = data.get("name", "").strip()
     phone = data.get("phone", "").strip()
 
     if name and phone:
         user = User(
-            site_id=site_id,
+            site_id=admin.site_id,
             name=name,
             phone=phone,
             email=f"pending_{code}@invited.local",
@@ -86,11 +178,9 @@ def invite_guard():
 @guards_bp.route("/guards/invite-link", methods=["GET"])
 @require_admin
 def get_invite_link():
-    site_id = request.headers.get("X-Site-Id") or 1
     import secrets
     code = secrets.token_urlsafe(6)[:8]
 
-    # Create a simple invite record in Settings or just return code
     return jsonify({
         "invite_code": code,
         "invite_link": f"/signup?invite={code}",
@@ -100,9 +190,11 @@ def get_invite_link():
 @guards_bp.route("/guards/pending", methods=["GET"])
 @require_admin
 def get_pending_guards():
-    site_id = request.headers.get("X-Site-Id") or 1
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
     guards = User.query.filter_by(
-        site_id=site_id,
+        site_id=admin.site_id,
         status=UserStatus.pending,
         role=UserRole.guard
     ).order_by(User.created_at.desc()).all()
@@ -112,7 +204,12 @@ def get_pending_guards():
 @guards_bp.route("/guards/<int:guard_id>/approve", methods=["POST"])
 @require_admin
 def approve_guard(guard_id):
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
     guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     if guard.status != UserStatus.pending:
         return jsonify({"error": "Guard is not pending approval"}), 400
@@ -122,10 +219,9 @@ def approve_guard(guard_id):
     guard.last_seen_at = datetime.utcnow()
 
     # Audit log
-    actor_id = int(get_jwt_identity())
     log = AuditLog(
         site_id=guard.site_id,
-        actor_id=actor_id,
+        actor_id=admin.id,
         action="guard_approved",
         target_type="user",
         target_id=guard.id,
@@ -140,7 +236,12 @@ def approve_guard(guard_id):
 @guards_bp.route("/guards/<int:guard_id>/reject", methods=["POST"])
 @require_admin
 def reject_guard(guard_id):
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
     guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     if guard.status != UserStatus.pending:
         return jsonify({"error": "Guard is not pending approval"}), 400
@@ -149,10 +250,9 @@ def reject_guard(guard_id):
     guard.status = UserStatus.rejected
 
     # Audit log
-    actor_id = int(get_jwt_identity())
     log = AuditLog(
         site_id=guard.site_id,
-        actor_id=actor_id,
+        actor_id=admin.id,
         action="guard_rejected",
         target_type="user",
         target_id=guard.id,

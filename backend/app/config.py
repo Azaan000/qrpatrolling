@@ -3,13 +3,26 @@ from datetime import timedelta
 import sys
 
 
-def _database_url(default="sqlite:///patrol.db"):
+def _database_url(default=None):
     """Read DATABASE_URL, upgrading the legacy 'postgres://' scheme that some
     providers emit (SQLAlchemy 1.4+/2.0 only accepts 'postgresql://')."""
-    url = os.environ.get("DATABASE_URL", default)
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
-    return url
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        return url
+
+    # Default to instance/patrol.db (absolute path)
+    if default is None:
+        # Get absolute path to backend directory
+        backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        instance_path = os.path.join(backend_dir, 'instance')
+        os.makedirs(instance_path, exist_ok=True)
+        db_path = os.path.join(instance_path, 'patrol.db')
+        # Use forward slashes for SQLite URI even on Windows
+        db_path = db_path.replace('\\', '/')
+        default = f"sqlite:///{db_path}"
+    return default
 
 
 class Config:

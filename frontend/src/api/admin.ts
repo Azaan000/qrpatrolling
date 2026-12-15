@@ -2,14 +2,17 @@ import { apiClient } from './client'
 
 export interface Guard {
   id: number
-  username: string
+  guard_id?: string
+  username?: string
   name: string
   email?: string
   phone?: string
+  role?: string
   device_id?: string
-  active: boolean
+  active?: boolean
   status?: string
   created_at: string
+  last_seen_at?: string | null
 }
 
 export interface Site {
@@ -108,8 +111,8 @@ export const adminApi = {
 
   // Audit Log
   getAuditLog: async (page = 1, limit = 50): Promise<any> => {
-    const response = await apiClient.get('/admin/audit', {
-      params: { page, limit }
+    const response = await apiClient.get('/admin/audit-log', {
+      params: { page, per_page: limit }
     })
     return response.data
   },

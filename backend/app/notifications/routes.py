@@ -1,3 +1,4 @@
+from datetime import datetime
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import verify_jwt_in_request
 from app.auth.decorators import get_current_user
@@ -59,7 +60,7 @@ def get_notification_settings():
     return jsonify({
         'provider': os.getenv('WHATSAPP_PROVIDER', 'mock'),
         'mode': os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions'),
-        'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_ID')),
+        'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_NUMBER_ID') or os.getenv('WHATSAPP_PHONE_ID')),
         'group_id_configured': bool(os.getenv('WHATSAPP_GROUP_ID')),
         'available_providers': ['mock', 'cloud_direct', 'cloud_group'],
         'available_modes': ['every_scan', 'summary_and_exceptions']
@@ -110,6 +111,9 @@ def whatsapp_webhook():
         signature = request.headers.get('X-Hub-Signature-256', '')
         app_secret = os.getenv('WHATSAPP_APP_SECRET', '')
 
+        if not app_secret and os.getenv('FLASK_ENV') == 'production':
+            return jsonify({'error': 'Webhook secret not configured'}), 500
+
         if app_secret:
             # Compute expected signature
             body = request.get_data()
@@ -141,7 +145,7 @@ def whatsapp_webhook():
                     if notification:
                         if status == 'delivered':
                             notification.status = NotificationStatus.delivered
-                            notification.delivered_at = db.func.now()
+                            notification.delivered_at = datetime.utcnow()
                         elif status == 'failed':
                             notification.status = NotificationStatus.failed
                             notification.error_message = status_update.get('errors', [{}])[0].get('message', 'Unknown error')

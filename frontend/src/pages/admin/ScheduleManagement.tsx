@@ -56,6 +56,7 @@ export default function ScheduleManagement() {
 
   useEffect(() => {
     fetchSchedules();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, view]);
 
   const fetchSchedules = async () => {

@@ -73,10 +73,13 @@ export default function GuardManagement() {
     }
   }
 
+  const isGuardActive = (guard: Guard) =>
+    guard.active !== undefined ? guard.active : guard.status === 'approved'
+
   const handleToggleActive = (guard: Guard) => {
     updateMutation.mutate({
       id: guard.id,
-      data: { active: !guard.active },
+      data: { active: !isGuardActive(guard) },
     })
   }
 
@@ -85,18 +88,20 @@ export default function GuardManagement() {
     if (!guards) return []
 
     return guards.filter((guard) => {
+      const active = isGuardActive(guard)
       // Status filter
-      if (statusFilter === 'active' && !guard.active) return false
-      if (statusFilter === 'inactive' && guard.active) return false
+      if (statusFilter === 'active' && !active) return false
+      if (statusFilter === 'inactive' && active) return false
 
       // Search filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase()
+        const emailOrUser = (guard.email || guard.username || '').toLowerCase()
         return (
           guard.name.toLowerCase().includes(query) ||
-          guard.username.toLowerCase().includes(query) ||
+          emailOrUser.includes(query) ||
           (guard.device_id && guard.device_id.toLowerCase().includes(query)) ||
-          ((guard as any).guard_id && (guard as any).guard_id.toLowerCase().includes(query))
+          (guard.guard_id && guard.guard_id.toLowerCase().includes(query))
         )
       }
 
@@ -123,8 +128,11 @@ export default function GuardManagement() {
       ),
     },
     {
-      key: 'username',
-      label: 'Username',
+      key: 'email',
+      label: 'Email / Username',
+      render: (guard) => (
+        <span className="text-slate-300">{guard.email || guard.username || '-'}</span>
+      ),
     },
     {
       key: 'device_id',
@@ -144,12 +152,12 @@ export default function GuardManagement() {
             handleToggleActive(guard)
           }}
           className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
-            guard.active
+            isGuardActive(guard)
               ? 'bg-success/20 text-success border border-success/30 hover:bg-success/30'
               : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
           }`}
         >
-          {guard.active ? 'Active' : 'Inactive'}
+          {isGuardActive(guard) ? 'Active' : 'Inactive'}
         </button>
       ),
     },
@@ -299,15 +307,15 @@ export default function GuardManagement() {
 
                 <div>
                   <label className="block text-sm font-semibold text-accent mb-2">
-                    Username *
+                    Email *
                   </label>
                   <input
                     name="username"
-                    type="text"
-                    defaultValue={editingGuard?.username}
+                    type="email"
+                    defaultValue={editingGuard?.email || editingGuard?.username || ''}
                     className="input"
                     required
-                    placeholder="e.g., johndoe"
+                    placeholder="e.g., guard@company.com"
                   />
                 </div>
 
@@ -369,10 +377,10 @@ export default function GuardManagement() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-semibold text-slate-50">{guard.name}</p>
-                  <p className="text-sm text-slate-400">@{guard.username}</p>
+                  <p className="text-sm text-slate-400">{guard.email || guard.username || '-'}</p>
                 </div>
                 <span className="font-mono text-xs text-accent">
-                  {(guard as any).guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
+                  {guard.guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}
                 </span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-border">
@@ -382,12 +390,12 @@ export default function GuardManagement() {
                     handleToggleActive(guard)
                   }}
                   className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                    guard.active
+                    isGuardActive(guard)
                       ? 'bg-success/20 text-success border border-success/30'
                       : 'bg-slate-700/50 text-slate-400 border border-slate-600'
                   }`}
                 >
-                  {guard.active ? 'Active' : 'Inactive'}
+                  {isGuardActive(guard) ? 'Active' : 'Inactive'}
                 </button>
                 <div className="flex gap-3">
                   <button

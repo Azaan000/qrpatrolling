@@ -12,13 +12,13 @@ incidents_bp = Blueprint("incidents", __name__)
 @jwt_required()
 def create_incident():
     """Create a new incident report"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     # Validate required fields
     if not data.get("checkpoint_id"):
@@ -30,10 +30,12 @@ def create_incident():
     if not data.get("description"):
         return jsonify({"error": "description is required"}), 400
 
-    # Verify checkpoint exists
+    # Verify checkpoint exists and belongs to user's site
     checkpoint = Checkpoint.query.get(data["checkpoint_id"])
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     # Validate incident type
     try:
@@ -81,14 +83,16 @@ def create_incident():
 @jwt_required()
 def get_incidents():
     """Get incidents with optional filters"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    # Build query
-    query = Incident.query
+    # Build query scoped to user's site
+    query = Incident.query.join(Checkpoint, Incident.checkpoint_id == Checkpoint.id).filter(
+        Checkpoint.site_id == user.site_id
+    )
 
     # Filter by checkpoint
     checkpoint_id = request.args.get("checkpoint_id", type=int)
@@ -141,7 +145,7 @@ def get_incidents():
 @jwt_required()
 def get_incident(incident_id):
     """Get a specific incident"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user:
@@ -150,6 +154,9 @@ def get_incident(incident_id):
     incident = Incident.query.get(incident_id)
     if not incident:
         return jsonify({"error": "Incident not found"}), 404
+
+    if incident.checkpoint and incident.checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     # Guards can only see their own incidents
     if user.role.value != "admin" and incident.reported_by != user_id:
@@ -162,7 +169,7 @@ def get_incident(incident_id):
 @jwt_required()
 def update_incident(incident_id):
     """Update incident status or add resolution (admin only)"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user or user.role.value != "admin":
@@ -172,7 +179,10 @@ def update_incident(incident_id):
     if not incident:
         return jsonify({"error": "Incident not found"}), 404
 
-    data = request.get_json()
+    if incident.checkpoint and incident.checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
+
+    data = request.get_json(silent=True) or {}
 
     # Update status
     if "status" in data:
@@ -212,7 +222,7 @@ def update_incident(incident_id):
 @jwt_required()
 def delete_incident(incident_id):
     """Delete an incident (admin only)"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user or user.role.value != "admin":
@@ -221,6 +231,9 @@ def delete_incident(incident_id):
     incident = Incident.query.get(incident_id)
     if not incident:
         return jsonify({"error": "Incident not found"}), 404
+
+    if incident.checkpoint and incident.checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
     db.session.delete(incident)
     db.session.commit()
@@ -232,11 +245,21 @@ def delete_incident(incident_id):
 @jwt_required()
 def get_checkpoint_incidents(checkpoint_id):
     """Get all incidents for a specific checkpoint"""
+    user_id = int(get_jwt_identity())
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
     checkpoint = Checkpoint.query.get(checkpoint_id)
     if not checkpoint:
         return jsonify({"error": "Checkpoint not found"}), 404
+    if checkpoint.site_id != user.site_id:
+        return jsonify({"error": "Access denied"}), 403
 
-    incidents = Incident.query.filter_by(checkpoint_id=checkpoint_id).order_by(Incident.created_at.desc()).all()
+    query = Incident.query.filter_by(checkpoint_id=checkpoint_id)
+    if user.role.value != "admin":
+        query = query.filter_by(reported_by=user_id)
+    incidents = query.order_by(Incident.created_at.desc()).all()
 
     return jsonify([inc.to_dict() for inc in incidents])
 

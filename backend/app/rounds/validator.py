@@ -211,8 +211,8 @@ def _close_round(
         if s.checkpoint and s.checkpoint.order != 1
     )
 
-    # All checkpoints 2–6 expected
-    all_checkpoints = Checkpoint.query.filter_by(site_id=guard.site_id).all()
+    # All active checkpoints 2–6 expected
+    all_checkpoints = Checkpoint.query.filter_by(site_id=guard.site_id, active=True).all()
     expected_orders = {cp.order for cp in all_checkpoints if cp.order != 1}
     missing_orders = sorted(expected_orders - scanned_orders)
 
