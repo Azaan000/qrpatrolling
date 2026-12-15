@@ -10,10 +10,18 @@ import { scanHistory } from '../../utils/scanHistory'
 import { scanQueue } from '../../utils/offlineQueue'
 import { useSSE } from '../../hooks/useSSE'
 
-function playScanFeedback(success: boolean) {
+type PatrolSoundKind = 'checkpoint' | 'complete' | 'error'
+
+function playPatrolSound(kind: PatrolSoundKind) {
   try {
     if (navigator.vibrate) {
-      navigator.vibrate(success ? 100 : [80, 60, 80])
+      if (kind === 'complete') {
+        navigator.vibrate([120, 60, 120, 60, 220])
+      } else if (kind === 'checkpoint') {
+        navigator.vibrate(90)
+      } else {
+        navigator.vibrate([80, 60, 80])
+      }
     }
   } catch {
     // Ignore vibration errors
@@ -22,15 +30,37 @@ function playScanFeedback(success: boolean) {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
     if (!AudioCtx) return
     const ctx = new AudioCtx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.value = success ? 880 : 280
-    gain.gain.value = 0.08
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + (success ? 0.12 : 0.22))
+    const now = ctx.currentTime
+
+    const playTone = (freq: number, startOffset: number, duration: number, type: OscillatorType = 'sine', peakGain = 0.1) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = type
+      osc.frequency.setValueAtTime(freq, now + startOffset)
+      gain.gain.setValueAtTime(0.001, now + startOffset)
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.015)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + startOffset)
+      osc.stop(now + startOffset + duration + 0.02)
+    }
+
+    if (kind === 'checkpoint') {
+      // Crisp two-tone confirmation chime
+      playTone(659.25, 0, 0.1, 'sine', 0.1)
+      playTone(987.77, 0.09, 0.14, 'sine', 0.11)
+    } else if (kind === 'complete') {
+      // Distinct 4-note ascending fanfare for whole patrol completion
+      playTone(523.25, 0, 0.11, 'triangle', 0.11)
+      playTone(659.25, 0.1, 0.11, 'triangle', 0.11)
+      playTone(783.99, 0.2, 0.11, 'triangle', 0.12)
+      playTone(1046.5, 0.31, 0.28, 'triangle', 0.14)
+    } else {
+      // Low descending error tone
+      playTone(300, 0, 0.12, 'sawtooth', 0.07)
+      playTone(210, 0.12, 0.18, 'sawtooth', 0.07)
+    }
   } catch {
     // Ignore audio errors
   }
@@ -50,6 +80,11 @@ export default function PatrolRound() {
   const [queuedCount, setQueuedCount] = useState(() => scanQueue.getQueueCount())
   const [isSyncing, setIsSyncing] = useState(false)
   const [queuedNotice, setQueuedNotice] = useState<string | null>(null)
+  const [scanBanner, setScanBanner] = useState<{
+    type: 'checkpoint' | 'complete' | 'error'
+    title: string
+    subtitle?: string
+  } | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   const { data: roundStatus, refetch, isError } = useQuery({
@@ -102,7 +137,23 @@ export default function PatrolRound() {
       setNotes('')
       setQueuedNotice(null)
       setShowScanner(false)
-      playScanFeedback(true)
+
+      const remainingAfter = (roundStatus?.remaining_checkpoints?.length ?? 0) - 1
+      const isRoundComplete = remainingAfter <= 0
+      playPatrolSound(isRoundComplete ? 'complete' : 'checkpoint')
+      setScanBanner(
+        isRoundComplete
+          ? {
+              type: 'complete',
+              title: 'Patrol Round Completed!',
+              subtitle: `${data?.checkpoint_name || 'Final checkpoint'} scanned — all checkpoints complete.`,
+            }
+          : {
+              type: 'checkpoint',
+              title: `${data?.checkpoint_name || 'Checkpoint'} Scanned`,
+              subtitle: `${remainingAfter} checkpoint${remainingAfter === 1 ? '' : 's'} remaining`,
+            }
+      )
 
       // Add to scan history
       if (data && data.checkpoint_name) {
@@ -118,7 +169,12 @@ export default function PatrolRound() {
     },
     onError: (error: any, qrCode: string) => {
       console.error('Scan error:', error)
-      playScanFeedback(false)
+      playPatrolSound('error')
+      setScanBanner({
+        type: 'error',
+        title: 'Scan Not Accepted',
+        subtitle: error.response?.data?.error || 'Check QR code or connection and try again.',
+      })
       // Queue locally on network failure / offline (not on 4xx validation rejections)
       if (!error.response || !navigator.onLine) {
         scanQueue.addScan(
@@ -189,9 +245,16 @@ export default function PatrolRound() {
     return () => window.clearInterval(t)
   }, [])
 
+  useEffect(() => {
+    if (!scanBanner) return
+    const timer = window.setTimeout(() => setScanBanner(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [scanBanner])
+
   const endRoundMutation = useMutation({
     mutationFn: () => roundsApi.endRound(Number(roundId)),
     onSuccess: () => {
+      playPatrolSound('complete')
       navigate('/guard')
     },
     onError: (error: any) => {
@@ -203,6 +266,7 @@ export default function PatrolRound() {
   const simulateScanMutation = useMutation({
     mutationFn: () => roundsApi.simulateScan(Number(roundId)),
     onSuccess: (data) => {
+      playPatrolSound(data?.is_complete ? 'complete' : 'checkpoint')
       refetch()
       if (data?.is_complete) {
         navigate('/guard')
@@ -376,6 +440,49 @@ export default function PatrolRound() {
           </div>
         )}
 
+        {scanBanner && (
+          <div
+            role="status"
+            className={`mb-6 p-4 rounded-xl border-2 flex items-center justify-between gap-3 animate-slide-in ${
+              scanBanner.type === 'complete'
+                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                : scanBanner.type === 'checkpoint'
+                ? 'bg-success/15 border-success/60 text-emerald-200'
+                : 'bg-danger/15 border-danger text-red-200'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2 rounded-full shrink-0 ${
+                  scanBanner.type === 'error' ? 'bg-danger/20' : 'bg-emerald-500/25'
+                }`}
+              >
+                {scanBanner.type === 'error' ? (
+                  <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </div>
+              <div>
+                <p className="font-bold text-base">{scanBanner.title}</p>
+                {scanBanner.subtitle && <p className="text-xs opacity-90 mt-0.5">{scanBanner.subtitle}</p>}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScanBanner(null)}
+              className="text-xs opacity-70 hover:opacity-100 px-2 py-1"
+              aria-label="Dismiss notification"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {scanMutation.isPending && (
           <div role="status" className="card mb-6 text-center text-slate-300">
             Submitting scan...
@@ -483,16 +590,24 @@ export default function PatrolRound() {
         {/* Progress */}
         <div className="card mb-6">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-semibold text-accent uppercase tracking-wide">
-              Progress
+            <span className={`text-sm font-semibold uppercase tracking-wide ${
+              progress >= 100 ? 'text-emerald-400' : 'text-accent'
+            }`}>
+              {progress >= 100 ? 'Patrol Complete' : 'Progress'}
             </span>
-            <span className="text-sm font-semibold text-accent">
+            <span className={`text-sm font-semibold ${
+              progress >= 100 ? 'text-emerald-400' : 'text-accent'
+            }`}>
               {scans.length} / {totalCheckpoints}
             </span>
           </div>
           <div className="w-full bg-card/50 rounded-full h-6 border border-border/50 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-cyan-500 to-purple-500 h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
+              className={`h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-2 ${
+                progress >= 100
+                  ? 'bg-emerald-500'
+                  : 'bg-gradient-to-r from-cyan-500 to-emerald-500'
+              }`}
               style={{ width: `${progress}%` }}
             >
               {progress > 10 && (
@@ -509,21 +624,33 @@ export default function PatrolRound() {
               Remaining Checkpoints ({remaining_checkpoints.length})
             </h2>
             <div className="space-y-3">
-              {remaining_checkpoints.map((cp) => (
-                <div
-                  key={cp.id}
-                  className="p-4 bg-card/50 rounded-xl border border-border hover:border-slate-600 transition-colors"
-                >
-                  <p className="font-semibold text-slate-50 mb-1">
-                    {cp.name}
-                  </p>
-                  {cp.location && (
-                    <p className="text-sm text-slate-400">
-                      {cp.location}
-                    </p>
-                  )}
-                </div>
-              ))}
+              {remaining_checkpoints.map((cp) => {
+                const isNext = next_checkpoint?.id === cp.id
+                return (
+                  <div
+                    key={cp.id}
+                    className={`p-4 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
+                      isNext
+                        ? 'bg-cyan-500/10 border-accent/50'
+                        : 'bg-card/50 border-border hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-50 mb-0.5">
+                        {cp.name}
+                      </p>
+                      {cp.location && (
+                        <p className="text-sm text-slate-400">
+                          {cp.location}
+                        </p>
+                      )}
+                    </div>
+                    <span className={`badge shrink-0 ${isNext ? 'badge-primary' : 'badge-warning'}`}>
+                      {isNext ? 'Next' : 'Pending'}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}
@@ -531,33 +658,32 @@ export default function PatrolRound() {
         {/* Scanned Checkpoints */}
         {scans.length > 0 && (
           <div className="card mb-6">
-            <h2 className="text-lg font-bold text-slate-50 mb-4">
+            <h2 className="text-lg font-bold text-emerald-400 mb-4 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
               Scanned Checkpoints ({scans.length})
             </h2>
             <div className="space-y-3">
               {scans.slice().reverse().map((scan) => (
                 <div
                   key={scan.id}
-                  className="flex items-center justify-between p-4 bg-success/10 rounded-xl border border-success/30"
+                  className="flex items-center justify-between p-4 bg-emerald-500/15 rounded-xl border border-emerald-500/40"
                 >
-                  <div className="flex items-center flex-1">
-                    <div className="p-2 bg-success/20 rounded-lg mr-3">
-                      <svg className="w-5 h-5 text-success" fill="currentColor" viewBox="0 0 20 20" aria-hidden={true}>
+                  <div className="flex items-center flex-1 min-w-0">
+                    <div className="p-2 bg-emerald-500/25 rounded-lg mr-3 shrink-0">
+                      <svg className="w-5 h-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden={true}>
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <div>
-                      <p className="font-semibold text-slate-50">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-50 truncate">
                         {scan.checkpoint_name}
                       </p>
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-emerald-200/80">
                         {new Date(scan.server_time || scan.client_time || scan.timestamp || Date.now()).toLocaleTimeString()}
                       </p>
                     </div>
                   </div>
-                  <svg className="w-6 h-6 text-success" fill="currentColor" viewBox="0 0 20 20" aria-hidden={true}>
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
+                  <span className="badge badge-success shrink-0 ml-2">Scanned</span>
                 </div>
               ))}
             </div>
