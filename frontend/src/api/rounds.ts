@@ -69,9 +69,16 @@ export interface RoundStatus {
 }
 
 export const roundsApi = {
-  getCurrentRound: async (): Promise<RoundStatus> => {
-    const response = await apiClient.get('/rounds/current')
-    return response.data
+  getCurrentRound: async (): Promise<RoundStatus | null> => {
+    try {
+      const response = await apiClient.get('/rounds/current')
+      return response.data
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        return null
+      }
+      throw error
+    }
   },
 
   startRound: async (): Promise<Round> => {

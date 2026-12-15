@@ -86,7 +86,7 @@ export default function IncidentManagement() {
             <div className="flex items-center space-x-4">
               <Link
                 to="/admin"
-                className="text-danger-500 hover:text-danger-600 transition-colors"
+                className="text-slate-300 hover:text-accent transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

@@ -32,6 +32,7 @@ export default function CheckpointsManagement() {
     mutationFn: checkpointsApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
+      queryClient.invalidateQueries({ queryKey: ['qrData'] })
       resetForm()
       alert('Checkpoint created successfully!')
     },
@@ -45,6 +46,7 @@ export default function CheckpointsManagement() {
       checkpointsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
+      queryClient.invalidateQueries({ queryKey: ['qrData'] })
       resetForm()
       alert('Checkpoint updated successfully!')
     },
@@ -57,6 +59,7 @@ export default function CheckpointsManagement() {
     mutationFn: checkpointsApi.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
+      queryClient.invalidateQueries({ queryKey: ['qrData'] })
       setDeleteDialog({ show: false, checkpoint: null })
       alert('Checkpoint deleted successfully!')
     },

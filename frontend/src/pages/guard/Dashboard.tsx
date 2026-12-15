@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
 import { apiClient } from '../../api/client'
 import { scanQueue } from '../../utils/offlineQueue'
 
 export default function GuardDashboard() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [currentTime, setCurrentTime] = useState(new Date())
 
   useEffect(() => {
@@ -43,6 +44,8 @@ export default function GuardDashboard() {
   const startRoundMutation = useMutation({
     mutationFn: roundsApi.startRound,
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['activeRound'] })
+      queryClient.invalidateQueries({ queryKey: ['roundHistory'] })
       refetchRoundStatus()
       navigate(`/guard/patrol/${data.id}`)
     }

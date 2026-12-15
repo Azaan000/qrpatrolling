@@ -220,7 +220,7 @@ export default function ScheduleManagement() {
           </div>
           <div className="bg-card rounded-lg p-4">
             <div className="text-gray-400 text-sm">This Week</div>
-            <div className="text-2xl font-bold text-danger-500 mt-1">
+            <div className="text-2xl font-bold text-red-400 mt-1">
               {schedules.filter(s => {
                 const scheduleDate = new Date(s.scheduled_date);
                 const weekStart = new Date();

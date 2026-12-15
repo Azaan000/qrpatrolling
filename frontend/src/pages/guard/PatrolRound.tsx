@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi, Checkpoint } from '../../api/rounds'
 import QRScannerFullscreen from '../../components/QRScannerFullscreen'
 import FloorMap from '../../components/FloorMap'
@@ -69,6 +69,7 @@ function playPatrolSound(kind: PatrolSoundKind) {
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [notes, setNotes] = useState('')
   const [showScanner, setShowScanner] = useState(false)
   const [showFloorMap, setShowFloorMap] = useState(false)
@@ -251,15 +252,29 @@ export default function PatrolRound() {
     return () => window.clearTimeout(timer)
   }, [scanBanner])
 
+  const finishAndExitRound = useCallback(() => {
+    setShowEndDialog(false)
+    queryClient.setQueryData(['activeRound'], null)
+    queryClient.setQueryData(['roundStatus', roundId], null)
+    queryClient.invalidateQueries({ queryKey: ['activeRound'] })
+    queryClient.invalidateQueries({ queryKey: ['roundHistory'] })
+    navigate('/guard', { replace: true })
+  }, [navigate, queryClient, roundId])
+
   const endRoundMutation = useMutation({
     mutationFn: () => roundsApi.endRound(Number(roundId)),
     onSuccess: () => {
       playPatrolSound('complete')
-      navigate('/guard')
+      finishAndExitRound()
     },
     onError: (error: any) => {
+      const msg = error?.response?.data?.error || ''
+      if (error?.response?.status === 400 && /not active/i.test(msg)) {
+        finishAndExitRound()
+        return
+      }
       setShowEndDialog(false)
-      alert(error.response?.data?.error || 'Failed to end the round. Please try again.')
+      alert(msg || 'Failed to end the round. Please try again.')
     },
   })
 
@@ -269,7 +284,7 @@ export default function PatrolRound() {
       playPatrolSound(data?.is_complete ? 'complete' : 'checkpoint')
       refetch()
       if (data?.is_complete) {
-        navigate('/guard')
+        finishAndExitRound()
       }
     },
     onError: (error: any) => {
