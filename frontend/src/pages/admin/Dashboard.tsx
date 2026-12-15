@@ -86,22 +86,20 @@ export default function AdminDashboard() {
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {pendingGuards && pendingGuards.length > 0 && (
-            <Link to="/admin/guards/approval" className="stat-card group cursor-pointer">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold text-amber-400 mb-2 uppercase tracking-wide">Pending Approvals</h3>
-                  <p className="text-5xl font-bold text-white mb-2">{pendingGuards.length}</p>
-                  <p className="text-xs text-slate-400">Guard registrations</p>
-                </div>
-                <div className="p-4 bg-amber-500/20 rounded-2xl backdrop-blur-sm border border-amber-500/30 group-hover:border-amber-400 transition-all ">
-                  <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
+          <Link to="/admin/guards/approval" className="stat-card group cursor-pointer">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-amber-400 mb-2 uppercase tracking-wide">Pending Approvals</h3>
+                <p className="text-5xl font-bold text-white mb-2">{pendingGuards?.length || 0}</p>
+                <p className="text-xs text-slate-400">Guard registrations</p>
               </div>
-            </Link>
-          )}
+              <div className="p-4 bg-amber-500/20 rounded-2xl backdrop-blur-sm border border-amber-500/30 group-hover:border-amber-400 transition-all ">
+                <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+          </Link>
 
           <Link to="/admin/guards" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
