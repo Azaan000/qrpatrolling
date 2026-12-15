@@ -132,9 +132,9 @@ export function useSSE(options: UseSSEOptions = {}) {
       // Auto-reconnect
       if (autoReconnect && shouldConnectRef.current) {
         if (reconnectTimeoutRef.current) {
-          clearTimeout(reconnectTimeoutRef.current)
+          window.clearTimeout(reconnectTimeoutRef.current)
         }
-        reconnectTimeoutRef.current = setTimeout(() => {
+        reconnectTimeoutRef.current = window.setTimeout(() => {
           connect()
         }, reconnectDelay)
       }

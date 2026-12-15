@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  base: process.env.ELECTRON_BUILD === 'true' ? './' : '/',
   plugins: [
     react(),
     VitePWA({
@@ -12,8 +13,8 @@ export default defineConfig({
         name: 'QR Patrol System',
         short_name: 'QR Patrol',
         description: 'Security guard patrol and checkpoint management system',
-        theme_color: '#2563eb',
-        background_color: '#ffffff',
+        theme_color: '#0B1220',
+        background_color: '#0B1220',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

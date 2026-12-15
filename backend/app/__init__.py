@@ -68,11 +68,20 @@ def create_app(config=None):
         "http://localhost:5174",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
+        "https://localhost",          # Capacitor Android
+        "http://localhost",           # Capacitor / local preview
+        "capacitor://localhost",      # Capacitor iOS / Android
+        "http://tauri.localhost",     # Tauri v2 Windows
+        "https://tauri.localhost",    # Tauri v2
+        "tauri://localhost",          # Tauri macOS/Linux
         "https://qrpatrolling.vercel.app",  # Production frontend
     ]
     frontend_origin = os.environ.get("FRONTEND_ORIGIN", "")
     if frontend_origin:
-        allowed_origins.append(frontend_origin)
+        for origin in frontend_origin.split(","):
+            origin = origin.strip()
+            if origin and origin not in allowed_origins:
+                allowed_origins.append(origin)
 
     CORS(app,
          origins=allowed_origins,

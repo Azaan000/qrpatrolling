@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { Html5QrcodeScanner } from 'html5-qrcode'
+import { Html5Qrcode } from 'html5-qrcode'
+import { Camera, Flashlight, Keyboard, SwitchCamera } from 'lucide-react'
 
 interface QRScannerFullscreenProps {
   isOpen: boolean
@@ -17,63 +18,118 @@ export default function QRScannerFullscreen({
 }: QRScannerFullscreenProps) {
   const [manualCode, setManualCode] = useState('')
   const [showManualEntry, setShowManualEntry] = useState(false)
-  const scannerRef = useRef<Html5QrcodeScanner | null>(null)
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment')
+  const [torchOn, setTorchOn] = useState(false)
+  const [torchSupported, setTorchSupported] = useState(false)
+  const [cameraError, setCameraError] = useState<string | null>(null)
+  const [isStarting, setIsStarting] = useState(false)
+  const scannerRef = useRef<Html5Qrcode | null>(null)
 
-  // Parents pass new callback functions on every render. Keeping them in refs
-  // stops the camera from restarting each time.
   const onScanRef = useRef(onScan)
   const onCloseRef = useRef(onClose)
   onScanRef.current = onScan
   onCloseRef.current = onClose
 
-  // Initialize camera scanner when opened
   useEffect(() => {
-    if (isOpen && !disabled && !showManualEntry) {
-      const scanner = new Html5QrcodeScanner(
-        'fullscreen-qr-reader',
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1.0,
-          showTorchButtonIfSupported: true,
-        },
-        false
-      )
+    if (!isOpen || disabled || showManualEntry) return
 
-      let handled = false
+    let cancelled = false
+    let handled = false
+    const scanner = new Html5Qrcode('fullscreen-qr-reader')
+    scannerRef.current = scanner
 
-      scanner.render(
-        (decodedText) => {
-          // The camera can report the same code on several frames
-          if (handled) return
-          handled = true
+    const startCamera = async () => {
+      setIsStarting(true)
+      setCameraError(null)
+      setTorchOn(false)
+      setTorchSupported(false)
 
-          // Closing unmounts the scanner; the effect cleanup clears it
-          onScanRef.current(decodedText)
-          onCloseRef.current()
+      try {
+        await scanner.start(
+          { facingMode },
+          {
+            fps: 10,
+            qrbox: { width: 240, height: 240 },
+            aspectRatio: 1.0,
+          },
+          (decodedText) => {
+            if (handled || cancelled) return
+            handled = true
 
-          // Vibration feedback
-          if (navigator.vibrate) {
-            navigator.vibrate([200, 100, 200])
+            if (navigator.vibrate) {
+              navigator.vibrate([200, 100, 200])
+            }
+            onScanRef.current(decodedText)
+            onCloseRef.current()
+          },
+          () => {
+            // Ignore per-frame NotFoundException noise
           }
-        },
-        (error) => {
-          if (!error.includes('NotFoundException')) {
-            console.warn('QR scan error:', error)
-          }
-        }
-      )
+        )
 
-      scannerRef.current = scanner
+        if (cancelled) return
 
-      return () => {
-        if (scannerRef.current) {
-          scannerRef.current.clear().catch(console.error)
-          scannerRef.current = null
+        // Check if torch/flashlight is supported on the active track
+        try {
+          const caps = scanner.getRunningTrackCameraCapabilities()
+          const torchFeature = caps?.torchFeature?.()
+          setTorchSupported(Boolean(torchFeature?.isSupported?.()))
+        } catch {
+          setTorchSupported(false)
         }
+      } catch (err: any) {
+        if (!cancelled) {
+          setCameraError(
+            err?.message?.includes('Permission')
+              ? 'Camera permission denied. Please allow camera access or enter the code manually.'
+              : 'Could not start camera. Try switching camera or enter the code manually.'
+          )
+        }
+      } finally {
+        if (!cancelled) setIsStarting(false)
       }
     }
-  }, [isOpen, disabled, showManualEntry])
+
+    startCamera()
+
+    return () => {
+      cancelled = true
+      const current = scannerRef.current
+      scannerRef.current = null
+      if (current) {
+        current
+          .stop()
+          .then(() => current.clear())
+          .catch(() => {
+            try {
+              current.clear()
+            } catch {
+              // Ignore cleanup errors when already stopped
+            }
+          })
+      }
+    }
+  }, [isOpen, disabled, showManualEntry, facingMode])
+
+  const handleToggleTorch = async () => {
+    const current = scannerRef.current
+    if (!current || !torchSupported) return
+    try {
+      const caps = current.getRunningTrackCameraCapabilities()
+      const torchFeature = caps?.torchFeature?.()
+      if (torchFeature?.isSupported?.()) {
+        const next = !torchOn
+        await torchFeature.apply(next)
+        setTorchOn(next)
+      }
+    } catch {
+      // Ignore torch toggle errors
+    }
+  }
+
+  const handleFlipCamera = () => {
+    setFacingMode(prev => (prev === 'environment' ? 'user' : 'environment'))
+  }
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -85,12 +141,9 @@ export default function QRScannerFullscreen({
   }
 
   const handleClose = () => {
-    if (scannerRef.current) {
-      scannerRef.current.clear().catch(console.error)
-      scannerRef.current = null
-    }
     setShowManualEntry(false)
     setManualCode('')
+    setCameraError(null)
     onClose()
   }
 
@@ -98,12 +151,15 @@ export default function QRScannerFullscreen({
 
   return (
     <div className="fixed inset-0 z-50 bg-page flex flex-col">
-      {/* Header with close button */}
+      {/* Header */}
       <header
         className="bg-card border-b border-border flex items-center justify-between px-4 py-3"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
       >
-        <h2 className="text-lg font-bold text-slate-50">Scan QR Code</h2>
+        <div className="flex items-center gap-2">
+          <Camera className="w-5 h-5 text-accent" />
+          <h2 className="text-lg font-bold text-slate-50">Scan QR Code</h2>
+        </div>
         <button
           onClick={handleClose}
           className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
@@ -119,7 +175,7 @@ export default function QRScannerFullscreen({
       <main className="flex-1 flex flex-col overflow-y-auto">
         {showManualEntry ? (
           <div className="flex-1 flex items-center justify-center p-6">
-            <form onSubmit={handleManualSubmit} className="w-full max-w-md">
+            <form onSubmit={handleManualSubmit} className="w-full max-w-md card">
               <label className="block text-sm font-semibold text-accent mb-2">
                 Enter QR Code Manually
               </label>
@@ -152,24 +208,69 @@ export default function QRScannerFullscreen({
           </div>
         ) : (
           <>
-            <div className="flex-1 flex items-center justify-center p-4">
-              <div
-                id="fullscreen-qr-reader"
-                className="w-full max-w-md"
-                style={{ maxHeight: '80vh' }}
-              ></div>
+            <div className="flex-1 flex flex-col items-center justify-center p-4 gap-4">
+              {cameraError ? (
+                <div className="card max-w-md w-full text-center border-danger/50">
+                  <p className="text-red-300 text-sm mb-4">{cameraError}</p>
+                  <button
+                    type="button"
+                    onClick={handleFlipCamera}
+                    className="btn btn-secondary text-sm py-2 px-4"
+                  >
+                    Retry / Switch Camera
+                  </button>
+                </div>
+              ) : (
+                <div className="relative w-full max-w-md rounded-2xl overflow-hidden border-2 border-border bg-black">
+                  <div id="fullscreen-qr-reader" className="w-full" />
+                  {isStarting && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-page/80">
+                      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent mb-2"></div>
+                      <p className="text-xs text-slate-300">Starting {facingMode === 'environment' ? 'back' : 'front'} camera...</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Clean Camera Controls */}
+              <div className="flex items-center justify-center gap-3 w-full max-w-md">
+                <button
+                  type="button"
+                  onClick={handleFlipCamera}
+                  className="flex-1 btn btn-secondary py-2.5 px-4 text-sm flex items-center justify-center gap-2"
+                >
+                  <SwitchCamera className="w-4 h-4 text-accent" />
+                  <span>{facingMode === 'environment' ? 'Back Camera' : 'Front Camera'}</span>
+                </button>
+
+                {torchSupported && (
+                  <button
+                    type="button"
+                    onClick={handleToggleTorch}
+                    className={`btn py-2.5 px-4 text-sm flex items-center justify-center gap-2 border ${
+                      torchOn
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-400'
+                        : 'btn-secondary'
+                    }`}
+                  >
+                    <Flashlight className="w-4 h-4" />
+                    <span>{torchOn ? 'Light On' : 'Light'}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Manual entry toggle */}
-            <div className="p-4 border-t border-border bg-card/50">
+            <div
+              className="p-4 border-t border-border bg-card/50"
+              style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+            >
               <button
                 onClick={() => setShowManualEntry(true)}
-                className="w-full btn btn-secondary"
+                className="w-full btn btn-secondary flex items-center justify-center gap-2"
               >
-                <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden={true}>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                Enter Code Manually
+                <Keyboard className="w-5 h-5 text-slate-300" />
+                <span>Enter Code Manually</span>
               </button>
             </div>
           </>

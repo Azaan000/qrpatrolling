@@ -24,6 +24,7 @@ const ShiftTemplates = lazy(() => import('./pages/admin/ShiftTemplates'))
 const ScheduleManagement = lazy(() => import('./pages/admin/ScheduleManagement'))
 const LeaveManagement = lazy(() => import('./pages/admin/LeaveManagement'))
 const RoutesManagement = lazy(() => import('./pages/admin/Routes'))
+const Notifications = lazy(() => import('./pages/admin/Notifications'))
 
 function PageFallback() {
   return (
@@ -62,6 +63,7 @@ function App() {
         <Route path="/admin/shift-templates" element={<AdminRoute><ShiftTemplates /></AdminRoute>} />
         <Route path="/admin/schedule" element={<AdminRoute><ScheduleManagement /></AdminRoute>} />
         <Route path="/admin/leave-requests" element={<AdminRoute><LeaveManagement /></AdminRoute>} />
+        <Route path="/admin/notifications" element={<AdminRoute><Notifications /></AdminRoute>} />
 
         <Route path="/" element={<Navigate to="/login" replace />} />
       </Routes>

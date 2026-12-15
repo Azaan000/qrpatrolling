@@ -25,11 +25,19 @@ export default function QRCodeDownload() {
     checkpoint: null,
   })
 
+  const publicAppUrl =
+    (import.meta as any).env?.VITE_PUBLIC_APP_URL ||
+    (window.location.origin.startsWith('http') &&
+    !window.location.origin.includes('tauri.localhost') &&
+    window.location.origin !== 'https://localhost'
+      ? window.location.origin
+      : 'https://qrpatrolling.vercel.app')
+
   const { data: qrData, isLoading } = useQuery({
-    queryKey: ['qrData'],
+    queryKey: ['qrData', publicAppUrl],
     queryFn: async () => {
       const response = await apiClient.get('/checkpoints/qr-data', {
-        params: { host: window.location.origin },
+        params: { host: publicAppUrl },
       })
       return response.data.checkpoints as QRCodeData[]
     },
@@ -86,7 +94,7 @@ export default function QRCodeDownload() {
   const handleDownloadPDF = async () => {
     try {
       const response = await apiClient.get('/checkpoints/qr-sheet', {
-        params: { host: window.location.origin },
+        params: { host: publicAppUrl },
         responseType: 'blob',
       })
       const url = window.URL.createObjectURL(new Blob([response.data]))

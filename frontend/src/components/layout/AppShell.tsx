@@ -4,7 +4,7 @@ import { useQueryClient, useIsFetching } from '@tanstack/react-query'
 import {
   LayoutDashboard, Radio, MapPin, Route, QrCode,
   AlertTriangle, Users, UserCheck, Calendar,
-  Clock, FileText, Menu, X, LogOut, RefreshCw
+  Clock, FileText, Menu, X, LogOut, RefreshCw, Bell
 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { useAuth } from '../../hooks/useAuth'
@@ -27,6 +27,7 @@ const adminNavItems = [
   { icon: Calendar, label: 'Schedule', path: '/admin/schedule' },
   { icon: Clock, label: 'Shift Templates', path: '/admin/shift-templates' },
   { icon: FileText, label: 'Leave Requests', path: '/admin/leave-requests' },
+  { icon: Bell, label: 'Notifications', path: '/admin/notifications' },
   { icon: FileText, label: 'Reports', path: '/admin/reports' },
 ]
 
@@ -43,6 +44,26 @@ export function AppShell({ children, role }: AppShellProps) {
   const isFetching = useIsFetching()
   const { logout, user } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [liveAlert, setLiveAlert] = useState<{ title: string; path: string } | null>(null)
+
+  const playAdminAlertTone = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
+      if (!AudioCtx) return
+      const ctx = new AudioCtx()
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'triangle'
+      osc.frequency.value = 784
+      gain.gain.value = 0.08
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start()
+      osc.stop(ctx.currentTime + 0.16)
+    } catch {
+      // Ignore audio errors
+    }
+  }
 
   const handleSSEEvent = useCallback((event: { type: string; data: any }) => {
     if (event.type === 'scan' || event.type === 'scan_recorded') {
@@ -59,11 +80,20 @@ export function AppShell({ children, role }: AppShellProps) {
       queryClient.invalidateQueries({ queryKey: ['allRounds'] })
       queryClient.invalidateQueries({ queryKey: ['roundDetails'] })
       queryClient.invalidateQueries({ queryKey: ['guards'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
     } else if (event.type === 'incident_reported' || event.type === 'incident_updated') {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
       queryClient.invalidateQueries({ queryKey: ['guardIncidents'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      if (role === 'admin' && event.type === 'incident_reported') {
+        playAdminAlertTone()
+        setLiveAlert({
+          title: `New Incident: ${event.data?.title || 'Reported by guard'}`,
+          path: '/admin/incidents',
+        })
+      }
     }
-  }, [queryClient])
+  }, [queryClient, role])
 
   const { isConnected: sseConnected } = useSSE({
     onEvent: handleSSEEvent,
@@ -304,6 +334,22 @@ export function AppShell({ children, role }: AppShellProps) {
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
+          {liveAlert && (
+            <div className="mx-4 mt-4 sm:mx-6 lg:mx-8 p-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 flex items-center justify-between gap-3 animate-slide-in">
+              <Link to={liveAlert.path} onClick={() => setLiveAlert(null)} className="text-sm font-semibold hover:underline flex items-center gap-2">
+                <Icon icon={AlertTriangle} size={18} className="text-amber-400 shrink-0" />
+                <span>{liveAlert.title}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setLiveAlert(null)}
+                className="text-xs px-2 py-1 rounded hover:bg-amber-500/20"
+                aria-label="Dismiss alert"
+              >
+                ✕
+              </button>
+            </div>
+          )}
           {children}
         </main>
       </div>
