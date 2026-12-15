@@ -87,7 +87,8 @@ def seed():
             (3, "Stenter side", "Top left corner of the aisle", 310, 262, 23, 65),
             (4, "Dyeing area", "Top, above Hydro", 715, 238, 14, 89),
             (5, "Weaving and inspection", "Top right", 1275, 218, 19, 118),
-            (6, "Right gate and security", "Bottom right", 1325, 905, 26, 163),
+            (6, "Right gate and security", "Bottom right", 1325, 905, 26, 100),
+            (7, "Boiler & Cooling Tower", "Bottom center", 700, 905, 16, 63),
         ]
         for order, name, area, x, y, min_walk, to_next in checkpoint_data:
             cp = Checkpoint.query.filter_by(site_id=site.id, order=order).first()

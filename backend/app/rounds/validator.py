@@ -97,7 +97,7 @@ def validate_scan(
             return _close_round(active_round, guard, checkpoint, server_time,
                                 client_time, idempotency_key)
     else:
-        # CP2–6: require active round
+        # CP2–7: require active round
         if active_round is None:
             return _reject(guard, checkpoint_id, server_time, client_time,
                            idempotency_key,
@@ -211,7 +211,7 @@ def _close_round(
         if s.checkpoint and s.checkpoint.order != 1
     )
 
-    # All active checkpoints 2–6 expected
+    # All active checkpoints 2–7 expected
     all_checkpoints = Checkpoint.query.filter_by(site_id=guard.site_id, active=True).all()
     expected_orders = {cp.order for cp in all_checkpoints if cp.order != 1}
     missing_orders = sorted(expected_orders - scanned_orders)

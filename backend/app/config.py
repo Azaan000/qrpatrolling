@@ -6,16 +6,26 @@ import sys
 def _database_url(default=None):
     """Read DATABASE_URL, upgrading the legacy 'postgres://' scheme that some
     providers emit (SQLAlchemy 1.4+/2.0 only accepts 'postgresql://')."""
+    backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     url = os.environ.get("DATABASE_URL")
     if url:
         if url.startswith("postgres://"):
             url = "postgresql://" + url[len("postgres://"):]
+        elif url.startswith("sqlite:///") and url != "sqlite:///:memory:":
+            rel_path = url[len("sqlite:///"):]
+            # Resolve relative SQLite paths against backend_dir and ensure parent dir exists
+            if not os.path.isabs(rel_path):
+                abs_path = os.path.join(backend_dir, rel_path)
+            else:
+                abs_path = rel_path
+            parent_dir = os.path.dirname(abs_path)
+            if parent_dir:
+                os.makedirs(parent_dir, exist_ok=True)
+            url = f"sqlite:///{abs_path.replace(os.sep, '/')}"
         return url
 
     # Default to instance/patrol.db (absolute path)
     if default is None:
-        # Get absolute path to backend directory
-        backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         instance_path = os.path.join(backend_dir, 'instance')
         os.makedirs(instance_path, exist_ok=True)
         db_path = os.path.join(instance_path, 'patrol.db')

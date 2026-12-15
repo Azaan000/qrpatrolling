@@ -122,7 +122,8 @@ def seed_checkpoints(db, seed_site):
         (3, "Stenter side",             310,  262, 23, 65),
         (4, "Dyeing area",              715,  238, 14, 89),
         (5, "Weaving and inspection",  1275,  218, 19, 118),
-        (6, "Right gate and security", 1325,  905, 26, 163),
+        (6, "Right gate and security", 1325,  905, 26, 100),
+        (7, "Boiler & Cooling Tower",  700,  905, 16, 63),
     ]
     cps = []
     for order, name, x, y, min_walk, to_next in data:

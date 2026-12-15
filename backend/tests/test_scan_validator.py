@@ -162,14 +162,14 @@ def test_cp2_without_active_round_rejected(db, seed_guard, seed_roster, open_rou
 
 
 def test_full_round_completes(db, seed_guard, seed_roster, open_round, seed_checkpoints):
-    """Scan all 6 CPs in order (each backdated to satisfy walk time), then CP1 again → complete."""
+    """Scan all 7 CPs in order (each backdated to satisfy walk time), then CP1 again → complete."""
     from app.models.round import RoundStatus
 
-    # Walk CP1–6 with realistic time gaps (backdate each scan enough to pass walk check)
-    # min_walk_seconds: CP1=0, CP2=17, CP3=23, CP4=14, CP5=19, CP6=26
+    # Walk CP1–7 with realistic time gaps (backdate each scan enough to pass walk check)
+    # min_walk_seconds: CP1=0, CP2=17, CP3=23, CP4=14, CP5=19, CP6=26, CP7=16
     # We backdate each scan so the *next* CP's walk check passes.
     # Offset = sum of min_walk_seconds from CP1 up to this point, reversed so latest scan is oldest
-    cumulative_offsets = [120, 100, 77, 54, 40, 21]  # seconds in past for each CP scan
+    cumulative_offsets = [140, 120, 100, 77, 54, 40, 21]  # seconds in past for each CP scan
     for cp, offset in zip(seed_checkpoints, cumulative_offsets):
         r = _scan_cp(seed_guard, cp, offset_seconds=offset)
         assert r.valid is True, f"CP{cp.order} rejected: {r.reason}"
