@@ -48,4 +48,5 @@ class Checkpoint(db.Model):
             "active": self.active,
             "x": self.map_x,
             "y": self.map_y,
+            "min_walk_seconds": self.min_walk_seconds,
         }

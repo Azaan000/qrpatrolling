@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useQuery } from '@tanstack/react-query'
@@ -9,6 +10,8 @@ import FloorMap from '../../components/FloorMap'
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
+  const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
+  const mapSectionRef = useRef<HTMLDivElement>(null)
 
   const { data: guards, error: guardsError } = useQuery({
     queryKey: ['guards'],
@@ -40,6 +43,37 @@ export default function AdminDashboard() {
     retry: false,
     enabled: !!user,
   })
+
+  const { data: selectedRoundDetails, isFetching: loadingRoundDetails } = useQuery({
+    queryKey: ['roundDetails', selectedRoundId],
+    queryFn: () => roundsApi.getRoundById(selectedRoundId!),
+    enabled: selectedRoundId !== null && !!user,
+    retry: false,
+  })
+
+  const allScans: any[] = selectedRoundDetails?.scans || []
+  const validScans = allScans.filter((s: any) => s.valid !== false)
+  const rejectedScans = allScans.filter((s: any) => s.valid === false)
+  const scannedCpIds = new Set(validScans.map((s: any) => s.checkpoint_id))
+
+  const sortedCheckpoints = [...(checkpoints || [])].sort((a, b) => (a.sequence || a.id) - (b.sequence || b.id))
+  const missedCheckpointIds =
+    selectedRoundDetails && (selectedRoundDetails.status === 'incomplete' || selectedRoundDetails.status === 'missed')
+      ? sortedCheckpoints.filter(cp => !scannedCpIds.has(cp.id)).map(cp => cp.id)
+      : []
+
+  const currentCheckpointId =
+    selectedRoundDetails && selectedRoundDetails.status === 'in_progress'
+      ? sortedCheckpoints.find(cp => !scannedCpIds.has(cp.id))?.id
+      : undefined
+
+  const formatDuration = (start?: string | null, end?: string | null) => {
+    if (!start || !end) return '—'
+    const secs = Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 1000))
+    const mins = Math.floor(secs / 60)
+    const rem = secs % 60
+    return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`
+  }
 
   if (guardsError || checkpointsError) {
     return (
@@ -135,28 +169,167 @@ export default function AdminDashboard() {
 
         {/* Live Floor Map */}
         {checkpoints && checkpoints.length > 0 && (
-          <div className="card mb-8">
-            <h2 className="text-2xl font-bold text-slate-50 mb-6 flex items-center">
-              <svg className="w-7 h-7 mr-3 text-red-400 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-              </svg>
-              Live Floor Monitoring
-              <span className="ml-3 text-xs font-normal text-slate-400 flex items-center">
-                <span className="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span>
-                Real-time patrol tracking
-              </span>
-            </h2>
+          <div ref={mapSectionRef} className="card mb-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <h2 className="text-2xl font-bold text-slate-50 flex items-center">
+                <svg className="w-7 h-7 mr-3 text-red-400 " fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                {selectedRoundId ? `Round #${selectedRoundId} Replay` : 'Live Floor Monitoring'}
+                <span className="ml-3 text-xs font-normal text-slate-400 flex items-center">
+                  <span className="w-2 h-2 bg-red-400 rounded-full mr-2 animate-pulse"></span>
+                  {selectedRoundId ? 'Click any row below to switch rounds' : 'Real-time patrol tracking'}
+                </span>
+              </h2>
+              {selectedRoundId && (
+                <button
+                  onClick={() => setSelectedRoundId(null)}
+                  className="btn btn-secondary text-sm py-2 px-4"
+                >
+                  Clear Round Selection
+                </button>
+              )}
+            </div>
             <FloorMap
-              checkpoints={checkpoints.map(cp => ({
+              checkpoints={sortedCheckpoints.map(cp => ({
                 ...cp,
-                x: 0,
-                y: 0,
+                x: cp.x ?? 0,
+                y: cp.y ?? 0,
                 sequence: cp.sequence || cp.id
               }))}
-              scans={[]}
+              scans={validScans}
+              currentCheckpointId={currentCheckpointId}
+              missedCheckpointIds={missedCheckpointIds}
               showRoute={true}
               interactive={true}
             />
+
+            {/* Selected Round Info Panel */}
+            {selectedRoundId && (
+              <div className="mt-6 p-5 bg-page/70 border border-border rounded-xl">
+                {loadingRoundDetails ? (
+                  <p className="text-sm text-slate-400">Loading round #{selectedRoundId} details...</p>
+                ) : selectedRoundDetails ? (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <h3 className="text-lg font-bold text-white">Round #{selectedRoundDetails.id}</h3>
+                          <span className={`badge ${
+                            selectedRoundDetails.status === 'complete' ? 'badge-success' :
+                            selectedRoundDetails.status === 'open' ? 'badge-primary' :
+                            selectedRoundDetails.status === 'missed' ? 'badge-danger' :
+                            selectedRoundDetails.status === 'scheduled' ? 'badge-purple' :
+                            'badge-warning'
+                          }`}>
+                            {selectedRoundDetails.status}
+                          </span>
+                          {selectedRoundDetails.actual_guard &&
+                            selectedRoundDetails.assigned_guard &&
+                            selectedRoundDetails.actual_guard.id !== selectedRoundDetails.assigned_guard.id && (
+                              <span className="badge badge-warning">Takeover</span>
+                            )}
+                        </div>
+                        <p className="text-sm text-slate-400 mt-1">
+                          Guard: <span className="text-slate-200 font-medium">
+                            {selectedRoundDetails.actual_guard?.name || selectedRoundDetails.assigned_guard?.name || 'Unassigned'}
+                          </span>
+                          {selectedRoundDetails.actual_guard &&
+                            selectedRoundDetails.assigned_guard &&
+                            selectedRoundDetails.actual_guard.id !== selectedRoundDetails.assigned_guard.id && (
+                              <span> (assigned: {selectedRoundDetails.assigned_guard.name})</span>
+                            )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-6 text-sm">
+                        <div>
+                          <div className="text-slate-400 text-xs">Started</div>
+                          <div className="text-slate-200 font-medium">
+                            {selectedRoundDetails.started_at ? new Date(selectedRoundDetails.started_at).toLocaleTimeString() : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-xs">Closed</div>
+                          <div className="text-slate-200 font-medium">
+                            {selectedRoundDetails.closed_at ? new Date(selectedRoundDetails.closed_at).toLocaleTimeString() : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-xs">Duration</div>
+                          <div className="text-slate-200 font-medium">
+                            {formatDuration(selectedRoundDetails.started_at, selectedRoundDetails.closed_at)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-xs">Checkpoints</div>
+                          <div className="text-slate-200 font-medium">
+                            {scannedCpIds.size} / {sortedCheckpoints.length}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Checkpoint-by-checkpoint timeline */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {sortedCheckpoints.map((cp) => {
+                        const scan = validScans.find((s: any) => s.checkpoint_id === cp.id)
+                        const missed = missedCheckpointIds.includes(cp.id)
+                        const scanTime = scan?.server_time || scan?.timestamp
+                        return (
+                          <div
+                            key={cp.id}
+                            className={`p-3 rounded-lg border text-sm ${
+                              scan
+                                ? 'bg-emerald-500/10 border-emerald-500/30'
+                                : missed
+                                ? 'bg-red-500/10 border-red-500/30'
+                                : 'bg-card/60 border-border/60'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-semibold text-white">
+                                #{cp.sequence} {cp.name}
+                              </span>
+                              <span className={`text-xs font-semibold ${
+                                scan ? 'text-emerald-400' : missed ? 'text-red-400' : 'text-slate-400'
+                              }`}>
+                                {scan ? 'Scanned' : missed ? 'Missed' : 'Pending'}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-400">
+                              {scanTime ? new Date(scanTime).toLocaleTimeString() : 'Not scanned'}
+                              {scan?.synced_late && (
+                                <span className="ml-2 text-amber-400 font-semibold">(Late sync)</span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Rejected scans if any */}
+                    {rejectedScans.length > 0 && (
+                      <div className="pt-2 border-t border-border/60">
+                        <div className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">
+                          Rejected Scan Attempts ({rejectedScans.length})
+                        </div>
+                        <div className="space-y-1">
+                          {rejectedScans.map((s: any) => (
+                            <div key={s.id} className="text-xs text-slate-300 flex flex-wrap gap-2">
+                              <span className="text-slate-400">
+                                {s.server_time ? new Date(s.server_time).toLocaleTimeString() : ''}
+                              </span>
+                              <span className="font-medium">{s.checkpoint_name || `Checkpoint #${s.checkpoint_id}`}:</span>
+                              <span className="text-red-300">{s.reject_reason || 'Rejected'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
 
@@ -269,15 +442,24 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {recentRounds.slice(0, 8).map((round: any) => (
-                    <tr key={round.id}>
+                    <tr
+                      key={round.id}
+                      onClick={() => {
+                        setSelectedRoundId(round.id)
+                        mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                      className={`cursor-pointer transition-colors hover:bg-accent/10 ${
+                        selectedRoundId === round.id ? 'bg-accent/15 ring-1 ring-inset ring-accent/40' : ''
+                      }`}
+                    >
                       <td className="font-mono text-accent">#{round.id}</td>
-                      <td className="font-medium">{round.assigned_guard?.name || 'N/A'}</td>
+                      <td className="font-medium">{round.actual_guard?.name || round.assigned_guard?.name || 'N/A'}</td>
                       <td className="text-slate-400 text-sm">
                         {new Date(round.scheduled_for).toLocaleString()}
                       </td>
                       <td>
                         <span className="text-sm font-medium text-slate-300">
-                          {round.status === 'complete' ? 'Complete' : round.status === 'missed' ? 'Missed' : 'Pending'}
+                          {round.status === 'complete' ? 'Complete' : round.status === 'missed' ? 'Missed' : round.status === 'incomplete' ? 'Incomplete' : round.status === 'in_progress' ? 'In Progress' : 'Pending'}
                         </span>
                       </td>
                       <td>

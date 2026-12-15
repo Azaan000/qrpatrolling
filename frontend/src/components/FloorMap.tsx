@@ -11,13 +11,16 @@ interface Checkpoint {
 
 interface Scan {
   checkpoint_id: number
-  timestamp: string
+  timestamp?: string
+  server_time?: string
+  valid?: boolean
 }
 
 interface FloorMapProps {
   checkpoints: Checkpoint[]
   scans?: Scan[]
   currentCheckpointId?: number
+  missedCheckpointIds?: number[]
   guardPosition?: { x: number; y: number }
   showRoute?: boolean
   interactive?: boolean
@@ -28,6 +31,7 @@ export default function FloorMap({
   checkpoints,
   scans = [],
   currentCheckpointId,
+  missedCheckpointIds = [],
   guardPosition,
   showRoute = true,
   interactive = false,
@@ -65,12 +69,20 @@ export default function FloorMap({
   }
 
   const isScanned = (checkpointId: number) => {
-    return scans.some(s => s.checkpoint_id === checkpointId)
+    return scans.some(s => s.checkpoint_id === checkpointId && s.valid !== false)
+  }
+
+  const isMissed = (checkpointId: number) => {
+    return missedCheckpointIds.includes(checkpointId) && !isScanned(checkpointId)
+  }
+
+  const getScanForCheckpoint = (checkpointId: number) => {
+    return scans.find(s => s.checkpoint_id === checkpointId && s.valid !== false)
   }
 
   const handleCheckpointClick = (cp: Checkpoint) => {
     if (!interactive) return
-    setSelectedCheckpoint(cp.id)
+    setSelectedCheckpoint(prev => (prev === cp.id ? null : cp.id))
     onCheckpointClick?.(cp)
   }
 
@@ -79,7 +91,8 @@ export default function FloorMap({
       <svg
         ref={svgRef}
         viewBox="40 140 1470 870"
-        className="w-full h-auto"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-auto max-h-[68vh]"
         role="img"
         aria-label="Ground floor layout with checkpoints"
       >
@@ -319,6 +332,25 @@ export default function FloorMap({
                 repeatCount="indefinite"
               />
             </polyline>
+            {/* Clockwise direction chevrons */}
+            {[
+              { x: 100, y: 480, rot: -90 },
+              { x: 510, y: 250, rot: 0 },
+              { x: 1000, y: 228, rot: 0 },
+              { x: 1275, y: 560, rot: 90 },
+              { x: 1010, y: 905, rot: 180 },
+              { x: 520, y: 905, rot: 180 },
+            ].map((arr, idx) => (
+              <polygon
+                key={idx}
+                points="-9,-7 9,0 -9,7 -4,0"
+                fill="#ffffff"
+                stroke={CHECKPOINT_BLUE}
+                strokeWidth="1.5"
+                opacity="0.9"
+                transform={`translate(${arr.x}, ${arr.y}) rotate(${arr.rot})`}
+              />
+            ))}
           </g>
         )}
 
@@ -406,10 +438,12 @@ export default function FloorMap({
         {checkpoints.map((cp) => {
           const pos = getCheckpointPosition(cp)
           const scanned = isScanned(cp.id)
+          const missed = isMissed(cp.id)
           const isCurrent = cp.id === currentCheckpointId
           const isSelected = cp.id === selectedCheckpoint
 
           let fillColor = CHECKPOINT_BLUE
+          if (missed) fillColor = CHECKPOINT_RED
           if (scanned) fillColor = CHECKPOINT_GREEN
           if (isCurrent) fillColor = CYBER_BLUE
 
@@ -542,6 +576,10 @@ export default function FloorMap({
           <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CYBER_BLUE }}></div>
           <span className="ml-2">Next Checkpoint</span>
         </div>
+        <div className="flex items-center">
+          <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CHECKPOINT_RED }}></div>
+          <span className="ml-2">Missed / Skipped</span>
+        </div>
       </div>
 
       {/* Selected checkpoint info */}
@@ -550,11 +588,31 @@ export default function FloorMap({
           {(() => {
             const cp = checkpoints.find(c => c.id === selectedCheckpoint)
             if (!cp) return null
+            const scan = getScanForCheckpoint(cp.id)
+            const missed = isMissed(cp.id)
+            const isCurrent = cp.id === currentCheckpointId
+            const scanTime = scan?.server_time || scan?.timestamp
             return (
-              <div>
-                <h3 className="font-bold text-accent mb-1">Checkpoint {cp.sequence}</h3>
-                <p className="text-white font-semibold">{cp.name}</p>
-                {cp.location && <p className="text-sm text-slate-400 mt-1">{cp.location}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-accent mb-1">
+                    Checkpoint {cp.sequence}: {cp.name}
+                  </h3>
+                  {cp.location && <p className="text-sm text-slate-400">{cp.location}</p>}
+                </div>
+                <div className="text-right">
+                  {scan ? (
+                    <span className="badge badge-success">
+                      Scanned{scanTime ? ` at ${new Date(scanTime).toLocaleTimeString()}` : ''}
+                    </span>
+                  ) : missed ? (
+                    <span className="badge badge-danger">Missed / Skipped</span>
+                  ) : isCurrent ? (
+                    <span className="badge badge-primary">Next Expected</span>
+                  ) : (
+                    <span className="badge badge-warning">Pending</span>
+                  )}
+                </div>
               </div>
             )
           })()}

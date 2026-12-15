@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi, Checkpoint } from '../../api/rounds'
@@ -7,7 +7,34 @@ import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { scanHistory } from '../../utils/scanHistory'
+import { scanQueue } from '../../utils/offlineQueue'
 import { useSSE } from '../../hooks/useSSE'
+
+function playScanFeedback(success: boolean) {
+  try {
+    if (navigator.vibrate) {
+      navigator.vibrate(success ? 100 : [80, 60, 80])
+    }
+  } catch {
+    // Ignore vibration errors
+  }
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = success ? 880 : 280
+    gain.gain.value = 0.08
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start()
+    osc.stop(ctx.currentTime + (success ? 0.12 : 0.22))
+  } catch {
+    // Ignore audio errors
+  }
+}
 
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
@@ -19,6 +46,11 @@ export default function PatrolRound() {
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<{ id: number; name: string } | null>(null)
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [showEndDialog, setShowEndDialog] = useState(false)
+  const [isOnline, setIsOnline] = useState(navigator.onLine)
+  const [queuedCount, setQueuedCount] = useState(() => scanQueue.getQueueCount())
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [queuedNotice, setQueuedNotice] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   const { data: roundStatus, refetch, isError } = useQuery({
     queryKey: ['roundStatus', roundId],
@@ -68,7 +100,9 @@ export default function PatrolRound() {
     },
     onSuccess: (data, qrCode) => {
       setNotes('')
+      setQueuedNotice(null)
       setShowScanner(false)
+      playScanFeedback(true)
 
       // Add to scan history
       if (data && data.checkpoint_name) {
@@ -82,11 +116,78 @@ export default function PatrolRound() {
 
       refetch()
     },
-    onError: (error: any) => {
+    onError: (error: any, qrCode: string) => {
       console.error('Scan error:', error)
+      playScanFeedback(false)
+      // Queue locally on network failure / offline (not on 4xx validation rejections)
+      if (!error.response || !navigator.onLine) {
+        scanQueue.addScan(
+          Number(roundId),
+          qrCode,
+          location || undefined,
+          notes || undefined
+        )
+        setQueuedCount(scanQueue.getQueueCount())
+        setQueuedNotice('Offline: scan saved locally and will sync automatically when online.')
+        setShowScanner(false)
+      }
       refetch()
     },
   })
+
+  const syncOfflineQueue = useCallback(async () => {
+    const items = scanQueue.getQueue()
+    if (items.length === 0 || !navigator.onLine || isSyncing) return
+    setIsSyncing(true)
+    try {
+      for (const item of items) {
+        try {
+          await roundsApi.scanCheckpoint(item.roundId, {
+            qr_code: item.qrCode,
+            latitude: item.latitude,
+            longitude: item.longitude,
+            notes: item.notes,
+            idempotency_key: item.idempotencyKey,
+            client_time: item.timestamp,
+          })
+          scanQueue.removeScan(item.id)
+        } catch (err: any) {
+          if (err.response && err.response.status >= 400 && err.response.status < 500) {
+            // Permanent validation error - drop from queue
+            scanQueue.removeScan(item.id)
+          } else {
+            scanQueue.incrementRetry(item.id)
+          }
+        }
+      }
+      setQueuedCount(scanQueue.getQueueCount())
+      if (scanQueue.getQueueCount() === 0) {
+        setQueuedNotice(null)
+      }
+      refetch()
+    } finally {
+      setIsSyncing(false)
+    }
+  }, [isSyncing, refetch])
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true)
+      syncOfflineQueue()
+    }
+    const handleOffline = () => setIsOnline(false)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [syncOfflineQueue])
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(t)
+  }, [])
 
   const endRoundMutation = useMutation({
     mutationFn: () => roundsApi.endRound(Number(roundId)),
@@ -256,6 +357,25 @@ export default function PatrolRound() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 relative z-10">
+        {(!isOnline || queuedCount > 0 || queuedNotice) && (
+          <div className="mb-4 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-200">
+            <span>
+              {!isOnline
+                ? `Offline mode (${queuedCount} queued)`
+                : queuedNotice || `${queuedCount} offline scan${queuedCount === 1 ? '' : 's'} pending sync`}
+            </span>
+            {isOnline && queuedCount > 0 && (
+              <button
+                onClick={syncOfflineQueue}
+                disabled={isSyncing}
+                className="btn btn-secondary text-xs py-1.5 px-3"
+              >
+                {isSyncing ? 'Syncing...' : 'Sync Now'}
+              </button>
+            )}
+          </div>
+        )}
+
         {scanMutation.isPending && (
           <div role="status" className="card mb-6 text-center text-slate-300">
             Submitting scan...
@@ -309,6 +429,27 @@ export default function PatrolRound() {
                     <p className="text-sm text-slate-300">{next_checkpoint.instructions}</p>
                   </div>
                 )}
+                {(() => {
+                  const minWalk = next_checkpoint.min_walk_seconds || 0
+                  if (minWalk <= 0 || scans.length === 0) return null
+                  const lastScan = scans[scans.length - 1]
+                  const lastTimeStr = lastScan.server_time || lastScan.client_time || lastScan.timestamp
+                  if (!lastTimeStr) return null
+                  const normalized = lastTimeStr.endsWith('Z') || lastTimeStr.includes('+') ? lastTimeStr : `${lastTimeStr}Z`
+                  const elapsedSec = Math.floor((nowMs - new Date(normalized).getTime()) / 1000)
+                  const remainingSec = Math.max(0, minWalk - elapsedSec)
+                  return (
+                    <div className={`mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg inline-block ${
+                      remainingSec > 0
+                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    }`}>
+                      {remainingSec > 0
+                        ? `Min walk time: ready in ${remainingSec}s`
+                        : 'Walk time satisfied — ready to scan'}
+                    </div>
+                  )
+                })()}
               </div>
             </div>
 
@@ -484,6 +625,7 @@ export default function PatrolRound() {
                     timestamp: s.server_time || s.client_time || s.timestamp || new Date().toISOString()
                   }))}
                   currentCheckpointId={next_checkpoint?.id}
+                  missedCheckpointIds={missed_checkpoints.map(cp => cp.id)}
                   guardPosition={guardPosition}
                   showRoute={true}
                   interactive={true}

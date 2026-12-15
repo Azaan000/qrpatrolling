@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
+import { apiClient } from '../../api/client'
 import { useAuth } from '../../hooks/useAuth'
+import { scanQueue } from '../../utils/offlineQueue'
 
 export default function GuardDashboard() {
   const navigate = useNavigate()
@@ -28,6 +30,18 @@ export default function GuardDashboard() {
     refetchInterval: 30000
   })
 
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const { data: todaySchedules = [] } = useQuery({
+    queryKey: ['guardSchedules', todayStr],
+    queryFn: async () => {
+      const response = await apiClient.get('/schedules', {
+        params: { start_date: todayStr, end_date: todayStr },
+      })
+      return response.data.schedules || []
+    },
+    retry: false,
+  })
+
   const startRoundMutation = useMutation({
     mutationFn: roundsApi.startRound,
     onSuccess: (data) => {
@@ -37,6 +51,18 @@ export default function GuardDashboard() {
   })
 
   const hasActiveRound = roundStatus?.round && roundStatus.round.status === 'in_progress'
+  const hasOpenRound = roundStatus?.round && roundStatus.round.status === 'open'
+  const pendingOfflineCount = scanQueue.getQueueCount()
+
+  const formatCountdown = (targetIso?: string | null) => {
+    if (!targetIso) return null
+    const normalized = targetIso.endsWith('Z') || targetIso.includes('+') ? targetIso : `${targetIso}Z`
+    const diffSec = Math.floor((new Date(normalized).getTime() - currentTime.getTime()) / 1000)
+    if (diffSec <= 0) return 'Closing soon'
+    const mins = Math.floor(diffSec / 60)
+    const secs = diffSec % 60
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  }
 
   const handleStartPatrol = () => {
     startRoundMutation.mutate()
@@ -95,6 +121,48 @@ export default function GuardDashboard() {
           </div>
         </div>
 
+        {/* Pending Offline Sync Notice */}
+        {pendingOfflineCount > 0 && (
+          <div className="mb-6 p-4 bg-amber-500/15 border border-amber-500/40 rounded-xl flex items-center justify-between">
+            <span className="text-sm font-medium text-amber-200">
+              {pendingOfflineCount} offline scan{pendingOfflineCount > 1 ? 's' : ''} queued for sync
+            </span>
+            {hasActiveRound && (
+              <button onClick={handleContinuePatrol} className="btn btn-secondary text-xs py-1.5 px-3">
+                Open Round to Sync
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Open Scheduled Round Window */}
+        {hasOpenRound && roundStatus && (
+          <div className="card mb-6 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-2 border-amber-500/50">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-50">Patrol Window Open</h2>
+                <p className="text-amber-300 text-sm font-medium">
+                  Round #{roundStatus.round.id} is ready to start
+                </p>
+              </div>
+              {roundStatus.round.must_start_by && (
+                <div className="text-right">
+                  <div className="text-xs text-slate-400 uppercase tracking-wide">Window Closes In</div>
+                  <div className="text-2xl font-bold font-mono text-amber-300">
+                    {formatCountdown(roundStatus.round.must_start_by)}
+                  </div>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={handleContinuePatrol}
+              className="w-full btn btn-primary text-lg py-4"
+            >
+              Open Patrol Round
+            </button>
+          </div>
+        )}
+
         {/* Active Round Status */}
         {hasActiveRound && roundStatus && (
           <div className="card  mb-6 bg-gradient-to-br from-accent/10 to-info/10 border-2 border-accent/50">
@@ -151,7 +219,7 @@ export default function GuardDashboard() {
         )}
 
         {/* Start New Patrol */}
-        {!hasActiveRound && (
+        {!hasActiveRound && !hasOpenRound && (
           <div className="card  mb-6 text-center">
             <div className="mb-6">
               <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-3xl mb-4 ">
@@ -218,6 +286,29 @@ export default function GuardDashboard() {
             </div>
           </Link>
         </div>
+
+        {/* Today's Assigned Shifts */}
+        {todaySchedules.length > 0 && (
+          <div className="card mb-6">
+            <h2 className="text-xl font-bold text-slate-50 mb-4">Today's Assigned Shifts</h2>
+            <div className="space-y-2">
+              {todaySchedules.map((sched: any) => (
+                <div
+                  key={sched.id}
+                  className="flex items-center justify-between p-3 bg-card/50 rounded-xl border border-border/50"
+                >
+                  <div>
+                    <div className="font-semibold text-white">
+                      {sched.start_time} – {sched.end_time}
+                    </div>
+                    {sched.notes && <div className="text-xs text-slate-400">{sched.notes}</div>}
+                  </div>
+                  <span className="badge badge-primary">{sched.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Recent History */}
         {history && history.length > 0 && (

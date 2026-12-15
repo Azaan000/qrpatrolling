@@ -12,6 +12,7 @@ export interface Checkpoint {
   sequence: number
   x?: number
   y?: number
+  min_walk_seconds?: number
 }
 
 export interface Round {
@@ -83,6 +84,8 @@ export const roundsApi = {
     latitude?: number
     longitude?: number
     notes?: string
+    idempotency_key?: string
+    client_time?: string
   }): Promise<Scan> => {
     let token = ''
     let nonce = ''
@@ -105,13 +108,13 @@ export const roundsApi = {
       // Fallback: leave empty so server returns a clear 400 error
     }
 
-    const idempotencyKey = `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
+    const idempotencyKey = data.idempotency_key || `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
     const response = await apiClient.post('/rounds/scan', {
       token,
       nonce,
       checkpoint_id: checkpointId,
       idempotency_key: idempotencyKey,
-      client_time: new Date().toISOString(),
+      client_time: data.client_time || new Date().toISOString(),
       latitude: data.latitude,
       longitude: data.longitude,
       notes: data.notes,

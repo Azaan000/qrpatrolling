@@ -1,7 +1,8 @@
-interface QueuedScan {
+export interface QueuedScan {
   id: string
   roundId: number
   qrCode: string
+  idempotencyKey: string
   latitude?: number
   longitude?: number
   notes?: string
@@ -39,11 +40,12 @@ export class OfflineScanQueue {
     }
   }
 
-  addScan(roundId: number, qrCode: string, location?: { latitude: number; longitude: number }, notes?: string): string {
+  addScan(roundId: number, qrCode: string, location?: { latitude: number; longitude: number }, notes?: string, idempotencyKey?: string): string {
     const scan: QueuedScan = {
       id: `scan_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       roundId,
       qrCode,
+      idempotencyKey: idempotencyKey || `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       latitude: location?.latitude,
       longitude: location?.longitude,
       notes,
