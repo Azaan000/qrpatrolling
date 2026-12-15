@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
+import { checkpointsApi } from '../../api/rounds'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import FloorMap from '../../components/FloorMap'
 
 interface Route {
   id: number
@@ -22,16 +22,21 @@ interface Checkpoint {
   name: string
   location?: string
   sequence: number
+  x?: number
+  y?: number
 }
 
 export default function Routes() {
-  const { logout } = useAuth()
   const queryClient = useQueryClient()
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingRoute, setEditingRoute] = useState<Route | null>(null)
   const [selectedCheckpoints, setSelectedCheckpoints] = useState<number[]>([])
   const [routeName, setRouteName] = useState('')
   const [routeDescription, setRouteDescription] = useState('')
+  const [mapPinMode, setMapPinMode] = useState(false)
+  const [newPinCoords, setNewPinCoords] = useState<{ x: number; y: number } | null>(null)
+  const [newPinName, setNewPinName] = useState('')
+  const [newPinLocation, setNewPinLocation] = useState('')
   const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; route: Route | null }>({
     show: false,
     route: null,
@@ -99,11 +104,44 @@ export default function Routes() {
     },
   })
 
+  const createPinMutation = useMutation({
+    mutationFn: async (coords: { x: number; y: number }) => {
+      const nextSeq =
+        checkpoints && checkpoints.length > 0
+          ? Math.max(...checkpoints.map(c => c.sequence)) + 1
+          : 1
+      const randomId = Math.random().toString(36).substring(2, 10).toUpperCase()
+      return await checkpointsApi.create({
+        name: newPinName.trim(),
+        location: newPinLocation.trim() || undefined,
+        sequence: nextSeq,
+        qr_code: `CP-${randomId}`,
+        x: coords.x,
+        y: coords.y,
+      })
+    },
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
+      setSelectedCheckpoints(prev => [...prev, created.id])
+      setNewPinCoords(null)
+      setNewPinName('')
+      setNewPinLocation('')
+      setMapPinMode(false)
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to create checkpoint')
+    },
+  })
+
   const resetForm = () => {
     setRouteName('')
     setRouteDescription('')
     setSelectedCheckpoints([])
     setEditingRoute(null)
+    setMapPinMode(false)
+    setNewPinCoords(null)
+    setNewPinName('')
+    setNewPinLocation('')
   }
 
   const handleOpenCreate = () => {
@@ -192,7 +230,7 @@ export default function Routes() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
+      <div className="min-h-dvh flex items-center justify-center bg-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading routes...</p>
@@ -202,54 +240,23 @@ export default function Routes() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
-
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/admin"
-                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Back
-              </Link>
-              <div>
-                <h1 className="text-3xl font-bold text-slate-50">
-                  Patrol Routes
-                </h1>
-                <p className="text-sm text-slate-400 mt-1">
-                  Manage checkpoint sequences for patrols
-                </p>
-              </div>
-            </div>
-            <button onClick={logout} className="btn btn-secondary">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
-        {/* Action Bar */}
-        <div className="flex justify-between items-center mb-6">
+    <div className="bg-page">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-slate-300">
-              Total Routes: <span className="font-bold text-accent">{routes?.length || 0}</span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
+              Patrol Routes
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Manage checkpoint sequences for patrols · Total Routes:{' '}
+              <span className="font-bold text-accent">{routes?.length || 0}</span>
             </p>
           </div>
           <button
             onClick={handleOpenCreate}
             className="btn btn-primary"
           >
-            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             Create New Route
@@ -350,18 +357,24 @@ export default function Routes() {
 
       {/* Create/Edit Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-50">
-                {editingRoute ? 'Edit Route' : 'Create New Route'}
-              </h2>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="card max-w-5xl w-full max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-5">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-50">
+                  {editingRoute ? 'Edit Route' : 'Create New Route'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                  Click checkpoints on the floor map to build the route or pin a new checkpoint
+                </p>
+              </div>
               <button
                 onClick={() => {
                   resetForm()
                   setShowCreateModal(false)
                 }}
                 className="text-slate-400 hover:text-white transition-colors"
+                aria-label="Close modal"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -370,6 +383,114 @@ export default function Routes() {
             </div>
 
             <form onSubmit={handleSubmit}>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Interactive Floor Map Builder */}
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMapPinMode(false)
+                          setNewPinCoords(null)
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          !mapPinMode
+                            ? 'bg-accent/20 text-accent border-accent'
+                            : 'bg-slate-800 text-slate-300 border-border hover:bg-slate-700'
+                        }`}
+                      >
+                        Select Route Pins
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapPinMode(true)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          mapPinMode
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-400'
+                            : 'bg-slate-800 text-slate-300 border-border hover:bg-slate-700'
+                        }`}
+                      >
+                        + Pin New Checkpoint
+                      </button>
+                    </div>
+                    {selectedCheckpoints.length > 0 && (
+                      <span className="text-xs text-slate-400">
+                        {selectedCheckpoints.length} checkpoint{selectedCheckpoints.length !== 1 ? 's' : ''} in route
+                      </span>
+                    )}
+                  </div>
+
+                  <FloorMap
+                    checkpoints={(checkpoints || []).map(cp => ({
+                      ...cp,
+                      x: cp.x ?? 0,
+                      y: cp.y ?? 0,
+                    }))}
+                    showRoute={false}
+                    interactive={!mapPinMode}
+                    pinMode={mapPinMode}
+                    enableZoom={true}
+                    compactLegend={true}
+                    routeSequenceIds={selectedCheckpoints}
+                    onCheckpointClick={(cp) => {
+                      if (!mapPinMode) handleToggleCheckpoint(cp.id)
+                    }}
+                    onMapClick={(coords) => {
+                      if (mapPinMode) setNewPinCoords(coords)
+                    }}
+                    draftPin={
+                      mapPinMode && newPinCoords
+                        ? { x: newPinCoords.x, y: newPinCoords.y, label: newPinName || 'New Pin' }
+                        : null
+                    }
+                  />
+
+                  {/* Inline Quick-Create Checkpoint at Pinned Location */}
+                  {mapPinMode && newPinCoords && (
+                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-amber-300">
+                          New Checkpoint at X: {newPinCoords.x}, Y: {newPinCoords.y}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setNewPinCoords(null)}
+                          className="text-xs text-slate-400 hover:text-white"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={newPinName}
+                          onChange={(e) => setNewPinName(e.target.value)}
+                          className="input py-2 text-sm"
+                          placeholder="Checkpoint name *"
+                        />
+                        <input
+                          type="text"
+                          value={newPinLocation}
+                          onChange={(e) => setNewPinLocation(e.target.value)}
+                          className="input py-2 text-sm"
+                          placeholder="Location (optional)"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!newPinName.trim() || createPinMutation.isPending}
+                        onClick={() => createPinMutation.mutate(newPinCoords)}
+                        className="btn btn-warning py-2 text-sm w-full"
+                      >
+                        {createPinMutation.isPending ? 'Creating...' : 'Create Checkpoint & Add to Route'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Form Details & Ordered Sequence */}
+                <div className="lg:col-span-5">
               {/* Route Name */}
               <div className="mb-4">
                 <label className="block text-sm font-semibold text-accent mb-2">
@@ -476,8 +597,11 @@ export default function Routes() {
                 )}
               </div>
 
+              </div>
+              </div>
+
               {/* Actions */}
-              <div className="flex gap-3">
+              <div className="flex gap-3 mt-6">
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}

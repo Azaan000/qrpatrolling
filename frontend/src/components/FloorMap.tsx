@@ -25,6 +25,12 @@ interface FloorMapProps {
   showRoute?: boolean
   interactive?: boolean
   onCheckpointClick?: (checkpoint: Checkpoint) => void
+  onMapClick?: (coords: { x: number; y: number }) => void
+  draftPin?: { x: number; y: number; label?: string } | null
+  routeSequenceIds?: number[]
+  pinMode?: boolean
+  enableZoom?: boolean
+  compactLegend?: boolean
 }
 
 export default function FloorMap({
@@ -35,10 +41,17 @@ export default function FloorMap({
   guardPosition,
   showRoute = true,
   interactive = false,
-  onCheckpointClick
+  onCheckpointClick,
+  onMapClick,
+  draftPin = null,
+  routeSequenceIds,
+  pinMode = false,
+  enableZoom = false,
+  compactLegend = false
 }: FloorMapProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<number | null>(null)
+  const [zoom, setZoom] = useState(1)
 
   // Enhanced Colors with gradients
   const SALMON = '#e9a89b'
@@ -80,22 +93,86 @@ export default function FloorMap({
     return scans.find(s => s.checkpoint_id === checkpointId && s.valid !== false)
   }
 
-  const handleCheckpointClick = (cp: Checkpoint) => {
-    if (!interactive) return
+  const handleCheckpointClick = (e: React.MouseEvent, cp: Checkpoint) => {
+    if (pinMode) return // In pin placement mode, allow placing pin anywhere
+    if (!interactive && !onCheckpointClick) return
+    e.stopPropagation()
     setSelectedCheckpoint(prev => (prev === cp.id ? null : cp.id))
     onCheckpointClick?.(cp)
   }
 
+  const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!onMapClick || !svgRef.current) return
+    const ctm = svgRef.current.getScreenCTM()
+    if (!ctm) return
+    const pt = svgRef.current.createSVGPoint()
+    pt.x = e.clientX
+    pt.y = e.clientY
+    const svgPt = pt.matrixTransform(ctm.inverse())
+    // Clamp to viewBox bounds (40..1510, 140..1010)
+    const x = Math.round(Math.max(40, Math.min(1510, svgPt.x)))
+    const y = Math.round(Math.max(140, Math.min(1010, svgPt.y)))
+    onMapClick({ x, y })
+  }
+
   return (
-    <div className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-4 overflow-hidden">
-      <svg
-        ref={svgRef}
-        viewBox="40 140 1470 870"
-        preserveAspectRatio="xMidYMid meet"
-        className="w-full h-auto max-h-[68vh]"
-        role="img"
-        aria-label="Ground floor layout with checkpoints"
-      >
+    <div className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-3 sm:p-4 overflow-hidden">
+      {(enableZoom || onMapClick) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="text-xs text-slate-400">
+            {pinMode
+              ? 'Click or tap anywhere on the map to place the checkpoint pin'
+              : routeSequenceIds
+              ? 'Click checkpoint pins on the map to add or remove them from the route'
+              : 'Map controls'}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setZoom(z => Math.max(1, Number((z - 0.5).toFixed(1))))}
+              disabled={zoom <= 1}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 border border-border"
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+            <span className="text-xs font-mono text-slate-300 px-1.5">{zoom}x</span>
+            <button
+              type="button"
+              onClick={() => setZoom(z => Math.min(2.5, Number((z + 0.5).toFixed(1))))}
+              disabled={zoom >= 2.5}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 border border-border"
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            {zoom > 1 && (
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-border"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={zoom > 1 ? 'overflow-auto max-h-[68vh] rounded-xl border border-border/40' : ''}>
+        <svg
+          ref={svgRef}
+          viewBox="40 140 1470 870"
+          preserveAspectRatio="xMidYMid meet"
+          onClick={handleSvgClick}
+          style={{
+            width: `${zoom * 100}%`,
+            cursor: pinMode && onMapClick ? 'crosshair' : 'default',
+          }}
+          className="h-auto max-h-[68vh] select-none"
+          role="img"
+          aria-label="Ground floor layout with checkpoints"
+        >
         {/* Defs */}
         <defs>
           {/* Grid pattern */}
@@ -434,6 +511,47 @@ export default function FloorMap({
           </g>
         )}
 
+        {/* Custom Route Builder Path */}
+        {routeSequenceIds && routeSequenceIds.length > 1 && (
+          <g>
+            <polyline
+              points={routeSequenceIds
+                .map(id => {
+                  const cp = checkpoints.find(c => c.id === id)
+                  if (!cp) return null
+                  const pos = getCheckpointPosition(cp)
+                  return `${pos.x},${pos.y}`
+                })
+                .filter(Boolean)
+                .join(' ')}
+              fill="none"
+              stroke={CYBER_BLUE}
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.35"
+              filter="url(#strongGlow)"
+            />
+            <polyline
+              points={routeSequenceIds
+                .map(id => {
+                  const cp = checkpoints.find(c => c.id === id)
+                  if (!cp) return null
+                  const pos = getCheckpointPosition(cp)
+                  return `${pos.x},${pos.y}`
+                })
+                .filter(Boolean)
+                .join(' ')}
+              fill="none"
+              stroke={CYBER_CYAN}
+              strokeWidth="7"
+              strokeDasharray="16 10"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        )}
+
         {/* Checkpoints */}
         {checkpoints.map((cp) => {
           const pos = getCheckpointPosition(cp)
@@ -441,21 +559,23 @@ export default function FloorMap({
           const missed = isMissed(cp.id)
           const isCurrent = cp.id === currentCheckpointId
           const isSelected = cp.id === selectedCheckpoint
+          const routeIndex = routeSequenceIds ? routeSequenceIds.indexOf(cp.id) : -1
+          const inRoute = routeIndex !== -1
 
           let fillColor = CHECKPOINT_BLUE
           if (missed) fillColor = CHECKPOINT_RED
           if (scanned) fillColor = CHECKPOINT_GREEN
-          if (isCurrent) fillColor = CYBER_BLUE
+          if (isCurrent || inRoute) fillColor = CYBER_BLUE
 
           return (
             <g
               key={cp.id}
-              onClick={() => handleCheckpointClick(cp)}
-              style={{ cursor: interactive ? 'pointer' : 'default' }}
-              className={interactive ? 'hover:opacity-80 transition-opacity' : ''}
+              onClick={(e) => handleCheckpointClick(e, cp)}
+              style={{ cursor: pinMode ? 'crosshair' : interactive || onCheckpointClick ? 'pointer' : 'default' }}
+              className={interactive || onCheckpointClick ? 'hover:opacity-80 transition-opacity' : ''}
             >
-              {/* Highlight ring for current/selected with enhanced glow */}
-              {(isCurrent || isSelected) && (
+              {/* Highlight ring for current/selected/route with enhanced glow */}
+              {(isCurrent || isSelected || inRoute) && (
                 <>
                   {/* Outer pulsing glow */}
                   <circle
@@ -524,7 +644,7 @@ export default function FloorMap({
                 opacity="0.3"
               />
 
-              {/* Checkpoint number */}
+              {/* Checkpoint number (route step if in route builder, otherwise sequence) */}
               <text
                 x={pos.x}
                 y={pos.y + 1}
@@ -534,20 +654,87 @@ export default function FloorMap({
                 fontWeight="700"
                 fill="#fff"
               >
-                {cp.sequence}
+                {inRoute ? routeIndex + 1 : cp.sequence}
               </text>
 
               {/* Tooltip on hover */}
-              {interactive && (
-                <title>{`Checkpoint ${cp.sequence}: ${cp.name}`}</title>
+              {(interactive || onCheckpointClick) && (
+                <title>{`Checkpoint ${cp.sequence}: ${cp.name}${inRoute ? ` (Route Step #${routeIndex + 1})` : ''}`}</title>
               )}
             </g>
           )
         })}
-      </svg>
+
+        {/* Draft Pin Preview */}
+        {draftPin && (
+          <g style={{ pointerEvents: 'none' }}>
+            <circle
+              cx={draftPin.x}
+              cy={draftPin.y}
+              r="46"
+              fill="none"
+              stroke={CYBER_CYAN}
+              strokeWidth="4"
+              opacity="0.85"
+            >
+              <animate
+                attributeName="r"
+                from="36"
+                to="54"
+                dur="1.4s"
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                from="0.9"
+                to="0.2"
+                dur="1.4s"
+                repeatCount="indefinite"
+              />
+            </circle>
+            <circle
+              cx={draftPin.x}
+              cy={draftPin.y}
+              r="24"
+              fill="#F59E0B"
+              stroke="#fff"
+              strokeWidth="5"
+              filter="url(#dropShadow)"
+            />
+            <text
+              x={draftPin.x}
+              y={draftPin.y + 1}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="22"
+              fontWeight="800"
+              fill="#0B1220"
+            >
+              +
+            </text>
+            {draftPin.label && (
+              <text
+                x={draftPin.x}
+                y={draftPin.y - 38}
+                textAnchor="middle"
+                fontSize="22"
+                fontWeight="700"
+                fill="#fff"
+                stroke="#0B1220"
+                strokeWidth="5"
+                paintOrder="stroke"
+              >
+                {draftPin.label}
+              </text>
+            )}
+          </g>
+        )}
+        </svg>
+      </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-4 mt-4 text-xs text-slate-400">
+      {!compactLegend && (
+        <div className="flex flex-wrap gap-4 mt-4 text-xs text-slate-400">
         <div className="flex items-center">
           <div className="w-4 h-4 rounded" style={{ backgroundColor: YELLOW }}></div>
           <span className="ml-2">Main Patrol Aisle</span>
@@ -580,7 +767,8 @@ export default function FloorMap({
           <div className="w-4 h-4 rounded-full" style={{ backgroundColor: CHECKPOINT_RED }}></div>
           <span className="ml-2">Missed / Skipped</span>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Selected checkpoint info */}
       {selectedCheckpoint && interactive && (

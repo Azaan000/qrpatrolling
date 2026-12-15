@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { checkpointsApi, Checkpoint } from '../../api/rounds'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import FloorMap from '../../components/FloorMap'
 
 export default function CheckpointsManagement() {
-  const { logout } = useAuth()
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [editingCheckpoint, setEditingCheckpoint] = useState<Checkpoint | null>(null)
@@ -21,6 +19,8 @@ export default function CheckpointsManagement() {
     instructions: '',
     sequence: 1,
     qr_code: '',
+    x: 0,
+    y: 0,
   })
 
   const { data: checkpoints = [], isLoading } = useQuery({
@@ -71,11 +71,28 @@ export default function CheckpointsManagement() {
       location: '',
       floor: '',
       instructions: '',
-      sequence: 1,
+      sequence: checkpoints.length > 0 ? Math.max(...checkpoints.map(c => c.sequence)) + 1 : 1,
       qr_code: '',
+      x: 0,
+      y: 0,
     })
     setEditingCheckpoint(null)
     setShowForm(false)
+  }
+
+  const handleOpenCreate = () => {
+    setEditingCheckpoint(null)
+    setFormData({
+      name: '',
+      location: '',
+      floor: '',
+      instructions: '',
+      sequence: checkpoints.length > 0 ? Math.max(...checkpoints.map(c => c.sequence)) + 1 : 1,
+      qr_code: '',
+      x: 0,
+      y: 0,
+    })
+    setShowForm(true)
   }
 
   const handleEdit = (checkpoint: Checkpoint) => {
@@ -86,9 +103,12 @@ export default function CheckpointsManagement() {
       floor: checkpoint.floor || '',
       instructions: checkpoint.instructions || '',
       sequence: checkpoint.sequence,
-      qr_code: checkpoint.qr_code,
+      qr_code: checkpoint.qr_code || '',
+      x: checkpoint.x || 0,
+      y: checkpoint.y || 0,
     })
     setShowForm(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -121,7 +141,7 @@ export default function CheckpointsManagement() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
+      <div className="min-h-dvh flex items-center justify-center bg-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading checkpoints...</p>
@@ -131,70 +151,45 @@ export default function CheckpointsManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
-
-      {/* Header */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/admin"
-                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Back
-              </Link>
-              <div>
-                <h1 className="text-3xl font-bold text-slate-50">
-                  Checkpoint Management
-                </h1>
-                <p className="text-sm text-slate-400 mt-1">
-                  Manage patrol checkpoint locations
-                </p>
-              </div>
-            </div>
-            <button onClick={logout} className="btn btn-secondary">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
+    <div className="bg-page">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
+              Checkpoint Management
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Manage patrol checkpoint locations and pinpoint them on the floor map
+            </p>
           </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
-        {/* Add Checkpoint Button */}
-        {!showForm && (
-          <div className="mb-6">
+          {!showForm && (
             <button
-              onClick={() => setShowForm(true)}
-              className="btn btn-primary text-lg py-3 px-6"
+              onClick={handleOpenCreate}
+              className="btn btn-primary py-3 px-6"
             >
-              <svg className="w-6 h-6 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
               Add New Checkpoint
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Checkpoint Form */}
+        {/* Checkpoint Form + Interactive Map Pinning */}
         {showForm && (
-          <div className="card  mb-6">
+          <div className="card mb-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-slate-50 flex items-center">
-                <svg className="w-7 h-7 mr-3 text-accent " fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-50 flex items-center">
+                <svg className="w-6 h-6 mr-3 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                {editingCheckpoint ? 'Edit Checkpoint' : 'New Checkpoint'}
+                {editingCheckpoint ? 'Edit Checkpoint & Pin' : 'New Checkpoint & Pin'}
               </h2>
               <button
                 onClick={resetForm}
                 className="text-slate-400 hover:text-white transition-colors"
+                aria-label="Close form"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -202,7 +197,55 @@ export default function CheckpointsManagement() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              {/* Interactive Floor Map Pinning */}
+              <div className="xl:col-span-7">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-accent">
+                    Pinpoint on Floor Map
+                  </span>
+                  <div className="flex items-center gap-2 text-xs">
+                    {formData.x > 0 && formData.y > 0 ? (
+                      <>
+                        <span className="px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+                          X: {formData.x}, Y: {formData.y}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, x: 0, y: 0 }))}
+                          className="text-slate-400 hover:text-red-400 transition-colors"
+                        >
+                          Clear Pin
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-slate-400">Tap map to set pin coordinates</span>
+                    )}
+                  </div>
+                </div>
+                <FloorMap
+                  checkpoints={checkpoints
+                    .filter(cp => cp.id !== editingCheckpoint?.id)
+                    .map(cp => ({
+                      ...cp,
+                      x: cp.x ?? 0,
+                      y: cp.y ?? 0,
+                    }))}
+                  showRoute={false}
+                  pinMode={true}
+                  enableZoom={true}
+                  compactLegend={true}
+                  onMapClick={({ x, y }) => setFormData(prev => ({ ...prev, x, y }))}
+                  draftPin={
+                    formData.x > 0 && formData.y > 0
+                      ? { x: formData.x, y: formData.y, label: formData.name || 'Pin' }
+                      : null
+                  }
+                />
+              </div>
+
+              {/* Form Fields */}
+              <form onSubmit={handleSubmit} className="xl:col-span-5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-accent mb-2">
@@ -324,6 +367,7 @@ export default function CheckpointsManagement() {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         )}
 

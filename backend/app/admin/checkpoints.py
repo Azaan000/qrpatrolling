@@ -69,6 +69,9 @@ def create_checkpoint():
         if existing_order:
             return jsonify({"error": f"Checkpoint sequence {order} already exists"}), 409
 
+    map_x = float(data.get("x", data.get("map_x", 0.0)) or 0.0)
+    map_y = float(data.get("y", data.get("map_y", 0.0)) or 0.0)
+
     cp = Checkpoint(
         site_id=site_id,
         order=order,
@@ -78,8 +81,8 @@ def create_checkpoint():
         location=data.get("location"),
         floor=data.get("floor"),
         instructions=data.get("instructions"),
-        map_x=data.get("map_x", 0.0),
-        map_y=data.get("map_y", 0.0),
+        map_x=map_x,
+        map_y=map_y,
         min_walk_seconds=data.get("min_walk_seconds", 0),
         to_next_ft=data.get("to_next_ft", 0),
         active=True
@@ -125,10 +128,10 @@ def update_checkpoint(cp_id):
         cp.floor = data["floor"]
     if "instructions" in data:
         cp.instructions = data["instructions"]
-    if "map_x" in data:
-        cp.map_x = data["map_x"]
-    if "map_y" in data:
-        cp.map_y = data["map_y"]
+    if "x" in data or "map_x" in data:
+        cp.map_x = float(data.get("x", data.get("map_x", 0.0)) or 0.0)
+    if "y" in data or "map_y" in data:
+        cp.map_y = float(data.get("y", data.get("map_y", 0.0)) or 0.0)
 
     db.session.commit()
     return jsonify(cp.to_dict())
