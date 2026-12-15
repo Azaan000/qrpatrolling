@@ -1,18 +1,29 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
 import { Checkpoint } from '../../api/rounds'
+import ConfirmDialog from '../../components/ConfirmDialog'
 
 interface QRCodeData {
   checkpoint: Checkpoint
   qr_image: string
 }
 
+interface RouteOption {
+  id: number
+  name: string
+  checkpoint_sequence: number[]
+}
+
 export default function QRCodeDownload() {
-  const { logout } = useAuth()
+  const queryClient = useQueryClient()
   const [selectedCheckpoints, setSelectedCheckpoints] = useState<number[]>([])
+  const [selectedRouteId, setSelectedRouteId] = useState<string>('all')
+  const [regenDialog, setRegenDialog] = useState<{ show: boolean; checkpoint: Checkpoint | null }>({
+    show: false,
+    checkpoint: null,
+  })
 
   const { data: qrData, isLoading } = useQuery({
     queryKey: ['qrData'],
@@ -24,13 +35,45 @@ export default function QRCodeDownload() {
     },
   })
 
+  const { data: routes = [] } = useQuery({
+    queryKey: ['routes'],
+    queryFn: async () => {
+      const response = await apiClient.get('/routes')
+      return (response.data.routes || []) as RouteOption[]
+    },
+  })
+
+  const regenerateMutation = useMutation({
+    mutationFn: async (checkpointId: number) => {
+      await apiClient.post(`/checkpoints/${checkpointId}/regenerate-token`)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['qrData'] })
+      setRegenDialog({ show: false, checkpoint: null })
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.error || 'Failed to regenerate QR code')
+    },
+  })
+
+  const filteredQrData = useMemo(() => {
+    if (!qrData) return []
+    if (selectedRouteId === 'all') return qrData
+    const route = routes.find(r => String(r.id) === selectedRouteId)
+    if (!route) return qrData
+    const seqOrder = new Map(route.checkpoint_sequence.map((id, idx) => [id, idx]))
+    return qrData
+      .filter(item => seqOrder.has(item.checkpoint.id))
+      .sort((a, b) => (seqOrder.get(a.checkpoint.id) ?? 0) - (seqOrder.get(b.checkpoint.id) ?? 0))
+  }, [qrData, routes, selectedRouteId])
+
   const handleSelectAll = () => {
-    if (qrData) {
-      if (selectedCheckpoints.length === qrData.length) {
-        setSelectedCheckpoints([])
-      } else {
-        setSelectedCheckpoints(qrData.map(item => item.checkpoint.id))
-      }
+    const visibleIds = filteredQrData.map(item => item.checkpoint.id)
+    const allSelected = visibleIds.length > 0 && visibleIds.every(id => selectedCheckpoints.includes(id))
+    if (allSelected) {
+      setSelectedCheckpoints([])
+    } else {
+      setSelectedCheckpoints(visibleIds)
     }
   }
 
@@ -79,7 +122,7 @@ export default function QRCodeDownload() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-page via-page to-page">
+      <div className="min-h-dvh flex items-center justify-center bg-page">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
           <p className="text-slate-400">Loading QR codes...</p>
@@ -89,52 +132,54 @@ export default function QRCodeDownload() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-page via-page to-page">
-
-      {/* Header - hide on print */}
-      <header className=" bg-card/50 border-b border-border/50 sticky top-0 z-40 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/admin"
-                className="text-accent hover:text-accent font-semibold flex items-center transition-colors"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Back
-              </Link>
-              <div>
-                <h1 className="text-3xl font-bold text-slate-50">
-                  QR Code Downloads
-                </h1>
-                <p className="text-sm text-slate-400 mt-1">
-                  Download or print checkpoint QR codes
-                </p>
-              </div>
-            </div>
-            <button onClick={logout} className="btn btn-secondary">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Logout
-            </button>
+    <div className="bg-page">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
+              QR Code Downloads
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Download, print, or regenerate signed QR codes for checkpoints and routes
+            </p>
           </div>
+          {routes.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="route-filter" className="text-xs font-semibold text-slate-400 uppercase">
+                Route:
+              </label>
+              <select
+                id="route-filter"
+                value={selectedRouteId}
+                onChange={(e) => {
+                  setSelectedRouteId(e.target.value)
+                  setSelectedCheckpoints([])
+                }}
+                className="input py-2 px-3 w-auto text-sm"
+              >
+                <option value="all">All Checkpoints ({qrData?.length || 0})</option>
+                {routes.map(route => (
+                  <option key={route.id} value={String(route.id)}>
+                    {route.name} ({route.checkpoint_sequence.length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         {/* Action Buttons */}
-        <div className="flex flex-wrap gap-4 mb-6 print:hidden">
+        <div className="flex flex-wrap gap-3 mb-6 print:hidden">
           <button
             onClick={handleSelectAll}
             className="btn btn-secondary"
           >
-            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
             </svg>
-            {selectedCheckpoints.length === qrData?.length ? 'Deselect All' : 'Select All'}
+            {filteredQrData.length > 0 && filteredQrData.every(i => selectedCheckpoints.includes(i.checkpoint.id))
+              ? 'Deselect All'
+              : 'Select All'}
           </button>
 
           <button
@@ -170,12 +215,12 @@ export default function QRCodeDownload() {
         </div>
 
         {/* QR Code Grid */}
-        {qrData && qrData.length > 0 ? (
+        {filteredQrData.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 print:grid-cols-2">
-            {qrData.map((item) => (
+            {filteredQrData.map((item) => (
               <div
                 key={item.checkpoint.id}
-                className={`card  cursor-pointer transition-all print:break-inside-avoid print:mb-6 ${
+                className={`card relative cursor-pointer transition-all print:break-inside-avoid print:mb-6 ${
                   selectedCheckpoints.includes(item.checkpoint.id)
                     ? 'ring-4 ring-cyan-500 ring-offset-4 ring-offset-slate-900'
                     : ''
@@ -238,6 +283,24 @@ export default function QRCodeDownload() {
                     <p className="text-xs text-slate-300">{item.checkpoint.instructions}</p>
                   </div>
                 )}
+
+                {/* Per-checkpoint actions */}
+                <div className="mt-4 flex gap-2 print:hidden" onClick={(e) => e.stopPropagation()}>
+                  <a
+                    href={item.qr_image}
+                    download={`checkpoint_${item.checkpoint.sequence}_${item.checkpoint.name.replace(/\s+/g, '_')}.png`}
+                    className="btn btn-secondary flex-1 py-2 text-xs text-center"
+                  >
+                    Download PNG
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setRegenDialog({ show: true, checkpoint: item.checkpoint })}
+                    className="btn btn-warning flex-1 py-2 text-xs"
+                  >
+                    Regenerate QR
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -254,6 +317,22 @@ export default function QRCodeDownload() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        isOpen={regenDialog.show}
+        title="Regenerate QR Code"
+        message={`Regenerate QR code for "${regenDialog.checkpoint?.name}"? Any previously printed or photographed QR stickers for this checkpoint will immediately stop working.`}
+        confirmText="Yes, Regenerate"
+        cancelText="Cancel"
+        type="warning"
+        isLoading={regenerateMutation.isPending}
+        onConfirm={() => {
+          if (regenDialog.checkpoint) {
+            regenerateMutation.mutate(regenDialog.checkpoint.id)
+          }
+        }}
+        onClose={() => setRegenDialog({ show: false, checkpoint: null })}
+      />
 
       {/* Print Styles */}
       <style>{`
