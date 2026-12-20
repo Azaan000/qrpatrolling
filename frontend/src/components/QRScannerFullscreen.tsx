@@ -260,19 +260,21 @@ export default function QRScannerFullscreen({
               </div>
             </div>
 
-            {/* Manual entry toggle */}
-            <div
-              className="p-4 border-t border-border bg-card/50"
-              style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
-            >
-              <button
-                onClick={() => setShowManualEntry(true)}
-                className="w-full btn btn-secondary flex items-center justify-center gap-2"
+            {/* Manual entry toggle (dev only) */}
+            {(import.meta as any).env?.DEV && (
+              <div
+                className="p-4 border-t border-border bg-card/50"
+                style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
               >
-                <Keyboard className="w-5 h-5 text-slate-300" />
-                <span>Enter Code Manually</span>
-              </button>
-            </div>
+                <button
+                  onClick={() => setShowManualEntry(true)}
+                  className="w-full btn btn-secondary flex items-center justify-center gap-2"
+                >
+                  <Keyboard className="w-5 h-5 text-slate-300" />
+                  <span>Enter Code Manually</span>
+                </button>
+              </div>
+            )}
           </>
         )}
       </main>
