@@ -259,6 +259,21 @@ export default function IncidentManagement() {
 
                     <p className="text-slate-300 mb-3">{incident.description}</p>
 
+                    {incident.photo_data && (
+                      <a
+                        href={incident.photo_data}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block mb-3"
+                      >
+                        <img
+                          src={incident.photo_data}
+                          alt={`Incident #${incident.id}`}
+                          className="h-28 w-auto rounded-lg border border-border object-cover hover:opacity-90"
+                        />
+                      </a>
+                    )}
+
                     {incident.resolution_notes && (
                       <div className="mt-3 p-3 bg-emerald-500/10 border-l-4 border-emerald-500 rounded">
                         <p className="text-sm font-semibold text-emerald-400 mb-1">Resolution:</p>

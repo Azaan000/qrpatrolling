@@ -202,3 +202,147 @@ def job_create_scheduled_rounds():
         except Exception as e:
             logger.error(f"Error in job_create_scheduled_rounds: {e}")
             db.session.rollback()
+
+
+def _shift_bounds(schedule):
+    """Return (start_dt, end_dt) for a Schedule, handling overnight shifts."""
+    start_dt = datetime.combine(schedule.scheduled_date, schedule.start_time)
+    end_dt = datetime.combine(schedule.scheduled_date, schedule.end_time)
+    if end_dt <= start_dt:
+        end_dt += timedelta(days=1)
+    return start_dt, end_dt
+
+
+def job_shift_no_show():
+    """
+    Every 5 minutes: alert if a guard has not started any round 15+ min after shift start.
+    """
+    if not _flask_app:
+        return
+
+    with _flask_app.app_context():
+        try:
+            from app.models.schedule import Schedule, ScheduleStatus
+            from app.models.notification import Notification
+            from app.models.user import User
+            from app.notifications.queue import send_notification
+
+            now = datetime.utcnow()
+            yesterday = (now - timedelta(days=1)).date()
+            schedules = Schedule.query.filter(
+                Schedule.status == ScheduleStatus.scheduled,
+                Schedule.scheduled_date >= yesterday,
+                Schedule.scheduled_date <= now.date(),
+            ).all()
+
+            for sched in schedules:
+                start_dt, end_dt = _shift_bounds(sched)
+                if not (start_dt + timedelta(minutes=15) <= now < end_dt):
+                    continue
+
+                started_round = Round.query.filter(
+                    Round.site_id == sched.site_id,
+                    Round.actual_guard_id == sched.guard_id,
+                    Round.started_at >= start_dt,
+                    Round.started_at <= end_dt,
+                ).first()
+                if started_round:
+                    continue
+
+                already_alerted = Notification.query.filter(
+                    Notification.site_id == sched.site_id,
+                    Notification.guard_id == sched.guard_id,
+                    Notification.event_type == "shift_no_show",
+                    Notification.created_at >= start_dt,
+                ).first()
+                if already_alerted:
+                    continue
+
+                guard = db.session.get(User, sched.guard_id)
+                shift_name = sched.shift_template.name if sched.shift_template else "Shift"
+                send_notification(
+                    site_id=sched.site_id,
+                    event_type="shift_no_show",
+                    message=(
+                        f"Shift alert: {guard.name if guard else 'Guard'} has not started "
+                        f"{shift_name} ({sched.start_time.strftime('%H:%M')}-{sched.end_time.strftime('%H:%M')}) "
+                        f"15+ min after start time"
+                    ),
+                    guard_id=sched.guard_id,
+                )
+        except Exception as e:
+            logger.error(f"Error in job_shift_no_show: {e}")
+            db.session.rollback()
+
+
+def job_shift_summaries():
+    """
+    Every 5 minutes: send an end-of-shift WhatsApp summary for recently ended shifts.
+    """
+    if not _flask_app:
+        return
+
+    with _flask_app.app_context():
+        try:
+            from app.models.schedule import Schedule, ScheduleStatus
+            from app.models.notification import Notification
+            from app.models.incident import Incident
+            from app.models.user import User
+            from app.notifications.queue import send_notification
+
+            now = datetime.utcnow()
+            yesterday = (now - timedelta(days=1)).date()
+            schedules = Schedule.query.filter(
+                Schedule.status.in_([ScheduleStatus.scheduled, ScheduleStatus.completed]),
+                Schedule.scheduled_date >= yesterday,
+                Schedule.scheduled_date <= now.date(),
+            ).all()
+
+            for sched in schedules:
+                start_dt, end_dt = _shift_bounds(sched)
+                if not (end_dt <= now <= end_dt + timedelta(hours=2)):
+                    continue
+
+                already_sent = Notification.query.filter(
+                    Notification.site_id == sched.site_id,
+                    Notification.guard_id == sched.guard_id,
+                    Notification.event_type == "shift_summary",
+                    Notification.created_at >= end_dt,
+                ).first()
+                if already_sent:
+                    continue
+
+                rounds = Round.query.filter(
+                    Round.site_id == sched.site_id,
+                    Round.assigned_guard_id == sched.guard_id,
+                    Round.scheduled_for >= start_dt,
+                    Round.scheduled_for < end_dt,
+                ).all()
+
+                expected = sched.effective_rounds_per_shift()
+                completed = sum(1 for r in rounds if r.status == RoundStatus.complete)
+                missed = sum(1 for r in rounds if r.status == RoundStatus.missed)
+                incomplete = sum(1 for r in rounds if r.status == RoundStatus.incomplete)
+
+                incidents_count = Incident.query.filter(
+                    Incident.reported_by == sched.guard_id,
+                    Incident.created_at >= start_dt,
+                    Incident.created_at <= end_dt,
+                ).count()
+
+                guard = db.session.get(User, sched.guard_id)
+                shift_name = sched.shift_template.name if sched.shift_template else "Shift"
+                send_notification(
+                    site_id=sched.site_id,
+                    event_type="shift_summary",
+                    message=(
+                        f"Shift Summary - {shift_name} ({sched.start_time.strftime('%H:%M')}-{sched.end_time.strftime('%H:%M')}) | "
+                        f"Guard: {guard.name if guard else 'Unknown'} | "
+                        f"Rounds: {completed}/{expected} complete, {missed} missed, {incomplete} incomplete | "
+                        f"Incidents: {incidents_count}"
+                    ),
+                    guard_id=sched.guard_id,
+                )
+        except Exception as e:
+            logger.error(f"Error in job_shift_summaries: {e}")
+            db.session.rollback()

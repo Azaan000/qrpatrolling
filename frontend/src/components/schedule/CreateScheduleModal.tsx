@@ -14,6 +14,8 @@ interface ShiftTemplate {
   name: string;
   start_time: string;
   end_time: string;
+  rounds_per_shift?: number;
+  round_interval_minutes?: number | null;
   color: string;
 }
 
@@ -36,6 +38,8 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     shift_template_id: '',
     start_time: '',
     end_time: '',
+    rounds_per_shift: '',
+    round_interval_minutes: '',
     notes: ''
   });
 
@@ -79,7 +83,9 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
         ...formData,
         shift_template_id: templateId,
         start_time: template.start_time,
-        end_time: template.end_time
+        end_time: template.end_time,
+        rounds_per_shift: template.rounds_per_shift ? String(template.rounds_per_shift) : '',
+        round_interval_minutes: template.round_interval_minutes ? String(template.round_interval_minutes) : ''
       });
     }
   };
@@ -96,6 +102,8 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
         shift_template_id: formData.shift_template_id ? parseInt(formData.shift_template_id) : null,
         start_time: formData.start_time,
         end_time: formData.end_time,
+        rounds_per_shift: formData.rounds_per_shift ? parseInt(formData.rounds_per_shift) : null,
+        round_interval_minutes: formData.round_interval_minutes ? parseInt(formData.round_interval_minutes) : null,
         notes: formData.notes || null
       });
 
@@ -116,6 +124,8 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
       shift_template_id: '',
       start_time: '',
       end_time: '',
+      rounds_per_shift: '',
+      round_interval_minutes: '',
       notes: ''
     });
     setError('');
@@ -217,6 +227,33 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
               ⏰ This is an overnight shift (crosses midnight)
             </div>
           )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium mb-1">Rounds per Shift</label>
+              <input
+                type="number"
+                min="1"
+                max="48"
+                value={formData.rounds_per_shift}
+                onChange={(e) => setFormData({ ...formData, rounds_per_shift: e.target.value })}
+                className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
+                placeholder="Template default"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Interval (min, optional)</label>
+              <input
+                type="number"
+                min="15"
+                max="720"
+                value={formData.round_interval_minutes}
+                onChange={(e) => setFormData({ ...formData, round_interval_minutes: e.target.value })}
+                className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
+                placeholder="Auto-space"
+              />
+            </div>
+          </div>
 
           <div>
             <label className="block text-sm font-medium mb-1">Notes</label>

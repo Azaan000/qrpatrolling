@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import { AppShell } from './components/layout/AppShell'
+import { ToastContainer } from './components/ui/Toast'
 
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
@@ -11,6 +12,7 @@ const GuardDashboard = lazy(() => import('./pages/guard/Dashboard'))
 const PatrolRound = lazy(() => import('./pages/guard/PatrolRound'))
 const GuardLeaveRequest = lazy(() => import('./pages/guard/LeaveRequest'))
 const GuardIncidents = lazy(() => import('./pages/guard/Incidents'))
+const GuardShifts = lazy(() => import('./pages/guard/Shifts'))
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const CheckpointManagement = lazy(() => import('./pages/admin/Checkpoints'))
 const QRCodeDownload = lazy(() => import('./pages/admin/QRCodeDownload'))
@@ -39,6 +41,7 @@ function App() {
 
   return (
     <Suspense fallback={<PageFallback />}>
+      <ToastContainer />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -46,6 +49,7 @@ function App() {
         <Route path="/scan" element={<Scan />} />
 
         <Route path="/guard" element={<ProtectedRoute><GuardDashboard /></ProtectedRoute>} />
+        <Route path="/guard/shifts" element={<ProtectedRoute><GuardShifts /></ProtectedRoute>} />
         <Route path="/guard/patrol/:roundId" element={<ProtectedRoute useShell={false}><PatrolRound /></ProtectedRoute>} />
         <Route path="/guard/incidents" element={<ProtectedRoute><GuardIncidents /></ProtectedRoute>} />
         <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />

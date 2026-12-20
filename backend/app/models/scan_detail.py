@@ -12,6 +12,8 @@ class ScanDetail(db.Model):
     # Location tracking
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
+    distance_meters = db.Column(db.Float, nullable=True)
+    gps_out_of_range = db.Column(db.Boolean, default=False, nullable=False)
 
     # Timing details
     time_at_checkpoint_seconds = db.Column(db.Integer, nullable=True)  # How long guard spent there
@@ -43,6 +45,8 @@ class ScanDetail(db.Model):
             "scan_id": self.scan_id,
             "latitude": self.latitude,
             "longitude": self.longitude,
+            "distance_meters": self.distance_meters,
+            "gps_out_of_range": self.gps_out_of_range,
             "time_at_checkpoint_seconds": self.time_at_checkpoint_seconds,
             "time_from_previous_seconds": self.time_from_previous_seconds,
             "expected_time_seconds": self.expected_time_seconds,

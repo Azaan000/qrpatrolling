@@ -182,8 +182,50 @@ def scan_checkpoint():
                     scan_detail.out_of_sequence = True
                     scan_detail.sequence_deviation = abs(scans_before - expected_sequence)
 
+            # GPS geofence check if site geofence and scan coordinates are provided
+            if scan_detail.latitude is not None and scan_detail.longitude is not None:
+                import json, math
+                from app.models.site import Site
+                site = db.session.get(Site, user.site_id)
+                if site and site.settings_json:
+                    try:
+                        cfg = json.loads(site.settings_json)
+                        g_lat = cfg.get("geofence_lat")
+                        g_lng = cfg.get("geofence_lng")
+                        radius_m = float(cfg.get("geofence_radius_m") or 200)
+                        if g_lat is not None and g_lng is not None:
+                            r = 6371000.0
+                            p1, p2 = math.radians(float(g_lat)), math.radians(float(scan_detail.latitude))
+                            dp = math.radians(float(scan_detail.latitude) - float(g_lat))
+                            dl = math.radians(float(scan_detail.longitude) - float(g_lng))
+                            a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+                            dist = 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+                            scan_detail.distance_meters = round(dist, 1)
+                            if dist > radius_m:
+                                scan_detail.gps_out_of_range = True
+                    except Exception:
+                        pass
+
             db.session.add(scan_detail)
             db.session.commit()
+
+            if scan_detail.gps_out_of_range:
+                try:
+                    from app.notifications.queue import send_notification
+                    cp = Checkpoint.query.get(checkpoint_id)
+                    send_notification(
+                        site_id=user.site_id,
+                        event_type="gps_out_of_range",
+                        message=(
+                            f"GPS alert: {user.name} scanned Checkpoint #{cp.order if cp else checkpoint_id} "
+                            f"({cp.name if cp else ''}) {int(scan_detail.distance_meters)}m away from site"
+                        ),
+                        round_id=result.round.id if result.round else None,
+                        checkpoint_id=checkpoint_id,
+                        guard_id=user.id,
+                    )
+                except Exception:
+                    pass
 
         # Broadcast SSE event
         broadcast_event("scan", {

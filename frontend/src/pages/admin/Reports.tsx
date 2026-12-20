@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../api/admin'
+import { toast } from '../../components/ui/Toast'
 import { checkpointsApi } from '../../api/rounds'
 import FloorMap from '../../components/FloorMap'
 
@@ -43,7 +44,7 @@ export default function Reports() {
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
     } catch (error) {
-      alert('Failed to export reports')
+      toast.error('Failed to export reports')
     } finally {
       setIsExporting(false)
     }

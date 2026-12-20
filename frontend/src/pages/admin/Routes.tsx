@@ -4,6 +4,7 @@ import { apiClient } from '../../api/client'
 import { checkpointsApi } from '../../api/rounds'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import FloorMap from '../../components/FloorMap'
+import { toast } from '../../components/ui/Toast'
 
 interface Route {
   id: number
@@ -129,7 +130,7 @@ export default function Routes() {
       setMapPinMode(false)
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to create checkpoint')
+      toast.error(err.response?.data?.error || 'Failed to create checkpoint')
     },
   })
 
@@ -161,7 +162,7 @@ export default function Routes() {
     e.preventDefault()
 
     if (!routeName.trim() || selectedCheckpoints.length < 2) {
-      alert('Please provide a route name and select at least 2 checkpoints')
+      toast.error('Please provide a route name and select at least 2 checkpoints')
       return
     }
 
@@ -200,7 +201,7 @@ export default function Routes() {
 
   const handleDelete = (route: Route) => {
     if (route.is_default) {
-      alert('Cannot delete the default route')
+      toast.error('Cannot delete the default route')
       return
     }
 

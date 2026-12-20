@@ -6,6 +6,7 @@ import QRScannerFullscreen from '../../components/QRScannerFullscreen'
 import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
+import { toast } from '../../components/ui/Toast'
 import { scanHistory } from '../../utils/scanHistory'
 import { scanQueue } from '../../utils/offlineQueue'
 import { useSSE } from '../../hooks/useSSE'
@@ -274,7 +275,7 @@ export default function PatrolRound() {
         return
       }
       setShowEndDialog(false)
-      alert(msg || 'Failed to end the round. Please try again.')
+      toast.error(msg || 'Failed to end the round. Please try again.')
     },
   })
 
@@ -288,7 +289,7 @@ export default function PatrolRound() {
       }
     },
     onError: (error: any) => {
-      alert(error.response?.data?.error || error.message || 'Failed to simulate scan')
+      toast.error(error.response?.data?.error || error.message || 'Failed to simulate scan')
     },
   })
 

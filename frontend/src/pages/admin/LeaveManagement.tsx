@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiClient as api } from '../../api/client';
+import PromptDialog from '../../components/PromptDialog';
+import { toast } from '../../components/ui/Toast';
 
 interface LeaveRequest {
   id: number;
@@ -36,18 +38,24 @@ export default function LeaveManagement() {
     }
   };
 
-  const handleReview = async (id: number, action: 'approve' | 'reject') => {
-    const notes = prompt(`${action === 'approve' ? 'Approve' : 'Reject'} this leave request?\n\nEnter review notes (optional):`);
-    if (notes === null) return; // User cancelled
+  const [reviewDialog, setReviewDialog] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
 
+  const handleReview = (id: number, action: 'approve' | 'reject') => {
+    setReviewDialog({ id, action });
+  };
+
+  const confirmReview = async (notes: string) => {
+    if (!reviewDialog) return;
     try {
-      await api.post(`/leave-requests/${id}/review`, {
-        action,
+      await api.post(`/leave-requests/${reviewDialog.id}/review`, {
+        action: reviewDialog.action,
         review_notes: notes || null
       });
+      toast.success(`Leave request ${reviewDialog.action === 'approve' ? 'approved' : 'rejected'}`);
+      setReviewDialog(null);
       fetchLeaveRequests();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to review leave request');
+      toast.error(error.response?.data?.error || 'Failed to review leave request');
     }
   };
 
@@ -174,6 +182,16 @@ export default function LeaveManagement() {
           </div>
         )}
       </div>
+
+      <PromptDialog
+        isOpen={!!reviewDialog}
+        title={reviewDialog?.action === 'approve' ? 'Approve Leave Request' : 'Reject Leave Request'}
+        message="Enter review notes (optional):"
+        placeholder="Optional notes..."
+        confirmText={reviewDialog?.action === 'approve' ? 'Approve' : 'Reject'}
+        onConfirm={confirmReview}
+        onClose={() => setReviewDialog(null)}
+      />
     </div>
   );
 }

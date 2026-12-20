@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { checkpointsApi, Checkpoint } from '../../api/rounds'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import FloorMap from '../../components/FloorMap'
+import { toast } from '../../components/ui/Toast'
 
 export default function CheckpointsManagement() {
   const queryClient = useQueryClient()
@@ -34,10 +35,10 @@ export default function CheckpointsManagement() {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
       queryClient.invalidateQueries({ queryKey: ['qrData'] })
       resetForm()
-      alert('Checkpoint created successfully!')
+      toast.success('Checkpoint created successfully!')
     },
     onError: (error: any) => {
-      alert(error.response?.data?.error || 'Failed to create checkpoint')
+      toast.error(error.response?.data?.error || 'Failed to create checkpoint')
     },
   })
 
@@ -48,10 +49,10 @@ export default function CheckpointsManagement() {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
       queryClient.invalidateQueries({ queryKey: ['qrData'] })
       resetForm()
-      alert('Checkpoint updated successfully!')
+      toast.success('Checkpoint updated successfully!')
     },
     onError: (error: any) => {
-      alert(error.response?.data?.error || 'Failed to update checkpoint')
+      toast.error(error.response?.data?.error || 'Failed to update checkpoint')
     },
   })
 
@@ -61,10 +62,10 @@ export default function CheckpointsManagement() {
       queryClient.invalidateQueries({ queryKey: ['checkpoints'] })
       queryClient.invalidateQueries({ queryKey: ['qrData'] })
       setDeleteDialog({ show: false, checkpoint: null })
-      alert('Checkpoint deleted successfully!')
+      toast.success('Checkpoint deleted successfully!')
     },
     onError: (error: any) => {
-      alert(error.response?.data?.error || 'Failed to delete checkpoint')
+      toast.error(error.response?.data?.error || 'Failed to delete checkpoint')
     },
   })
 

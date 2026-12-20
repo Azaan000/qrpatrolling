@@ -13,6 +13,7 @@ export interface Incident {
   status: 'reported' | 'in_progress' | 'resolved' | 'closed'
   title: string
   description: string
+  photo_data?: string
   resolved_by?: number
   resolver_name?: string
   resolved_at?: string
@@ -29,6 +30,7 @@ export interface CreateIncidentRequest {
   severity?: string
   title: string
   description: string
+  photo_data?: string
 }
 
 export interface IncidentStats {

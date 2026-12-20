@@ -137,6 +137,14 @@ def _start_scheduler(app, scheduler):
         sj.job_create_scheduled_rounds,
         "interval", hours=1, id="create_scheduled_rounds", replace_existing=True,
     )
+    scheduler.add_job(
+        sj.job_shift_no_show,
+        "interval", minutes=5, id="shift_no_show", replace_existing=True,
+    )
+    scheduler.add_job(
+        sj.job_shift_summaries,
+        "interval", minutes=5, id="shift_summaries", replace_existing=True,
+    )
 
     if not scheduler.running:
         scheduler.start()

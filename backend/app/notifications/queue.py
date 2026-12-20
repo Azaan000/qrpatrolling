@@ -133,6 +133,43 @@ def _send_async(app, notification_id: int):
             logger.error(f"Immediate send error for notification {notification_id}: {e}")
 
 
+def resolve_site_recipients(site_id: int) -> list:
+    """Resolve all unique phone numbers for a site (admins + extra configured recipients)."""
+    import json
+    from app.models.user import User, UserRole
+    from app.models.site import Site
+
+    phones = []
+    seen = set()
+
+    def _add(p):
+        if p and isinstance(p, str):
+            p = p.strip()
+            if p and p not in seen:
+                seen.add(p)
+                phones.append(p)
+
+    admins = User.query.filter_by(site_id=site_id, role=UserRole.admin).all()
+    for admin in admins:
+        _add(admin.phone)
+
+    site = db.session.get(Site, site_id)
+    if site and site.settings_json:
+        try:
+            settings = json.loads(site.settings_json)
+            extra = settings.get("extra_notification_phones", "")
+            for part in str(extra).split(","):
+                _add(part)
+        except Exception:
+            pass
+
+    env_extra = os.getenv("NOTIFICATION_RECIPIENTS", "")
+    for part in env_extra.split(","):
+        _add(part)
+
+    return phones
+
+
 def send_notification(site_id: int, event_type: str, message: str,
                      template_params: list = None,
                      round_id: int = None,
@@ -144,6 +181,7 @@ def send_notification(site_id: int, event_type: str, message: str,
     """
     Queue a notification and dispatch it immediately in the background.
     Respects NOTIFICATION_MODE ('summary_and_exceptions' skips routine checkpoint_scanned).
+    Sends to all resolved site recipients when recipient_phone/group is omitted.
     """
     try:
         mode = os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions')
@@ -153,45 +191,45 @@ def send_notification(site_id: int, event_type: str, message: str,
 
         provider_type = os.getenv('WHATSAPP_PROVIDER', 'mock')
 
-        # Resolve recipients if not specified
-        if not recipient_phone and not recipient_group:
-            from app.models.user import User, UserRole
-            admins = User.query.filter_by(site_id=site_id, role=UserRole.admin).all()
-            admin_phones = [admin.phone for admin in admins if admin.phone]
+        if recipient_group:
+            targets = [(None, recipient_group)]
+        elif recipient_phone:
+            targets = [(recipient_phone, None)]
+        else:
+            resolved = resolve_site_recipients(site_id)
+            targets = [(p, None) for p in resolved] if resolved else [(None, None)]
 
-            if admin_phones:
-                # Send to first admin (or implement multi-send logic)
-                recipient_phone = admin_phones[0]
-                logger.info(f"Resolved recipient to admin: {recipient_phone}")
+        first_id = None
+        for phone, group in targets:
+            notification = Notification(
+                site_id=site_id,
+                event_type=event_type,
+                message=message,
+                template_params=template_params,
+                round_id=round_id,
+                checkpoint_id=checkpoint_id,
+                guard_id=guard_id,
+                recipient_phone=phone,
+                recipient_group=group,
+                provider_type=provider_type,
+                status=NotificationStatus.pending
+            )
+            db.session.add(notification)
+            db.session.commit()
+            if first_id is None:
+                first_id = notification.id
 
-        notification = Notification(
-            site_id=site_id,
-            event_type=event_type,
-            message=message,
-            template_params=template_params,
-            round_id=round_id,
-            checkpoint_id=checkpoint_id,
-            guard_id=guard_id,
-            recipient_phone=recipient_phone,
-            recipient_group=recipient_group,
-            provider_type=provider_type,
-            status=NotificationStatus.pending
-        )
+            logger.info(f"Notification queued: {event_type} for site {site_id} -> {phone or group}")
 
-        db.session.add(notification)
-        db.session.commit()
+            if not current_app.config.get("TESTING"):
+                app = current_app._get_current_object()
+                threading.Thread(
+                    target=_send_async,
+                    args=(app, notification.id),
+                    daemon=True
+                ).start()
 
-        logger.info(f"Notification queued: {event_type} for site {site_id}")
-
-        if not current_app.config.get("TESTING"):
-            app = current_app._get_current_object()
-            threading.Thread(
-                target=_send_async,
-                args=(app, notification.id),
-                daemon=True
-            ).start()
-
-        return notification.id
+        return first_id
 
     except Exception as e:
         logger.error(f"Failed to queue notification: {e}")

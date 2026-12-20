@@ -262,3 +262,58 @@ def reject_guard(guard_id):
     db.session.commit()
 
     return jsonify({"message": "Guard rejected successfully"})
+
+
+@guards_bp.route("/sites", methods=["GET"])
+@require_admin
+def list_sites():
+    """List all sites so an admin can switch between sites."""
+    from app.models.site import Site
+    admin = get_current_user()
+    sites = Site.query.order_by(Site.id).all()
+    return jsonify({
+        "sites": [{"id": s.id, "name": s.name, "timezone": s.timezone} for s in sites],
+        "active_site_id": admin.site_id if admin else None,
+    })
+
+
+@guards_bp.route("/sites", methods=["POST"])
+@require_admin
+def create_site():
+    """Create a new site and optionally switch to it."""
+    from app.models.site import Site
+    admin = get_current_user()
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Site name is required"}), 400
+
+    site = Site(
+        name=name,
+        timezone=(data.get("timezone") or "Asia/Karachi").strip(),
+    )
+    db.session.add(site)
+    db.session.flush()
+    if data.get("switch_to", True) and admin:
+        admin.site_id = site.id
+    db.session.commit()
+
+    return jsonify({
+        "site": {"id": site.id, "name": site.name, "timezone": site.timezone},
+        "active_site_id": admin.site_id if admin else site.id,
+    }), 201
+
+
+@guards_bp.route("/sites/<int:site_id>/switch", methods=["POST"])
+@require_admin
+def switch_site(site_id):
+    """Switch the current admin's active site."""
+    from app.models.site import Site
+    admin = get_current_user()
+    site = Site.query.get_or_404(site_id)
+    admin.site_id = site.id
+    db.session.commit()
+    return jsonify({
+        "active_site_id": site.id,
+        "site": {"id": site.id, "name": site.name, "timezone": site.timezone},
+    })

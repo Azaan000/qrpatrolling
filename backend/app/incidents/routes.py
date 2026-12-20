@@ -60,7 +60,8 @@ def create_incident():
         incident_type=incident_type,
         severity=severity,
         title=data["title"],
-        description=data["description"]
+        description=data["description"],
+        photo_data=data.get("photo_data"),
     )
 
     db.session.add(incident)
@@ -75,6 +76,23 @@ def create_incident():
         "title": incident.title,
         "reporter_name": user.name,
     })
+
+    # Enqueue WhatsApp alert for incident
+    try:
+        from app.notifications.queue import send_notification
+        send_notification(
+            site_id=user.site_id,
+            event_type="incident_reported",
+            message=(
+                f"[{incident.severity.value.upper()}] Incident at Checkpoint #{checkpoint.order} "
+                f"({checkpoint.name}): {incident.title} - reported by {user.name}"
+            ),
+            round_id=incident.round_id,
+            checkpoint_id=checkpoint.id,
+            guard_id=user.id,
+        )
+    except Exception as e:
+        print(f"Incident notification error: {e}")
 
     return jsonify(incident.to_dict()), 201
 

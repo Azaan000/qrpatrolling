@@ -1,6 +1,6 @@
 import { ReactNode, useState, useCallback } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useQueryClient, useIsFetching } from '@tanstack/react-query'
+import { useQueryClient, useIsFetching, useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard, Radio, MapPin, Route, QrCode,
   AlertTriangle, Users, UserCheck, Calendar,
@@ -9,6 +9,9 @@ import {
 import { Icon } from '../ui/Icon'
 import { useAuth } from '../../hooks/useAuth'
 import { useSSE } from '../../hooks/useSSE'
+import { apiClient } from '../../api/client'
+import PromptDialog from '../PromptDialog'
+import { toast } from '../ui/Toast'
 
 interface AppShellProps {
   children: ReactNode
@@ -33,6 +36,7 @@ const adminNavItems = [
 
 const guardNavItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/guard' },
+  { icon: Calendar, label: 'Shifts', path: '/guard/shifts' },
   { icon: AlertTriangle, label: 'Incidents', path: '/guard/incidents' },
   { icon: FileText, label: 'Leave', path: '/guard/leave-request' },
 ]
@@ -45,6 +49,7 @@ export function AppShell({ children, role }: AppShellProps) {
   const { logout, user } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [liveAlert, setLiveAlert] = useState<{ title: string; path: string } | null>(null)
+  const [showNewSiteModal, setShowNewSiteModal] = useState(false)
 
   const playAdminAlertTone = () => {
     try {
@@ -176,6 +181,36 @@ export function AppShell({ children, role }: AppShellProps) {
     )
   }
 
+  const { data: sitesData } = useQuery({
+    queryKey: ['adminSites'],
+    queryFn: async () => {
+      const res = await apiClient.get('/admin/sites')
+      return res.data as { sites: Array<{ id: number; name: string }>; active_site_id: number }
+    },
+    enabled: role === 'admin',
+    retry: false,
+  })
+
+  const handleSiteSwitch = async (siteId: number) => {
+    await apiClient.post(`/admin/sites/${siteId}/switch`)
+    await queryClient.invalidateQueries()
+  }
+
+  const handleCreateSite = () => {
+    setShowNewSiteModal(true)
+  }
+
+  const confirmCreateSite = async (name: string) => {
+    try {
+      await apiClient.post('/admin/sites', { name, switch_to: true })
+      setShowNewSiteModal(false)
+      toast.success(`Switched to new site "${name}"`)
+      await queryClient.invalidateQueries()
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || 'Failed to create site')
+    }
+  }
+
   // Admin layout: sidebar navigation
   return (
     <div className="min-h-dvh bg-page flex">
@@ -204,6 +239,31 @@ export function AppShell({ children, role }: AppShellProps) {
             <Icon icon={RefreshCw} size={18} className={isFetching > 0 ? 'animate-spin text-accent' : ''} />
           </button>
         </div>
+
+        {sitesData?.sites && (
+          <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+            <select
+              value={sitesData.active_site_id || ''}
+              onChange={(e) => handleSiteSwitch(Number(e.target.value))}
+              className="flex-1 text-xs bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 outline-none focus:border-accent"
+              aria-label="Active site"
+            >
+              {sitesData.sites.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleCreateSite}
+              className="px-2 py-1.5 text-xs bg-accent/20 text-accent hover:bg-accent/30 rounded-lg font-semibold"
+              title="Add new site"
+            >
+              + Site
+            </button>
+          </div>
+        )}
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
           {adminNavItems.map((item) => {
@@ -358,6 +418,16 @@ export function AppShell({ children, role }: AppShellProps) {
           {children}
         </main>
       </div>
+      <PromptDialog
+        isOpen={showNewSiteModal}
+        title="Add New Site"
+        message="Enter the name of the new site or building:"
+        placeholder="e.g., Warehouse B"
+        required={true}
+        confirmText="Create Site"
+        onConfirm={confirmCreateSite}
+        onClose={() => setShowNewSiteModal(false)}
+      />
     </div>
   )
 }

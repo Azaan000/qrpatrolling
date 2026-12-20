@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiClient as api } from '../../api/client';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { toast } from '../../components/ui/Toast';
 
 interface ShiftTemplate {
   id: number;
@@ -20,7 +21,12 @@ export default function ShiftTemplates() {
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ShiftTemplate | null>(null);
-  const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; templateId: number; templateName: string } | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    show: boolean;
+    templateId: number;
+    templateName: string;
+    permanent: boolean;
+  } | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -70,7 +76,7 @@ export default function ShiftTemplates() {
       resetForm();
       fetchTemplates();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to save shift template');
+      toast.error(error.response?.data?.error || 'Failed to save shift template');
     }
   };
 
@@ -88,18 +94,29 @@ export default function ShiftTemplates() {
     setShowCreateModal(true);
   };
 
-  const handleDelete = async (id: number, name: string) => {
-    setDeleteDialog({ show: true, templateId: id, templateName: name });
+  const handleDelete = (id: number, name: string, permanent = false) => {
+    setDeleteDialog({ show: true, templateId: id, templateName: name, permanent });
+  };
+
+  const handleReactivate = async (id: number) => {
+    try {
+      await api.put(`/shift-templates/${id}`, { active: true });
+      fetchTemplates();
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || 'Failed to reactivate shift template');
+    }
   };
 
   const confirmDelete = async () => {
     if (deleteDialog) {
       try {
-        await api.delete(`/shift-templates/${deleteDialog.templateId}`);
+        await api.delete(`/shift-templates/${deleteDialog.templateId}`, {
+          params: deleteDialog.permanent ? { permanent: true } : undefined,
+        });
         setDeleteDialog(null);
         fetchTemplates();
       } catch (error: any) {
-        alert(error.response?.data?.error || 'Failed to delete shift template');
+        toast.error(error.response?.data?.error || 'Failed to delete shift template');
       }
     }
   };
@@ -204,9 +221,25 @@ export default function ShiftTemplates() {
                   >
                     Edit
                   </button>
+                  {template.active ? (
+                    <button
+                      onClick={() => handleDelete(template.id, template.name, false)}
+                      className="flex-1 px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded transition-colors text-sm"
+                    >
+                      Deactivate
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleReactivate(template.id)}
+                      className="flex-1 px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded transition-colors text-sm"
+                    >
+                      Reactivate
+                    </button>
+                  )}
                   <button
-                    onClick={() => handleDelete(template.id, template.name)}
-                    className="flex-1 px-3 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded transition-colors text-sm"
+                    onClick={() => handleDelete(template.id, template.name, true)}
+                    className="px-3 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded transition-colors text-sm"
+                    title="Permanently delete"
                   >
                     Delete
                   </button>
@@ -357,17 +390,21 @@ export default function ShiftTemplates() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete / Deactivate Confirmation Dialog */}
       {deleteDialog && (
         <ConfirmDialog
           isOpen={deleteDialog.show}
           onClose={() => setDeleteDialog(null)}
           onConfirm={confirmDelete}
-          title="Deactivate Shift Template"
-          message={`Are you sure you want to deactivate "${deleteDialog.templateName}"?\n\nThis will prevent the shift template from being used for new schedules. Existing schedules using this template will not be affected.`}
-          confirmText="Yes, Deactivate"
+          title={deleteDialog.permanent ? 'Permanently Delete Shift Template' : 'Deactivate Shift Template'}
+          message={
+            deleteDialog.permanent
+              ? `Permanently delete "${deleteDialog.templateName}"?\n\nThis cannot be undone. Historical schedules will remain intact, but this template will be removed completely.`
+              : `Are you sure you want to deactivate "${deleteDialog.templateName}"?\n\nThis will prevent the shift template from being used for new schedules. Existing schedules using this template will not be affected.`
+          }
+          confirmText={deleteDialog.permanent ? 'Delete Permanently' : 'Yes, Deactivate'}
           cancelText="Cancel"
-          type="warning"
+          type={deleteDialog.permanent ? 'danger' : 'warning'}
         />
       )}
     </div>

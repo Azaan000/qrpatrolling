@@ -41,6 +41,7 @@ class Incident(db.Model):
 
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=False)
+    photo_data = db.Column(db.Text, nullable=True)
 
     # Resolution tracking
     resolved_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
@@ -71,6 +72,7 @@ class Incident(db.Model):
             "status": self.status.value,
             "title": self.title,
             "description": self.description,
+            "photo_data": self.photo_data,
             "resolved_by": self.resolved_by,
             "resolver_name": self.resolver.name if self.resolver else None,
             "resolved_at": self.resolved_at.isoformat() if self.resolved_at else None,

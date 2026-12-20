@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
 import { Checkpoint } from '../../api/rounds'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import { toast } from '../../components/ui/Toast'
 
 interface QRCodeData {
   checkpoint: Checkpoint
@@ -60,7 +61,7 @@ export default function QRCodeDownload() {
       setRegenDialog({ show: false, checkpoint: null })
     },
     onError: (error: any) => {
-      alert(error.response?.data?.error || 'Failed to regenerate QR code')
+      toast.error(error.response?.data?.error || 'Failed to regenerate QR code')
     },
   })
 
@@ -106,7 +107,7 @@ export default function QRCodeDownload() {
       link.remove()
     } catch (error) {
       console.error('Failed to download PDF:', error)
-      alert('Failed to download PDF. Please try again.')
+      toast.error('Failed to download PDF. Please try again.')
     }
   }
 

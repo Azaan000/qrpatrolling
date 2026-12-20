@@ -66,6 +66,30 @@ export default function IncidentReportDialog({
     }
   })
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const maxW = 800
+        const scale = img.width > maxW ? maxW / img.width : 1
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          const compressed = canvas.toDataURL('image/jpeg', 0.7)
+          setFormData(prev => ({ ...prev, photo_data: compressed }))
+        }
+      }
+      img.src = String(reader.result || '')
+    }
+    reader.readAsDataURL(file)
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (formData.title.trim() && formData.description.trim()) {
@@ -174,10 +198,40 @@ export default function IncidentReportDialog({
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Provide detailed information about what you observed..."
-              rows={6}
+              rows={5}
               className="w-full px-4 py-3 bg-card/50 border-2 border-border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-accent transition-colors resize-none"
               required
             />
+          </div>
+
+          {/* Photo Proof */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-300 mb-2">
+              Photo Proof (optional)
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoChange}
+              className="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-accent/20 file:text-accent hover:file:bg-accent/30"
+            />
+            {formData.photo_data && (
+              <div className="mt-2 flex items-center gap-3">
+                <img
+                  src={formData.photo_data}
+                  alt="Incident preview"
+                  className="h-20 w-20 object-cover rounded-lg border border-border"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, photo_data: undefined }))}
+                  className="text-xs text-rose-400 hover:underline"
+                >
+                  Remove photo
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Error Message */}

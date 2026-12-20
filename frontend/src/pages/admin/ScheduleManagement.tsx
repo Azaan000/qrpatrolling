@@ -7,6 +7,7 @@ import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { apiClient as api } from '../../api/client';
 import CreateScheduleModal from '../../components/schedule/CreateScheduleModal';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { toast } from '../../components/ui/Toast';
 
 const locales = {
   'en-US': enUS
@@ -138,7 +139,7 @@ export default function ScheduleManagement() {
         setDeleteDialog({ show: false, event: null });
         fetchSchedules();
       } catch (error: any) {
-        alert(error.response?.data?.error || 'Failed to delete schedule');
+        toast.error(error.response?.data?.error || 'Failed to delete schedule');
       }
     }
   };

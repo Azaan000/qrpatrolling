@@ -55,19 +55,25 @@ def create_checkpoint():
     if not data.get("name") or not data.get("qr_code"):
         return jsonify({"error": "name and qr_code are required"}), 400
 
-    # Check for duplicate QR code
-    existing = Checkpoint.query.filter_by(site_id=site_id, qr_code=data["qr_code"]).first()
+    # Check for duplicate QR code (active only)
+    existing = Checkpoint.query.filter_by(site_id=site_id, qr_code=data["qr_code"], active=True).first()
     if existing:
         return jsonify({"error": "QR code already exists"}), 409
 
     order = data.get("sequence", data.get("order"))
     if order is None:
-        max_order = db.session.query(db.func.max(Checkpoint.order)).filter_by(site_id=site_id).scalar() or 0
+        max_order = db.session.query(db.func.max(Checkpoint.order)).filter_by(site_id=site_id, active=True).scalar() or 0
         order = max_order + 1
     else:
-        existing_order = Checkpoint.query.filter_by(site_id=site_id, order=order).first()
+        existing_order = Checkpoint.query.filter_by(site_id=site_id, order=order, active=True).first()
         if existing_order:
             return jsonify({"error": f"Checkpoint sequence {order} already exists"}), 409
+        # Free up order/qr_code on any soft-deleted checkpoint holding this slot
+        inactive_order = Checkpoint.query.filter_by(site_id=site_id, order=order, active=False).first()
+        if inactive_order:
+            inactive_order.order = -inactive_order.id
+            inactive_order.qr_code = None
+            db.session.flush()
 
     map_x = float(data.get("x", data.get("map_x", 0.0)) or 0.0)
     map_y = float(data.get("y", data.get("map_y", 0.0)) or 0.0)
@@ -146,8 +152,11 @@ def delete_checkpoint(cp_id):
     cp = Checkpoint.query.get_or_404(cp_id)
     if cp.site_id != user.site_id:
         return jsonify({"error": "Access denied"}), 403
-    # Soft delete
+    # Soft delete and free sequence/qr_code so the number can be reused immediately
     cp.active = False
+    if cp.order > 0:
+        cp.order = -cp.id
+    cp.qr_code = None
     db.session.commit()
     return jsonify({"message": "Checkpoint deleted"}), 200
 

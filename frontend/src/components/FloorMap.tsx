@@ -33,6 +33,123 @@ interface FloorMapProps {
   compactLegend?: boolean
 }
 
+interface Block3DProps {
+  x: number
+  y: number
+  w: number
+  h: number
+  depth?: number
+  topFill: string
+  sideFill: string
+  frontFill: string
+  stroke?: string
+  label?: string
+  sublabel?: string
+  labelColor?: string
+  fontSize?: number
+  vertical?: boolean
+}
+
+function Block3D({
+  x,
+  y,
+  w,
+  h,
+  depth = 10,
+  topFill,
+  sideFill,
+  frontFill,
+  stroke = '#1e293b',
+  label,
+  sublabel,
+  labelColor = '#1e293b',
+  fontSize = 11,
+  vertical = false,
+}: Block3DProps) {
+  const dx = Math.round(depth * 0.75)
+  const dy = Math.round(depth * 0.85)
+  const cx = x + w / 2
+  const cy = y + h / 2
+
+  return (
+    <g>
+      {/* Cast floor shadow */}
+      <rect
+        x={x + dx + 3}
+        y={y + dy + 4}
+        width={w}
+        height={h}
+        rx={4}
+        fill="rgba(15, 23, 42, 0.24)"
+      />
+      {/* Right extruded side */}
+      <polygon
+        points={`${x + w},${y} ${x + w + dx},${y + dy} ${x + w + dx},${y + h + dy} ${x + w},${y + h}`}
+        fill={sideFill}
+        stroke={stroke}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      {/* Bottom extruded front */}
+      <polygon
+        points={`${x},${y + h} ${x + w},${y + h} ${x + w + dx},${y + h + dy} ${x + dx},${y + h + dy}`}
+        fill={frontFill}
+        stroke={stroke}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      {/* Top face */}
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={3}
+        fill={topFill}
+        stroke={stroke}
+        strokeWidth="1.2"
+      />
+      {/* Inner top highlight */}
+      <line
+        x1={x + 2}
+        y1={y + 2}
+        x2={x + w - 2}
+        y2={y + 2}
+        stroke="rgba(255,255,255,0.45)"
+        strokeWidth="1.5"
+      />
+      {label && (
+        <text
+          x={cx}
+          y={sublabel ? cy - 5 : cy}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={fontSize}
+          fontWeight="700"
+          fill={labelColor}
+          transform={vertical ? `rotate(-90 ${cx} ${sublabel ? cy - 5 : cy})` : undefined}
+        >
+          {label}
+        </text>
+      )}
+      {sublabel && (
+        <text
+          x={cx}
+          y={cy + 9}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={Math.max(8, fontSize - 2)}
+          fontWeight="600"
+          fill={labelColor}
+          opacity="0.85"
+        >
+          {sublabel}
+        </text>
+      )}
+    </g>
+  )
+}
+
 export default function FloorMap({
   checkpoints,
   scans = [],
@@ -52,6 +169,35 @@ export default function FloorMap({
   const svgRef = useRef<SVGSVGElement>(null)
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<number | null>(null)
   const [zoom, setZoom] = useState(1)
+  const [hoverCoords, setHoverCoords] = useState<{ x: number; y: number } | null>(null)
+
+  const getZoneLabel = (x: number, y: number) => {
+    if (y > 885) return 'Bottom Utility Row / Gates'
+    if (x < 265) return 'Rexene Plant'
+    if (x < 680) return 'Stenter Machine'
+    if (x < 880) return 'Dyeing & Chemicals'
+    if (x < 1290) return 'Weaving Department'
+    return 'Inspection & Storage'
+  }
+
+  const clientToSvgCoords = (clientX: number, clientY: number) => {
+    if (!svgRef.current) return null
+    const rect = svgRef.current.getBoundingClientRect()
+    const vbX = 40
+    const vbY = 140
+    const vbW = 1470
+    const vbH = 870
+    const scale = Math.min(rect.width / vbW, rect.height / vbH)
+    if (!scale) return null
+    const offsetX = (rect.width - vbW * scale) / 2
+    const offsetY = (rect.height - vbH * scale) / 2
+    const rawX = vbX + (clientX - rect.left - offsetX) / scale
+    const rawY = vbY + (clientY - rect.top - offsetY) / scale
+    return {
+      x: Math.round(Math.max(40, Math.min(1510, rawX))),
+      y: Math.round(Math.max(140, Math.min(1010, rawY))),
+    }
+  }
 
   // Enhanced Colors with gradients
   const SALMON = '#e9a89b'
@@ -102,29 +248,34 @@ export default function FloorMap({
   }
 
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!onMapClick || !svgRef.current) return
-    const ctm = svgRef.current.getScreenCTM()
-    if (!ctm) return
-    const pt = svgRef.current.createSVGPoint()
-    pt.x = e.clientX
-    pt.y = e.clientY
-    const svgPt = pt.matrixTransform(ctm.inverse())
-    // Clamp to viewBox bounds (40..1510, 140..1010)
-    const x = Math.round(Math.max(40, Math.min(1510, svgPt.x)))
-    const y = Math.round(Math.max(140, Math.min(1010, svgPt.y)))
-    onMapClick({ x, y })
+    if (!onMapClick) return
+    const coords = clientToSvgCoords(e.clientX, e.clientY)
+    if (coords) onMapClick(coords)
+  }
+
+  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!pinMode) return
+    const coords = clientToSvgCoords(e.clientX, e.clientY)
+    if (coords) setHoverCoords(coords)
   }
 
   return (
     <div className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-3 sm:p-4 overflow-hidden">
       {(enableZoom || onMapClick) && (
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="text-xs text-slate-400">
-            {pinMode
-              ? 'Click or tap anywhere on the map to place the checkpoint pin'
-              : routeSequenceIds
-              ? 'Click checkpoint pins on the map to add or remove them from the route'
-              : 'Map controls'}
+          <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
+            <span>
+              {pinMode
+                ? 'Click or tap anywhere on the map to place the checkpoint pin'
+                : routeSequenceIds
+                ? 'Click checkpoint pins on the map to add or remove them from the route'
+                : '3D Facility Floor Plan'}
+            </span>
+            {pinMode && hoverCoords && (
+              <span className="px-2 py-0.5 rounded bg-slate-800 border border-cyan-500/40 font-mono text-[11px] text-cyan-200">
+                X: {hoverCoords.x}, Y: {hoverCoords.y} · {getZoneLabel(hoverCoords.x, hoverCoords.y)}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -165,6 +316,8 @@ export default function FloorMap({
           viewBox="40 140 1470 870"
           preserveAspectRatio="xMidYMid meet"
           onClick={handleSvgClick}
+          onMouseMove={handleSvgMouseMove}
+          onMouseLeave={() => setHoverCoords(null)}
           style={{
             width: `${zoom * 100}%`,
             cursor: pinMode && onMapClick ? 'crosshair' : 'default',
@@ -250,123 +403,135 @@ export default function FloorMap({
           </filter>
         </defs>
 
-        {/* Floor base with gradient */}
-        <rect x="60" y="200" width="1420" height="790" fill="url(#floorGradient)" stroke="#1d2025" strokeWidth="3" filter="url(#dropShadow)" />
+        {/* 3D Extruded Floor Slab Base */}
+        <polygon
+          points="60,990 1480,990 1496,1006 76,1006"
+          fill="#334155"
+          stroke="#0f172a"
+          strokeWidth="2"
+        />
+        <polygon
+          points="1480,200 1496,216 1496,1006 1480,990"
+          fill="#1e293b"
+          stroke="#0f172a"
+          strokeWidth="2"
+        />
+        <rect x="60" y="200" width="1420" height="790" fill="url(#floorGradient)" stroke="#1d2025" strokeWidth="3" />
         <rect x="60" y="200" width="1420" height="790" fill="url(#grid)" />
 
-        {/* Section headers with glow effect for visibility */}
-        <text x="177" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Rexene Plant</text>
-        <text x="472" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Stenter Machine</text>
-        <text x="750" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Dyeing & Chemicals</text>
-        <text x="1057" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Weaving Department</text>
-        <text x="1372" y="166" textAnchor="middle" fontSize="26" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Inspection</text>
+        {/* Dashed Department Dividers */}
+        <line x1="255" y1="200" x2="255" y2="920" stroke="#64748b" strokeWidth="2" strokeDasharray="8 6" opacity="0.55" />
+        <line x1="650" y1="200" x2="650" y2="920" stroke="#64748b" strokeWidth="2" strokeDasharray="8 6" opacity="0.55" />
+        <line x1="875" y1="200" x2="875" y2="920" stroke="#64748b" strokeWidth="2" strokeDasharray="8 6" opacity="0.55" />
+        <line x1="1295" y1="200" x2="1295" y2="920" stroke="#64748b" strokeWidth="2" strokeDasharray="8 6" opacity="0.55" />
 
-        {/* Yellow aisles with enhanced glow */}
-        <rect x="272" y="256" width="1080" height="604" fill="none" stroke={YELLOW} strokeWidth="22" opacity="0.9" filter="url(#glow)" />
-        <line x1="685" y1="256" x2="685" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" filter="url(#glow)" />
-        <line x1="1062" y1="256" x2="1062" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.9" filter="url(#glow)" />
+        {/* Section headers + Supervisors */}
+        <g textAnchor="middle">
+          <text x="157" y="164" fontSize="22" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Rexene Plant</text>
+          <text x="157" y="185" fontSize="12" fontWeight="500" fill="#94a3b8">Supervisor: Khurram</text>
 
-        {/* Rexene plant with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <rect x="125" y="237" width="90" height="26" fill="url(#machineGradient)" rx="5" />
-          <rect x="125" y="275" width="90" height="265" fill="url(#machineGradient)" rx="5" />
-          <rect x="125" y="585" width="90" height="26" fill="url(#machineGradient)" rx="5" />
-          <rect x="125" y="628" width="90" height="26" fill="url(#machineGradient)" rx="5" />
-          <rect x="125" y="668" width="90" height="182" fill="url(#machineGradient)" rx="5" />
-          <rect x="125" y="857" width="90" height="28" fill="url(#machineGradient)" rx="5" />
-          <rect x="58" y="705" width="30" height="165" fill="url(#dangerGradient)" rx="5" />
+          <text x="452" y="164" fontSize="22" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Stenter Machine</text>
+          <text x="452" y="185" fontSize="12" fontWeight="500" fill="#94a3b8">Supervisor: Lab Hamza</text>
 
-          {/* Rexene label */}
-          <text x="170" y="410" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
-            REXENE
-          </text>
-          <text x="170" y="425" textAnchor="middle" fontSize="9" fontWeight="400" fill="#fff" opacity="0.7">
-            Plant
-          </text>
+          <text x="762" y="164" fontSize="22" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Dyeing &amp; Chemicals</text>
+          <text x="762" y="185" fontSize="12" fontWeight="500" fill="#94a3b8">Supervisor: Danish</text>
+
+          <text x="1085" y="164" fontSize="22" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Weaving Department</text>
+          <text x="1085" y="185" fontSize="12" fontWeight="500" fill="#94a3b8">Looms &amp; Extension</text>
+
+          <text x="1392" y="164" fontSize="22" fontWeight="700" fill="#00FFD4" filter="url(#strongGlow)">Inspection</text>
+          <text x="1392" y="185" fontSize="12" fontWeight="500" fill="#94a3b8">Supervisors: Murad / Amir</text>
         </g>
 
-        {/* Stenter with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <rect x="395" y="280" width="185" height="56" fill="url(#machineGradient)" rx="5" />
-          <rect x="395" y="346" width="185" height="40" fill="url(#machineGradient)" rx="5" />
-          <rect x="395" y="396" width="185" height="305" fill="url(#machineGradient)" rx="5" />
-          <rect x="395" y="714" width="185" height="60" fill="url(#machineGradient)" rx="5" />
-          <rect x="618" y="355" width="36" height="96" fill="url(#dangerGradient)" rx="5" />
+        {/* Yellow aisles with 3D bevel */}
+        <rect x="272" y="256" width="1080" height="604" fill="none" stroke="#b45309" strokeWidth="24" opacity="0.55" />
+        <rect x="272" y="256" width="1080" height="604" fill="none" stroke={YELLOW} strokeWidth="20" opacity="0.95" />
+        <line x1="685" y1="256" x2="685" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.95" />
+        <line x1="1062" y1="256" x2="1062" y2="860" stroke={YELLOW} strokeWidth="16" opacity="0.95" />
+        <text x="875" y="861" textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#1e293b">
+          Underground Water Tank (33 x 55 ft)
+        </text>
 
-          {/* Stenter label */}
-          <text x="487" y="540" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
-            STENTER
-          </text>
-          <text x="487" y="555" textAnchor="middle" fontSize="9" fontWeight="400" fill="#fff" opacity="0.7">
-            Machine
-          </text>
+        {/* Rexene Plant 3D Machines */}
+        <Block3D x={125} y={232} w={90} h={28} depth={8} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Winder" fontSize={11} />
+        <Block3D x={125} y={272} w={90} h={265} depth={14} topFill="#f3a696" sideFill="#c97a68" frontFill="#b36553" label="Heating Chamber 2" vertical fontSize={12} />
+        <Block3D x={125} y={550} w={90} h={24} depth={8} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="2nd Coating Head" fontSize={9} />
+        <Block3D x={125} y={586} w={90} h={28} depth={8} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Winder" fontSize={11} />
+        <Block3D x={125} y={628} w={90} h={210} depth={14} topFill="#f3a696" sideFill="#c97a68" frontFill="#b36553" label="Heating Chamber 1" vertical fontSize={12} />
+        <Block3D x={125} y={850} w={90} h={26} depth={8} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="1st Coating Head" fontSize={9} />
+        <Block3D x={58} y={705} w={30} h={165} depth={10} topFill="#e87968" sideFill="#b91c1c" frontFill="#991b1b" label="Electric Panel" labelColor="#fff" vertical fontSize={10} />
+
+        {/* Stenter Machine 3D */}
+        <Block3D x={395} y={280} w={185} h={52} depth={12} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Padder" fontSize={13} />
+        <Block3D x={395} y={344} w={185} h={40} depth={12} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Entry" fontSize={13} />
+        <Block3D x={395} y={396} w={185} h={305} depth={16} topFill="#f3a696" sideFill="#c97a68" frontFill="#b36553" label="5 Heating Chambers" fontSize={14} />
+        <Block3D x={395} y={714} w={185} h={58} depth={12} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Exit" fontSize={13} />
+        <Block3D x={615} y={355} w={34} h={96} depth={10} topFill="#e87968" sideFill="#b91c1c" frontFill="#991b1b" label="Electric Panel" labelColor="#fff" vertical fontSize={10} />
+
+        {/* Dyeing & Chemicals 3D */}
+        <g>
+          {/* 3D Hydro Tank Cylinder */}
+          <ellipse cx="728" cy="316" rx="38" ry="22" fill="#0369a1" stroke="#0f172a" strokeWidth="1.2" />
+          <rect x="690" y="294" width="76" height="22" fill="#0284c7" />
+          <ellipse cx="728" cy="294" rx="38" ry="22" fill="#7dd3fc" stroke="#0f172a" strokeWidth="1.2" />
+          <text x="728" y="295" textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#0f172a">Hydro Tank</text>
         </g>
+        <Block3D x={695} y={360} w={132} h={32} depth={10} topFill="#e87968" sideFill="#b91c1c" frontFill="#991b1b" label="Dyeing Machine 1" labelColor="#fff" fontSize={11} />
+        <Block3D x={695} y={418} w={132} h={32} depth={10} topFill="#e87968" sideFill="#b91c1c" frontFill="#991b1b" label="Dyeing Machine 2" labelColor="#fff" fontSize={11} />
+        <Block3D x={832} y={295} w={34} h={195} depth={6} topFill="#ffffff" sideFill="#cbd5e1" frontFill="#94a3b8" label="Dyeing Machine Area" vertical fontSize={10} />
+        <Block3D x={748} y={512} w={34} h={300} depth={6} topFill="#ffffff" sideFill="#cbd5e1" frontFill="#94a3b8" label="Chemical Storage Area" vertical fontSize={11} />
+        {/* Chemical storage drums */}
+        <Block3D x={700} y={560} w={28} h={34} depth={8} topFill="#fb923c" sideFill="#c2410c" frontFill="#9a3412" />
+        <Block3D x={700} y={608} w={28} h={34} depth={8} topFill="#fb923c" sideFill="#c2410c" frontFill="#9a3412" />
+        <Block3D x={700} y={656} w={28} h={34} depth={8} topFill="#fb923c" sideFill="#c2410c" frontFill="#9a3412" />
+        <Block3D x={800} y={575} w={26} h={38} depth={8} topFill="#fb923c" sideFill="#c2410c" frontFill="#9a3412" />
+        <Block3D x={800} y={630} w={26} h={38} depth={8} topFill="#fb923c" sideFill="#c2410c" frontFill="#9a3412" />
 
-        {/* Dyeing with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <ellipse cx="722" cy="296" rx="40" ry="26" fill="url(#utilityGradient)" />
-          <rect x="690" y="360" width="135" height="32" fill="url(#dangerGradient)" rx="5" />
-          <rect x="690" y="418" width="135" height="30" fill="url(#dangerGradient)" rx="5" />
-          <rect x="748" y="512" width="34" height="300" fill="#fff" rx="5" />
+        {/* Weaving Department 3D */}
+        <Block3D x={1095} y={208} w={175} h={30} depth={8} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Worker Washroom" fontSize={11} />
+        <Block3D x={890} y={268} w={380} h={34} depth={6} topFill="#ffffff" sideFill="#cbd5e1" frontFill="#94a3b8" label="Weaving Machine Area" fontSize={13} />
+        {[320, 445, 570].map((ly) => (
+          <g key={ly}>
+            <Block3D x={925} y={ly} w={38} h={58} depth={11} topFill="#a3e635" sideFill="#65a30d" frontFill="#4d7c0f" />
+            <Block3D x={985} y={ly} w={38} h={58} depth={11} topFill="#a3e635" sideFill="#65a30d" frontFill="#4d7c0f" />
+            <text x={974} y={ly + 73} textAnchor="middle" fontSize="10" fontWeight="600" fill="#1e293b">Loom (25 x 18 ft)</text>
+          </g>
+        ))}
+        <Block3D x={925} y={695} w={38} h={58} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Utilities" fontSize={9} />
+        <Block3D x={985} y={695} w={38} h={58} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" />
+        <Block3D x={1105} y={325} w={58} h={42} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="AC" fontSize={11} />
+        <Block3D x={1185} y={325} w={58} h={42} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Comp" fontSize={11} />
+        <Block3D x={1095} y={530} w={155} h={245} depth={12} topFill="url(#hatch)" sideFill="#475569" frontFill="#334155" label="Extension Area" labelColor="#0f172a" vertical fontSize={14} />
 
-          {/* Dyeing label */}
-          <text x="757" y="650" textAnchor="middle" fontSize="11" fontWeight="600" fill="#333" opacity="0.9">
-            DYEING
-          </text>
-          <text x="757" y="665" textAnchor="middle" fontSize="9" fontWeight="400" fill="#333" opacity="0.7">
-            Area
-          </text>
+        {/* Inspection & Storage 3D */}
+        <Block3D x={1315} y={285} w={42} h={365} depth={8} topFill="#ffffff" sideFill="#cbd5e1" frontFill="#94a3b8" label="Inspection Area" vertical fontSize={13} />
+        <Block3D x={1402} y={220} w={74} h={52} depth={10} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="Stairs" fontSize={11} />
+        <Block3D x={1412} y={298} w={38} h={38} depth={9} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="AC" fontSize={10} />
+        <Block3D x={1412} y={352} w={38} h={36} depth={9} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Fan" fontSize={10} />
+        <Block3D x={1405} y={530} w={58} h={44} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Water" fontSize={11} />
+        <Block3D x={1405} y={588} w={58} h={48} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Storage" fontSize={10} />
 
-          {/* Chemical tanks icon */}
-          <text x="757" y="385" textAnchor="middle" fontSize="20">🧪</text>
-        </g>
+        {/* Bottom Utility Row & Gates 3D */}
+        <Block3D x={60} y={938} w={130} h={50} depth={10} topFill="#bfe3e8" sideFill="#0e7490" frontFill="#155e75" label="Stairs" fontSize={12} />
+        <Block3D x={218} y={930} w={66} h={48} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Cargo Lift" fontSize={10} />
+        <Block3D x={297} y={926} w={98} h={42} depth={10} topFill="#f2bfa6" sideFill="#c97a68" frontFill="#b36553" label="Gate #01" fontSize={11} />
+        <Block3D x={410} y={922} w={220} h={56} depth={12} topFill="#f5b8a8" sideFill="#c97a68" frontFill="#b36553" label="KE Sub Station" fontSize={13} />
+        <Block3D x={665} y={920} w={78} h={52} depth={12} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="🔥 Boiler" fontSize={11} />
+        <Block3D x={790} y={928} w={76} h={44} depth={10} topFill="#86efac" sideFill="#16a34a" frontFill="#15803d" label="Server Room" fontSize={10} />
+        <Block3D x={910} y={928} w={68} h={44} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Cooling Tower" fontSize={9} />
+        <Block3D x={986} y={928} w={72} h={44} depth={10} topFill="#86efac" sideFill="#16a34a" frontFill="#15803d" label="Tumbler" fontSize={10} />
+        <Block3D x={1195} y={925} w={102} h={44} depth={10} topFill={YELLOW} sideFill="#b45309" frontFill="#92400e" label="Security & Fire" fontSize={10} />
+        <Block3D x={1308} y={920} w={72} h={48} depth={10} topFill="#f2bfa6" sideFill="#c97a68" frontFill="#b36553" label="Gate #02" fontSize={11} />
+        <Block3D x={1418} y={925} w={60} h={48} depth={10} topFill="#7dd3fc" sideFill="#0284c7" frontFill="#0369a1" label="Cargo Lift" fontSize={10} />
 
-        {/* Weaving with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <rect x="925" y="320" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="985" y="320" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="925" y="445" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="985" y="445" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="925" y="570" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="985" y="570" width="36" height="56" fill="url(#weavingGradient)" rx="5" />
-          <rect x="925" y="695" width="36" height="56" fill="url(#utilityGradient)" rx="5" />
-          <rect x="985" y="695" width="36" height="56" fill="url(#utilityGradient)" rx="5" />
-          <rect x="1095" y="540" width="145" height="230" fill="url(#hatch)" rx="5" />
-
-          {/* Weaving label */}
-          <text x="955" y="500" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" opacity="0.9">
-            LOOMS
-          </text>
-        </g>
-
-        {/* Inspection with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <rect x="1315" y="285" width="40" height="355" fill="#fff" rx="5" />
-          <rect x="1410" y="298" width="34" height="38" fill="url(#utilityGradient)" rx="5" />
-          <rect x="1410" y="352" width="34" height="34" fill="url(#utilityGradient)" rx="5" />
-
-          {/* Inspection label */}
-          <text x="1335" y="455" textAnchor="middle" fontSize="11" fontWeight="600" fill="#333" opacity="0.9" transform="rotate(-90 1335 455)">
-            INSPECTION
-          </text>
-        </g>
-
-        {/* Bottom row with gradients and labels */}
-        <g filter="url(#dropShadow)">
-          <rect x="60" y="940" width="130" height="50" fill="#bfe3e8" rx="5" />
-          <rect x="225" y="930" width="62" height="48" fill="url(#utilityGradient)" rx="5" />
-          <rect x="297" y="925" width="98" height="40" fill="#f2bfa6" rx="5" />
-          <rect x="665" y="920" width="76" height="50" fill="url(#utilityGradient)" rx="5" />
-          <rect x="1210" y="925" width="86" height="42" fill={YELLOW} rx="5" />
-          <rect x="1305" y="920" width="72" height="46" fill="#f2bfa6" rx="5" />
-          <rect x="1425" y="925" width="55" height="48" fill="url(#utilityGradient)" rx="5" />
-
-          {/* Boiler icon and label */}
-          <text x="703" y="940" textAnchor="middle" fontSize="20">🔥</text>
-          <text x="703" y="960" textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff" opacity="0.9">
-            BOILER
-          </text>
-        </g>
+        {/* Live Hover Crosshair in Pin Mode */}
+        {pinMode && hoverCoords && (
+          <g style={{ pointerEvents: 'none' }}>
+            <line x1={hoverCoords.x} y1={200} x2={hoverCoords.x} y2={990} stroke="#00FFD4" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7" />
+            <line x1={60} y1={hoverCoords.y} x2={1480} y2={hoverCoords.y} stroke="#00FFD4" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7" />
+            <circle cx={hoverCoords.x} cy={hoverCoords.y} r="10" fill="none" stroke="#00FFD4" strokeWidth="2" />
+          </g>
+        )}
 
         {/* Route line with animated glow effect */}
         {showRoute && (

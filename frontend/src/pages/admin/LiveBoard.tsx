@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
+import { apiClient } from '../../api/client'
 import FloorMap from '../../components/FloorMap'
 import { useSSE } from '../../hooks/useSSE'
 
@@ -40,6 +41,18 @@ export default function LiveBoard() {
     queryKey: ['allRounds'],
     queryFn: () => roundsApi.getRoundHistory(100),
     // Removed polling - using SSE
+  })
+
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const { data: todaySchedules = [] } = useQuery({
+    queryKey: ['liveBoardSchedules', todayStr],
+    queryFn: async () => {
+      const response = await apiClient.get('/schedules', {
+        params: { start_date: todayStr, end_date: todayStr },
+      })
+      return response.data.schedules || []
+    },
+    retry: false,
   })
 
   const { data: selectedRoundDetails } = useQuery({
@@ -197,6 +210,41 @@ export default function LiveBoard() {
             </div>
           </div>
         </div>
+
+        {/* Guard Shift Progress */}
+        {todaySchedules.length > 0 && (
+          <div className="card mb-6">
+            <h2 className="text-lg font-bold text-slate-50 mb-4">Today's Guard Shift Progress</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {todaySchedules.map((sched: any) => {
+                const expected = sched.expected_rounds || sched.rounds_per_shift || 1
+                const guardRounds = allRounds.filter(
+                  (r: any) =>
+                    (r.assigned_guard?.id === sched.guard_id || r.actual_guard?.id === sched.guard_id) &&
+                    (r.scheduled_for || r.started_at || '').slice(0, 10) === todayStr
+                )
+                const completed = guardRounds.filter((r: any) => r.status === 'complete').length
+                const nowHm = new Date().toTimeString().slice(0, 5)
+                const nextTime = (sched.expected_round_times || []).find((t: string) => t >= nowHm)
+                return (
+                  <div key={sched.id} className="p-4 bg-card/60 rounded-xl border border-border/60">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-white">{sched.guard_name || `Guard #${sched.guard_id}`}</span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
+                        {completed} / {expected} rounds
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      {sched.shift_template_name ? `${sched.shift_template_name} · ` : ''}
+                      {sched.start_time} – {sched.end_time}
+                      {nextTime ? ` · Next: ${nextTime}` : ''}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Round Selector */}
         <div className="card  mb-6">

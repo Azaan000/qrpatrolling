@@ -185,18 +185,28 @@ def update_shift_template(template_id):
 @shift_templates_bp.route("/shift-templates/<int:template_id>", methods=["DELETE"])
 @require_admin
 def delete_shift_template(template_id):
-    """Soft delete a shift template (set active=False)"""
+    """Deactivate or permanently delete (?permanent=true) a shift template"""
     user = get_current_user()
     template = ShiftTemplate.query.get_or_404(template_id)
 
     if template.site_id != user.site_id:
         return jsonify({"error": "Access denied"}), 403
 
-    # Check if template is in use
+    permanent = request.args.get("permanent", "false").lower() == "true"
+
+    # Check if template is in use by upcoming/active schedules
     if template.schedules.filter_by(status="scheduled").count() > 0:
         return jsonify({
-            "error": "Cannot delete template with active schedules. Set inactive instead."
+            "error": "Cannot delete template with active schedules. Cancel or reassign those schedules first."
         }), 400
+
+    if permanent:
+        # Detach from historical schedules before deleting
+        for sched in template.schedules.all():
+            sched.shift_template_id = None
+        db.session.delete(template)
+        db.session.commit()
+        return jsonify({"message": "Shift template permanently deleted"})
 
     # Soft delete
     template.active = False
