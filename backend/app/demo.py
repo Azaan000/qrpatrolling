@@ -250,7 +250,8 @@ def simulate_scan():
     db.session.add(scan)
 
     # Update round status
-    if patrol_round.status == RoundStatus.open:
+    was_open = patrol_round.status == RoundStatus.open
+    if was_open:
         patrol_round.status = RoundStatus.in_progress
         patrol_round.started_at = current_time
 
@@ -259,6 +260,39 @@ def simulate_scan():
         patrol_round.closed_at = current_time
 
     db.session.commit()
+
+    # Enqueue WhatsApp notification
+    try:
+        from app.notifications.queue import send_notification, format_round_summary
+
+        if was_open:
+            send_notification(
+                site_id=user.site_id,
+                event_type='round_started',
+                message=f"Patrol started by {user.name} at Checkpoint #{next_checkpoint.order} ({next_checkpoint.name})",
+                round_id=round_id,
+                checkpoint_id=next_checkpoint.id,
+                guard_id=user.id
+            )
+        elif is_closing_scan:
+            send_notification(
+                site_id=user.site_id,
+                event_type='round_completed',
+                message=format_round_summary(user.site_id, round_id, user.name, True),
+                round_id=round_id,
+                guard_id=user.id
+            )
+        else:
+            send_notification(
+                site_id=user.site_id,
+                event_type='checkpoint_scanned',
+                message=f"{user.name} scanned Checkpoint #{next_checkpoint.order}: {next_checkpoint.name} ({next_checkpoint.area})",
+                round_id=round_id,
+                checkpoint_id=next_checkpoint.id,
+                guard_id=user.id
+            )
+    except Exception as e:
+        print(f"Notification error: {e}")
 
     # Broadcast event via SSE
     try:

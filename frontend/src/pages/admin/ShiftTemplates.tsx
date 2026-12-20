@@ -8,6 +8,8 @@ interface ShiftTemplate {
   start_time: string;
   end_time: string;
   break_duration: number;
+  rounds_per_shift: number;
+  round_interval_minutes: number | null;
   color: string;
   active: boolean;
   created_at: string;
@@ -25,6 +27,8 @@ export default function ShiftTemplates() {
     start_time: '',
     end_time: '',
     break_duration: 0,
+    rounds_per_shift: 1,
+    round_interval_minutes: '',
     color: '#3B82F6'
   });
 
@@ -49,10 +53,17 @@ export default function ShiftTemplates() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...formData,
+        rounds_per_shift: Math.max(1, Number(formData.rounds_per_shift) || 1),
+        round_interval_minutes: formData.round_interval_minutes
+          ? Number(formData.round_interval_minutes)
+          : null,
+      };
       if (editingTemplate) {
-        await api.put(`/shift-templates/${editingTemplate.id}`, formData);
+        await api.put(`/shift-templates/${editingTemplate.id}`, payload);
       } else {
-        await api.post('/shift-templates', formData);
+        await api.post('/shift-templates', payload);
       }
       setShowCreateModal(false);
       setEditingTemplate(null);
@@ -70,6 +81,8 @@ export default function ShiftTemplates() {
       start_time: template.start_time,
       end_time: template.end_time,
       break_duration: template.break_duration,
+      rounds_per_shift: template.rounds_per_shift || 1,
+      round_interval_minutes: template.round_interval_minutes ? String(template.round_interval_minutes) : '',
       color: template.color
     });
     setShowCreateModal(true);
@@ -97,6 +110,8 @@ export default function ShiftTemplates() {
       start_time: '',
       end_time: '',
       break_duration: 0,
+      rounds_per_shift: 1,
+      round_interval_minutes: '',
       color: '#3B82F6'
     });
   };
@@ -168,6 +183,17 @@ export default function ShiftTemplates() {
                   <div className="flex items-center gap-2 text-gray-300">
                     <span className="text-gray-400">Break:</span>
                     <span>{template.break_duration} min</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-300">
+                    <span className="text-gray-400">Patrols:</span>
+                    <span className="font-semibold text-cyan-300">
+                      {template.rounds_per_shift || 1} round{(template.rounds_per_shift || 1) > 1 ? 's' : ''}
+                    </span>
+                    {template.round_interval_minutes && (
+                      <span className="text-xs text-gray-400">
+                        (every {template.round_interval_minutes} min)
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -258,6 +284,35 @@ export default function ShiftTemplates() {
                   max="120"
                 />
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Rounds per Shift</label>
+                  <input
+                    type="number"
+                    value={formData.rounds_per_shift}
+                    onChange={(e) => setFormData({ ...formData, rounds_per_shift: Math.max(1, parseInt(e.target.value) || 1) })}
+                    className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
+                    min="1"
+                    max="48"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Interval (min, optional)</label>
+                  <input
+                    type="number"
+                    value={formData.round_interval_minutes}
+                    onChange={(e) => setFormData({ ...formData, round_interval_minutes: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
+                    min="15"
+                    max="720"
+                    placeholder="Auto-space"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-gray-400 -mt-2">
+                Leave Interval blank to evenly space rounds across the shift, or set e.g. 120 for every 2 hours.
+              </p>
 
               <div>
                 <label className="block text-sm font-medium mb-1">Color</label>

@@ -1,0 +1,72 @@
+from datetime import datetime, timedelta
+from typing import List, Optional
+from app.extensions import db
+from app.models.round import Round, RoundStatus
+
+
+def compute_shift_round_times(
+    scheduled_date,
+    start_time,
+    end_time,
+    rounds_per_shift: Optional[int] = None,
+    round_interval_minutes: Optional[int] = None,
+) -> List[datetime]:
+    """Compute the scheduled start datetimes for all rounds in a shift."""
+    start_dt = datetime.combine(scheduled_date, start_time)
+    end_dt = datetime.combine(scheduled_date, end_time)
+    if end_dt <= start_dt:
+        end_dt += timedelta(days=1)
+
+    total_minutes = int((end_dt - start_dt).total_seconds() // 60)
+
+    if round_interval_minutes and round_interval_minutes > 0:
+        times = []
+        current = start_dt
+        while current < end_dt:
+            times.append(current)
+            current += timedelta(minutes=round_interval_minutes)
+            if rounds_per_shift and rounds_per_shift > 0 and len(times) >= rounds_per_shift:
+                break
+        return times or [start_dt]
+
+    count = max(1, rounds_per_shift or 1)
+    if count == 1:
+        return [start_dt]
+
+    step = total_minutes / count
+    return [start_dt + timedelta(minutes=round(i * step)) for i in range(count)]
+
+
+def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: int = 20) -> int:
+    """Create any missing Round rows for a Schedule based on its round count/interval."""
+    round_times = compute_shift_round_times(
+        schedule.scheduled_date,
+        schedule.start_time,
+        schedule.end_time,
+        schedule.effective_rounds_per_shift(),
+        schedule.effective_round_interval_minutes(),
+    )
+
+    created = 0
+    for scheduled_for in round_times:
+        existing = Round.query.filter(
+            Round.site_id == schedule.site_id,
+            Round.assigned_guard_id == schedule.guard_id,
+            Round.scheduled_for == scheduled_for,
+        ).first()
+        if existing:
+            continue
+
+        new_round = Round(
+            site_id=schedule.site_id,
+            assigned_guard_id=schedule.guard_id,
+            scheduled_for=scheduled_for,
+            window_opens=scheduled_for,
+            must_start_by=scheduled_for + timedelta(minutes=window_minutes),
+            due_by=scheduled_for + timedelta(minutes=due_minutes),
+            status=RoundStatus.scheduled,
+        )
+        db.session.add(new_round)
+        created += 1
+
+    return created

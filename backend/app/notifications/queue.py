@@ -4,11 +4,13 @@ Runs in background via APScheduler
 Processes pending notifications with retries and backoff
 """
 import logging
+import os
+import threading
 from datetime import datetime, timedelta
+from flask import current_app
 from app.extensions import db
 from app.models.notification import Notification, NotificationStatus
 from app.notifications.providers import get_provider
-import os
 
 logger = logging.getLogger(__name__)
 
@@ -92,19 +94,63 @@ class NotificationQueue:
 notification_queue = NotificationQueue()
 
 
+def format_round_summary(site_id: int, round_id: int, guard_name: str, is_complete: bool) -> str:
+    """Build a detailed patrol summary message with scanned/missed checkpoint counts and numbers."""
+    from app.models.checkpoint import Checkpoint
+    from app.models.scan import Scan
+
+    checkpoints = Checkpoint.query.filter_by(site_id=site_id, active=True).order_by(Checkpoint.order).all()
+    scanned_ids = {
+        row[0]
+        for row in db.session.query(db.func.distinct(Scan.checkpoint_id))
+        .filter(Scan.round_id == round_id, Scan.valid == True)
+        .all()
+    }
+    total = len(checkpoints)
+    scanned = sum(1 for cp in checkpoints if cp.id in scanned_ids)
+    missed = [cp for cp in checkpoints if cp.id not in scanned_ids]
+
+    if is_complete and not missed:
+        return f"Patrol ended (Complete) by {guard_name} - {scanned}/{total} checkpoints scanned"
+
+    missed_nums = ", ".join(f"#{cp.order}" for cp in missed) if missed else "none"
+    return (
+        f"Patrol ended (Incomplete) by {guard_name} - "
+        f"{scanned}/{total} scanned, {len(missed)} missed ({missed_nums})"
+    )
+
+
+def _send_async(app, notification_id: int):
+    """Send a single queued notification immediately in a background thread."""
+    with app.app_context():
+        try:
+            notification = db.session.get(Notification, notification_id)
+            if not notification or notification.status == NotificationStatus.sent:
+                return
+            provider = notification_queue._get_configured_provider()
+            provider.send(notification)
+        except Exception as e:
+            logger.error(f"Immediate send error for notification {notification_id}: {e}")
+
+
 def send_notification(site_id: int, event_type: str, message: str,
                      template_params: list = None,
                      round_id: int = None,
                      checkpoint_id: int = None,
                      guard_id: int = None,
                      recipient_phone: str = None,
-                     recipient_group: str = None):
+                     recipient_group: str = None,
+                     force: bool = False):
     """
-    Queue a notification for sending.
-    If recipient_phone is None, resolves to all admins with phone numbers for the site.
-    Non-blocking - returns immediately.
+    Queue a notification and dispatch it immediately in the background.
+    Respects NOTIFICATION_MODE ('summary_and_exceptions' skips routine checkpoint_scanned).
     """
     try:
+        mode = os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions')
+        if not force and mode == 'summary_and_exceptions' and event_type == 'checkpoint_scanned':
+            logger.debug(f"Skipping routine checkpoint_scanned notification in {mode} mode")
+            return None
+
         provider_type = os.getenv('WHATSAPP_PROVIDER', 'mock')
 
         # Resolve recipients if not specified
@@ -136,6 +182,15 @@ def send_notification(site_id: int, event_type: str, message: str,
         db.session.commit()
 
         logger.info(f"Notification queued: {event_type} for site {site_id}")
+
+        if not current_app.config.get("TESTING"):
+            app = current_app._get_current_object()
+            threading.Thread(
+                target=_send_async,
+                args=(app, notification.id),
+                daemon=True
+            ).start()
+
         return notification.id
 
     except Exception as e:

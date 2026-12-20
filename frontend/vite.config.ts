@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'icons/*.png'],
+      includeAssets: ['favicon.png', 'logo.png', 'icons/*.png'],
       manifest: {
         name: 'QR Patrol System',
         short_name: 'QR Patrol',

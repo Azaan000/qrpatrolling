@@ -174,12 +174,24 @@ def create_schedule():
         scheduled_date=scheduled_date,
         start_time=start_time,
         end_time=end_time,
+        rounds_per_shift=data.get("rounds_per_shift"),
+        round_interval_minutes=data.get("round_interval_minutes"),
         status=ScheduleStatus.scheduled,
         notes=data.get("notes"),
         created_by=user.id
     )
 
     db.session.add(schedule)
+    db.session.flush()
+
+    from app.schedules.round_generator import ensure_rounds_for_schedule
+    from flask import current_app
+    ensure_rounds_for_schedule(
+        schedule,
+        window_minutes=current_app.config.get("ROUND_WINDOW_MINUTES", 15),
+        due_minutes=current_app.config.get("ROUND_DUE_MINUTES", 20),
+    )
+
     db.session.commit()
 
     return jsonify(schedule.to_dict()), 201
@@ -227,6 +239,12 @@ def update_schedule(schedule_id):
 
     if "shift_template_id" in data:
         schedule.shift_template_id = data["shift_template_id"]
+
+    if "rounds_per_shift" in data:
+        schedule.rounds_per_shift = data["rounds_per_shift"]
+
+    if "round_interval_minutes" in data:
+        schedule.round_interval_minutes = data["round_interval_minutes"]
 
     db.session.commit()
 
@@ -290,12 +308,22 @@ def bulk_create_schedules():
                 scheduled_date=scheduled_date,
                 start_time=start_time,
                 end_time=end_time,
+                rounds_per_shift=schedule_data.get("rounds_per_shift"),
+                round_interval_minutes=schedule_data.get("round_interval_minutes"),
                 status=ScheduleStatus.scheduled,
                 notes=schedule_data.get("notes"),
                 created_by=user.id
             )
 
             db.session.add(schedule)
+            db.session.flush()
+            from app.schedules.round_generator import ensure_rounds_for_schedule
+            from flask import current_app
+            ensure_rounds_for_schedule(
+                schedule,
+                window_minutes=current_app.config.get("ROUND_WINDOW_MINUTES", 15),
+                due_minutes=current_app.config.get("ROUND_DUE_MINUTES", 20),
+            )
             created_schedules.append(schedule)
 
         except (ValueError, KeyError) as e:

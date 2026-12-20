@@ -193,31 +193,33 @@ def scan_checkpoint():
         })
         # Enqueue notification
         try:
-            from app.notifications.queue import send_notification
+            from app.notifications.queue import send_notification, format_round_summary
             checkpoint = Checkpoint.query.get(checkpoint_id)
 
             if result.action == "round_started":
                 send_notification(
                     site_id=user.site_id,
                     event_type='round_started',
-                    message=f"Round started by {user.name}",
+                    message=f"Patrol started by {user.name} at Checkpoint #{checkpoint.order} ({checkpoint.name})",
                     round_id=result.round.id,
+                    checkpoint_id=checkpoint_id,
                     guard_id=user.id
                 )
             elif result.action == "checkpoint_scanned":
                 send_notification(
                     site_id=user.site_id,
                     event_type='checkpoint_scanned',
-                    message=f"{user.name} scanned {checkpoint.name} at {checkpoint.area}",
+                    message=f"{user.name} scanned Checkpoint #{checkpoint.order}: {checkpoint.name} ({checkpoint.area})",
                     round_id=result.round.id,
                     checkpoint_id=checkpoint_id,
                     guard_id=user.id
                 )
             elif result.action in ["round_complete", "round_incomplete"]:
+                is_complete = result.action == "round_complete"
                 send_notification(
                     site_id=user.site_id,
-                    event_type='round_completed' if result.action == "round_complete" else 'round_incomplete',
-                    message=f"Round {'completed' if result.action == 'round_complete' else 'incomplete'} by {user.name}",
+                    event_type='round_completed' if is_complete else 'round_incomplete',
+                    message=format_round_summary(user.site_id, result.round.id, user.name, is_complete),
                     round_id=result.round.id,
                     guard_id=user.id
                 )
@@ -376,5 +378,19 @@ def end_round(round_id):
         "round": round_obj.to_dict(),
         "complete": round_obj.status == RoundStatus.complete
     })
+
+    # Enqueue WhatsApp summary notification
+    try:
+        from app.notifications.queue import send_notification, format_round_summary
+        is_complete = round_obj.status == RoundStatus.complete
+        send_notification(
+            site_id=user.site_id,
+            event_type='round_completed' if is_complete else 'round_incomplete',
+            message=format_round_summary(user.site_id, round_obj.id, user.name, is_complete),
+            round_id=round_obj.id,
+            guard_id=user.id
+        )
+    except Exception as e:
+        print(f"Notification error: {e}")
 
     return jsonify(round_obj.to_dict())

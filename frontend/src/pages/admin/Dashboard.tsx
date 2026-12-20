@@ -44,6 +44,27 @@ export default function AdminDashboard() {
     enabled: !!user,
   })
 
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const { data: todaySchedules = [] } = useQuery({
+    queryKey: ['adminTodaySchedules', todayStr],
+    queryFn: async () => {
+      const response = await apiClient.get('/schedules', {
+        params: { start_date: todayStr, end_date: todayStr },
+      })
+      return response.data.schedules || []
+    },
+    retry: false,
+    enabled: !!user,
+  })
+
+  const expectedRoundsToday = todaySchedules.reduce(
+    (sum: number, s: any) => sum + (s.expected_rounds || s.rounds_per_shift || 1),
+    0
+  )
+  const completedRoundsToday = (recentRounds || []).filter(
+    (r: any) => r.status === 'complete' && (r.started_at || r.scheduled_for || '').slice(0, 10) === todayStr
+  ).length
+
   const { data: selectedRoundDetails, isFetching: loadingRoundDetails } = useQuery({
     queryKey: ['roundDetails', selectedRoundId],
     queryFn: () => roundsApi.getRoundById(selectedRoundId!),
@@ -104,7 +125,7 @@ export default function AdminDashboard() {
           </p>
         </div>
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Link to="/admin/guards/approval" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
@@ -146,6 +167,25 @@ export default function AdminDashboard() {
                 <svg className="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+            </div>
+          </Link>
+
+          <Link to="/admin/schedules" className="stat-card group cursor-pointer">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-cyan-400 mb-2 uppercase tracking-wide">Today's Rounds</h3>
+                <p className="text-5xl font-bold text-white mb-2">
+                  {completedRoundsToday} <span className="text-2xl text-slate-400">/ {expectedRoundsToday}</span>
+                </p>
+                <p className="text-xs text-slate-400">
+                  {todaySchedules.length} shift{todaySchedules.length !== 1 ? 's' : ''} scheduled
+                </p>
+              </div>
+              <div className="p-4 bg-cyan-500/20 rounded-2xl border border-cyan-500/30 group-hover:border-cyan-400 transition-all">
+                <svg className="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
             </div>

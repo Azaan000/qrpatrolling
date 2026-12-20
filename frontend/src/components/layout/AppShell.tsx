@@ -118,6 +118,7 @@ export function AppShell({ children, role }: AppShellProps) {
         <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
+              <img src="/logo.png" alt="QR Patrol" className="w-7 h-7 rounded-lg object-cover" />
               <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
               <span
                 className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
@@ -181,15 +182,18 @@ export function AppShell({ children, role }: AppShellProps) {
       {/* Sidebar - desktop */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:sticky lg:top-0 lg:h-dvh bg-card border-r border-border shrink-0">
         <div className="p-6 border-b border-border flex items-start justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-50">QR Patrol</h1>
-            <p className="text-sm text-slate-400 mt-1 flex items-center gap-1.5">
-              <span
-                className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
-                title={sseConnected ? 'Live updates connected' : 'Live updates reconnecting'}
-              />
-              Admin Panel
-            </p>
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="QR Patrol" className="w-10 h-10 rounded-xl object-cover border border-accent/30" />
+            <div>
+              <h1 className="text-xl font-bold text-slate-50">QR Patrol</h1>
+              <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
+                <span
+                  className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}
+                  title={sseConnected ? 'Live updates connected' : 'Live updates reconnecting'}
+                />
+                Admin Panel
+              </p>
+            </div>
           </div>
           <button
             onClick={handleRefresh}
@@ -314,6 +318,7 @@ export function AppShell({ children, role }: AppShellProps) {
                 <Icon icon={Menu} size={24} className="text-slate-400" />
               </button>
               <div className="flex items-center gap-2">
+                <img src="/logo.png" alt="QR Patrol" className="w-7 h-7 rounded-lg object-cover" />
                 <h1 className="text-lg font-bold text-slate-50">QR Patrol</h1>
                 <span
                   className={`w-2 h-2 rounded-full ${sseConnected ? 'bg-success animate-pulse' : 'bg-slate-500'}`}

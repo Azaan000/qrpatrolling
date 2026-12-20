@@ -5,6 +5,7 @@ Supports: mock, cloud_direct, cloud_group
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
 import logging
+import os
 from datetime import datetime
 import requests
 from app.extensions import db
@@ -63,10 +64,52 @@ class CloudDirectProvider(NotificationProvider):
         self.phone_id = phone_id
         self.access_token = access_token
         self.template_namespace = template_namespace
-        self.base_url = f"https://graph.facebook.com/v18.0/{phone_id}/messages"
+        graph_version = os.getenv("WHATSAPP_GRAPH_VERSION", "v25.0")
+        self.base_url = f"https://graph.facebook.com/{graph_version}/{phone_id}/messages"
 
     def get_name(self) -> str:
         return "cloud_direct"
+
+    def _build_payload(self, notification: Notification) -> Dict:
+        """Build WhatsApp Cloud API request payload (text mode, test template, or production template)."""
+        if os.getenv("WHATSAPP_USE_TEXT", "false").lower() == "true":
+            return {
+                "messaging_product": "whatsapp",
+                "to": notification.recipient_phone,
+                "type": "text",
+                "text": {"body": notification.message or ""},
+            }
+
+        test_template = os.getenv("WHATSAPP_TEST_TEMPLATE", "").strip()
+        if test_template:
+            return {
+                "messaging_product": "whatsapp",
+                "to": notification.recipient_phone,
+                "type": "template",
+                "template": {
+                    "name": test_template,
+                    "language": {"code": "en_US"},
+                },
+            }
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": notification.recipient_phone,
+            "type": "template",
+            "template": {
+                "name": self._get_template_name(notification.event_type),
+                "language": {"code": "en"},
+            },
+        }
+        if notification.template_params:
+            payload["template"]["components"] = [{
+                "type": "body",
+                "parameters": [
+                    {"type": "text", "text": str(val)}
+                    for val in notification.template_params
+                ],
+            }]
+        return payload
 
     def send(self, notification: Notification) -> bool:
         """Send via WhatsApp Cloud API"""
@@ -75,26 +118,7 @@ class CloudDirectProvider(NotificationProvider):
             return False
 
         try:
-            # Build template message
-            payload = {
-                "messaging_product": "whatsapp",
-                "to": notification.recipient_phone,
-                "type": "template",
-                "template": {
-                    "name": self._get_template_name(notification.event_type),
-                    "language": {"code": "en"}
-                }
-            }
-
-            # Add template parameters if present
-            if notification.template_params:
-                payload["template"]["components"] = [{
-                    "type": "body",
-                    "parameters": [
-                        {"type": "text", "text": str(val)}
-                        for val in notification.template_params
-                    ]
-                }]
+            payload = self._build_payload(notification)
 
             headers = {
                 "Authorization": f"Bearer {self.access_token}",
@@ -150,7 +174,8 @@ class CloudGroupProvider(NotificationProvider):
         self.phone_id = phone_id
         self.access_token = access_token
         self.group_id = group_id
-        self.base_url = f"https://graph.facebook.com/v18.0/{phone_id}/messages"
+        graph_version = os.getenv("WHATSAPP_GRAPH_VERSION", "v25.0")
+        self.base_url = f"https://graph.facebook.com/{graph_version}/{phone_id}/messages"
 
     def get_name(self) -> str:
         return "cloud_group"

@@ -12,6 +12,8 @@ class ShiftTemplate(db.Model):
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
     break_duration = db.Column(db.Integer, default=0)  # minutes
+    rounds_per_shift = db.Column(db.Integer, default=1, nullable=False)
+    round_interval_minutes = db.Column(db.Integer, nullable=True)
     color = db.Column(db.String(20), default='#3B82F6')  # Hex color for calendar
     active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
@@ -29,6 +31,8 @@ class ShiftTemplate(db.Model):
             'start_time': self.start_time.strftime('%H:%M') if self.start_time else None,
             'end_time': self.end_time.strftime('%H:%M') if self.end_time else None,
             'break_duration': self.break_duration,
+            'rounds_per_shift': self.rounds_per_shift or 1,
+            'round_interval_minutes': self.round_interval_minutes,
             'color': self.color,
             'active': self.active,
             'created_at': self.created_at.isoformat() if self.created_at else None,

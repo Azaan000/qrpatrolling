@@ -273,21 +273,46 @@ export default function GuardDashboard() {
         {todaySchedules.length > 0 && (
           <div className="card mb-6">
             <h2 className="text-xl font-bold text-slate-50 mb-4">Today's Assigned Shifts</h2>
-            <div className="space-y-2">
-              {todaySchedules.map((sched: any) => (
-                <div
-                  key={sched.id}
-                  className="flex items-center justify-between p-3 bg-card/50 rounded-xl border border-border/50"
-                >
-                  <div>
-                    <div className="font-semibold text-white">
-                      {sched.start_time} – {sched.end_time}
+            <div className="space-y-3">
+              {todaySchedules.map((sched: any) => {
+                const expectedCount = sched.expected_rounds || sched.rounds_per_shift || 1
+                const completedToday = (history || []).filter(
+                  (r: any) => r.status === 'complete' && r.started_at?.slice(0, 10) === todayStr
+                ).length
+                return (
+                  <div
+                    key={sched.id}
+                    className="p-4 bg-card/50 rounded-xl border border-border/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <div className="font-semibold text-white">
+                          {sched.shift_template_name ? `${sched.shift_template_name} · ` : ''}
+                          {sched.start_time} – {sched.end_time}
+                        </div>
+                        <div className="text-xs text-cyan-300 mt-0.5">
+                          Target: {completedToday} / {expectedCount} round{expectedCount > 1 ? 's' : ''}
+                          {sched.round_interval_minutes ? ` · every ${sched.round_interval_minutes} min` : ''}
+                        </div>
+                        {sched.notes && <div className="text-xs text-slate-400 mt-0.5">{sched.notes}</div>}
+                      </div>
+                      <span className="badge badge-primary">{sched.status}</span>
                     </div>
-                    {sched.notes && <div className="text-xs text-slate-400">{sched.notes}</div>}
+                    {sched.expected_round_times?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {sched.expected_round_times.map((t: string) => (
+                          <span
+                            key={t}
+                            className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <span className="badge badge-primary">{sched.status}</span>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}

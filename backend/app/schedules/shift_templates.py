@@ -81,12 +81,31 @@ def create_shift_template():
         return jsonify({"error": "end_time cannot be the same as start_time"}), 400
 
     # Create template
+    rounds_per_shift = data.get("rounds_per_shift", 1)
+    try:
+        rounds_per_shift = max(1, int(rounds_per_shift or 1))
+    except (TypeError, ValueError):
+        return jsonify({"error": "rounds_per_shift must be a positive integer"}), 400
+
+    round_interval_minutes = data.get("round_interval_minutes")
+    if round_interval_minutes is not None and round_interval_minutes != "":
+        try:
+            round_interval_minutes = int(round_interval_minutes)
+            if round_interval_minutes <= 0:
+                return jsonify({"error": "round_interval_minutes must be positive"}), 400
+        except (TypeError, ValueError):
+            return jsonify({"error": "round_interval_minutes must be a positive integer"}), 400
+    else:
+        round_interval_minutes = None
+
     template = ShiftTemplate(
         site_id=user.site_id,
         name=name,
         start_time=start_time,
         end_time=end_time,
         break_duration=data.get("break_duration", 0),
+        rounds_per_shift=rounds_per_shift,
+        round_interval_minutes=round_interval_minutes,
         color=data.get("color", "#3B82F6"),
         active=data.get("active", True)
     )
@@ -132,6 +151,25 @@ def update_shift_template(template_id):
 
     if "break_duration" in data:
         template.break_duration = data["break_duration"]
+
+    if "rounds_per_shift" in data:
+        try:
+            template.rounds_per_shift = max(1, int(data["rounds_per_shift"] or 1))
+        except (TypeError, ValueError):
+            return jsonify({"error": "rounds_per_shift must be a positive integer"}), 400
+
+    if "round_interval_minutes" in data:
+        val = data["round_interval_minutes"]
+        if val is None or val == "":
+            template.round_interval_minutes = None
+        else:
+            try:
+                interval = int(val)
+                if interval <= 0:
+                    return jsonify({"error": "round_interval_minutes must be positive"}), 400
+                template.round_interval_minutes = interval
+            except (TypeError, ValueError):
+                return jsonify({"error": "round_interval_minutes must be a positive integer"}), 400
 
     if "color" in data:
         template.color = data["color"]

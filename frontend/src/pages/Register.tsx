@@ -96,10 +96,8 @@ export default function Register() {
       <div className="max-w-md w-full">
         {/* Logo and Title */}
         <div className="text-center mb-8">
-          <div className="inline-block p-5 bg-card rounded-3xl mb-6 border border-accent/30">
-            <svg className="w-20 h-20 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-            </svg>
+          <div className="inline-block p-2 bg-card rounded-3xl mb-4 border border-accent/30 shadow-lg shadow-accent/10">
+            <img src="/logo.png" alt="QR Patrol Logo" className="w-24 h-24 rounded-2xl object-cover" />
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold">
             <span className="text-slate-50">QR Patrol</span>

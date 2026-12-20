@@ -22,6 +22,8 @@ class Schedule(db.Model):
     scheduled_date = db.Column(db.Date, nullable=False)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
+    rounds_per_shift = db.Column(db.Integer, nullable=True)
+    round_interval_minutes = db.Column(db.Integer, nullable=True)
 
     status = db.Column(db.Enum(ScheduleStatus), default=ScheduleStatus.scheduled, nullable=False)
     notes = db.Column(db.Text)
@@ -40,7 +42,27 @@ class Schedule(db.Model):
     shift_template = db.relationship('ShiftTemplate', back_populates='schedules')
     creator = db.relationship('User', foreign_keys=[created_by])
 
+    def effective_rounds_per_shift(self) -> int:
+        if self.rounds_per_shift is not None:
+            return max(1, self.rounds_per_shift)
+        if self.shift_template and self.shift_template.rounds_per_shift:
+            return max(1, self.shift_template.rounds_per_shift)
+        return 1
+
+    def effective_round_interval_minutes(self):
+        if self.round_interval_minutes is not None:
+            return self.round_interval_minutes
+        if self.shift_template:
+            return self.shift_template.round_interval_minutes
+        return None
+
     def to_dict(self):
+        from app.schedules.round_generator import compute_shift_round_times
+        rps = self.effective_rounds_per_shift()
+        interval = self.effective_round_interval_minutes()
+        expected_times = compute_shift_round_times(
+            self.scheduled_date, self.start_time, self.end_time, rps, interval
+        ) if self.scheduled_date and self.start_time and self.end_time else []
         return {
             'id': self.id,
             'site_id': self.site_id,
@@ -52,6 +74,10 @@ class Schedule(db.Model):
             'scheduled_date': self.scheduled_date.isoformat() if self.scheduled_date else None,
             'start_time': self.start_time.strftime('%H:%M') if self.start_time else None,
             'end_time': self.end_time.strftime('%H:%M') if self.end_time else None,
+            'rounds_per_shift': rps,
+            'round_interval_minutes': interval,
+            'expected_rounds': len(expected_times),
+            'expected_round_times': [dt.strftime('%H:%M') for dt in expected_times],
             'status': self.status.value if self.status else None,
             'notes': self.notes,
             'actual_start_time': self.actual_start_time.isoformat() if self.actual_start_time else None,

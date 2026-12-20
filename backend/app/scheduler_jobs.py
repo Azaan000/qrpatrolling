@@ -71,7 +71,7 @@ def job_miss_rounds():
                     send_notification(
                         site_id=round_obj.site_id,
                         event_type='round_missed',
-                        message=f"Round missed by {guard.name if guard else 'Unknown'} - scheduled for {round_obj.scheduled_for.strftime('%H:%M')}",
+                        message=f"Patrol missed by {guard.name if guard else 'Unknown'} (scheduled {round_obj.scheduled_for.strftime('%H:%M')}) - 0 checkpoints scanned",
                         round_id=round_obj.id,
                         guard_id=round_obj.assigned_guard_id
                     )
@@ -117,16 +117,22 @@ def job_overdue_rounds():
                     logger.warning(f"Round {round_obj.id} is overdue (started {round_obj.started_at})")
 
                     try:
-                        from app.notifications.queue import send_notification
+                        from app.notifications.queue import send_notification, format_round_summary
                         from app.models.user import User
 
                         guard = User.query.get(round_obj.actual_guard_id)
                         duration = int((now - round_obj.started_at).total_seconds() / 60)
+                        summary = format_round_summary(
+                            round_obj.site_id,
+                            round_obj.id,
+                            guard.name if guard else 'Unknown',
+                            False
+                        )
 
                         send_notification(
                             site_id=round_obj.site_id,
                             event_type='round_overdue',
-                            message=f"Round overdue - {guard.name if guard else 'Unknown'} started {duration} minutes ago",
+                            message=f"Patrol overdue ({duration} min ago) - {summary}",
                             round_id=round_obj.id,
                             guard_id=round_obj.actual_guard_id
                         )
@@ -178,35 +184,16 @@ def job_create_scheduled_rounds():
             ).all()
 
             created_count = 0
+            window_minutes = _flask_app.config.get('ROUND_WINDOW_MINUTES', 15)
+            due_minutes = _flask_app.config.get('ROUND_DUE_MINUTES', 20)
+            from app.schedules.round_generator import ensure_rounds_for_schedule
+
             for schedule in schedules:
-                # Combine date and time to get scheduled_for datetime
-                scheduled_for = datetime.combine(schedule.scheduled_date, schedule.start_time)
-
-                # Check if round already exists for this schedule
-                existing = Round.query.filter(
-                    Round.site_id == schedule.site_id,
-                    Round.assigned_guard_id == schedule.guard_id,
-                    Round.scheduled_for == scheduled_for
-                ).first()
-
-                if not existing:
-                    # Get config values
-                    window_minutes = _flask_app.config.get('ROUND_WINDOW_MINUTES', 15)
-                    due_minutes = _flask_app.config.get('ROUND_DUE_MINUTES', 20)
-
-                    # Create new round
-                    new_round = Round(
-                        site_id=schedule.site_id,
-                        assigned_guard_id=schedule.guard_id,
-                        scheduled_for=scheduled_for,
-                        window_opens=scheduled_for,
-                        must_start_by=scheduled_for + timedelta(minutes=window_minutes),
-                        due_by=scheduled_for + timedelta(minutes=due_minutes),
-                        status=RoundStatus.scheduled
-                    )
-                    db.session.add(new_round)
-                    created_count += 1
-                    logger.info(f"Created scheduled round for guard {schedule.guard_id} at {scheduled_for}")
+                created_count += ensure_rounds_for_schedule(
+                    schedule,
+                    window_minutes=window_minutes,
+                    due_minutes=due_minutes,
+                )
 
             if created_count > 0:
                 db.session.commit()

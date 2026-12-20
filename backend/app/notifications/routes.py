@@ -88,7 +88,8 @@ def send_test_notification():
         event_type='checkpoint_scanned',
         message='Test notification from QR Patrol System',
         template_params=['Test Checkpoint', 'Test Area', 'Admin', 'Now', 'Test Round'],
-        recipient_phone=recipient_phone
+        recipient_phone=recipient_phone,
+        force=True
     )
 
     if notification_id:
