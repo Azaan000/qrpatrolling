@@ -66,9 +66,7 @@ class Config:
 
     WHATSAPP_PROVIDER = os.environ.get("WHATSAPP_PROVIDER", "mock")
     WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
-    WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
-    WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "verify-token")
-    WHATSAPP_APP_SECRET = os.environ.get("WHATSAPP_APP_SECRET", "")  # For X-Hub-Signature-256 verification
+    WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
 
     TZ = os.environ.get("TZ", "Asia/Karachi")
 

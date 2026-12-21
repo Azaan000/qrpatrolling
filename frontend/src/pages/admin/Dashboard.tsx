@@ -44,14 +44,31 @@ export default function AdminDashboard() {
     enabled: !!user,
   })
 
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const toLocalDateStr = (d: Date) => {
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  }
+
+  const nowDate = new Date()
+  const todayStr = toLocalDateStr(nowDate)
+  const yesterdayDate = new Date(nowDate)
+  yesterdayDate.setDate(nowDate.getDate() - 1)
+  const yesterdayStr = toLocalDateStr(yesterdayDate)
+
   const { data: todaySchedules = [] } = useQuery({
     queryKey: ['adminTodaySchedules', todayStr],
     queryFn: async () => {
       const response = await apiClient.get('/schedules', {
-        params: { start_date: todayStr, end_date: todayStr },
+        params: { start_date: yesterdayStr, end_date: todayStr },
       })
-      return response.data.schedules || []
+      const list = response.data.schedules || []
+      return list.filter((s: any) => {
+        if (s.scheduled_date === todayStr) return true
+        const isOvernight = s.start_time && s.end_time && s.end_time <= s.start_time
+        return s.scheduled_date === yesterdayStr && (isOvernight || s.status === 'in_progress')
+      })
     },
     retry: false,
     enabled: !!user,
@@ -172,7 +189,7 @@ export default function AdminDashboard() {
             </div>
           </Link>
 
-          <Link to="/admin/schedules" className="stat-card group cursor-pointer">
+          <Link to="/admin/schedule" className="stat-card group cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-cyan-400 mb-2 uppercase tracking-wide">Today's Rounds</h3>

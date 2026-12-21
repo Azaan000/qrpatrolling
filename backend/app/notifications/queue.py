@@ -74,7 +74,7 @@ class NotificationQueue:
 
         elif provider_type in ['cloud_direct', 'cloud_group']:
             phone_id = os.getenv('WHATSAPP_PHONE_NUMBER_ID')
-            access_token = os.getenv('WHATSAPP_TOKEN')
+            access_token = os.getenv('WHATSAPP_ACCESS_TOKEN')
 
             if provider_type == 'cloud_direct':
                 from app.notifications.providers import CloudDirectProvider

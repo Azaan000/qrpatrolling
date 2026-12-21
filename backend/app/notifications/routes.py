@@ -1,14 +1,11 @@
-from datetime import datetime
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import verify_jwt_in_request
 from app.auth.decorators import get_current_user
 from app.models.user import UserRole
-from app.models.notification import Notification, NotificationStatus
+from app.models.notification import Notification
 from app.notifications.queue import send_notification
 from app.extensions import db
 import os
-import hmac
-import hashlib
 
 notifications_bp = Blueprint('notifications', __name__)
 
@@ -72,7 +69,7 @@ def get_notification_settings():
     return jsonify({
         'provider': os.getenv('WHATSAPP_PROVIDER', 'mock'),
         'mode': os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions'),
-        'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_NUMBER_ID') or os.getenv('WHATSAPP_PHONE_ID')),
+        'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_NUMBER_ID')),
         'group_id_configured': bool(os.getenv('WHATSAPP_GROUP_ID')),
         'available_providers': ['mock', 'cloud_direct', 'cloud_group'],
         'available_modes': ['every_scan', 'summary_and_exceptions'],
@@ -163,79 +160,3 @@ def send_test_notification():
         }), 201
     else:
         return jsonify({'error': 'Failed to queue notification'}), 500
-
-
-@notifications_bp.route('/notifications/webhook', methods=['POST'])
-def whatsapp_webhook():
-    """
-    WhatsApp webhook for delivery status updates
-    Called by WhatsApp Cloud API with X-Hub-Signature-256 verification
-    """
-    try:
-        # Verify X-Hub-Signature-256
-        signature = request.headers.get('X-Hub-Signature-256', '')
-        app_secret = os.getenv('WHATSAPP_APP_SECRET', '')
-
-        if not app_secret and os.getenv('FLASK_ENV') == 'production':
-            return jsonify({'error': 'Webhook secret not configured'}), 500
-
-        if app_secret:
-            # Compute expected signature
-            body = request.get_data()
-            expected_signature = 'sha256=' + hmac.new(
-                app_secret.encode('utf-8'),
-                body,
-                hashlib.sha256
-            ).hexdigest()
-
-            # Constant-time comparison to prevent timing attacks
-            if not hmac.compare_digest(signature, expected_signature):
-                return jsonify({'error': 'Invalid signature'}), 403
-
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'No data'}), 400
-
-        # Process status updates
-        if 'statuses' in data:
-            for status_update in data['statuses']:
-                message_id = status_update.get('id')
-                status = status_update.get('status')
-
-                if message_id:
-                    notification = Notification.query.filter_by(
-                        provider_message_id=message_id
-                    ).first()
-
-                    if notification:
-                        if status == 'delivered':
-                            notification.status = NotificationStatus.delivered
-                            notification.delivered_at = datetime.utcnow()
-                        elif status == 'failed':
-                            notification.status = NotificationStatus.failed
-                            notification.error_message = status_update.get('errors', [{}])[0].get('message', 'Unknown error')
-
-                        db.session.commit()
-
-        return jsonify({'success': True}), 200
-
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-
-@notifications_bp.route('/notifications/webhook', methods=['GET'])
-def whatsapp_webhook_verify():
-    """
-    WhatsApp webhook verification
-    Called by WhatsApp when setting up webhook
-    """
-    mode = request.args.get('hub.mode')
-    token = request.args.get('hub.verify_token')
-    challenge = request.args.get('hub.challenge')
-
-    verify_token = os.getenv('WHATSAPP_VERIFY_TOKEN', 'qr_patrol_verify_token')
-
-    if mode == 'subscribe' and token == verify_token:
-        return challenge, 200
-    else:
-        return 'Forbidden', 403

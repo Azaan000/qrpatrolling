@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiClient as api } from '../../api/client';
-import { format } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 
 interface Guard {
   id: number;
@@ -31,9 +31,12 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
   const [shiftTemplates, setShiftTemplates] = useState<ShiftTemplate[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [repeatEnabled, setRepeatEnabled] = useState(false);
+  const [repeatEndDate, setRepeatEndDate] = useState(() => format(addDays(new Date(), 6), 'yyyy-MM-dd'));
+  const [repeatDays, setRepeatDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
 
   const [formData, setFormData] = useState({
-    guard_id: '',
+    guard_ids: [] as number[],
     scheduled_date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
     shift_template_id: '',
     start_time: '',
@@ -53,6 +56,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
   useEffect(() => {
     if (selectedDate) {
       setFormData(prev => ({ ...prev, scheduled_date: format(selectedDate, 'yyyy-MM-dd') }));
+      setRepeatEndDate(format(addDays(selectedDate, 6), 'yyyy-MM-dd'));
     }
   }, [selectedDate]);
 
@@ -90,22 +94,76 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     }
   };
 
+  const getRepeatDates = (): string[] => {
+    if (!repeatEnabled) return [formData.scheduled_date];
+    const start = parseISO(formData.scheduled_date);
+    const end = parseISO(repeatEndDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return [];
+
+    const dates: string[] = [];
+    let cursor = start;
+    while (cursor <= end && dates.length < 90) {
+      if (repeatDays.includes(cursor.getDay())) {
+        dates.push(format(cursor, 'yyyy-MM-dd'));
+      }
+      cursor = addDays(cursor, 1);
+    }
+    return dates;
+  };
+
+  const toggleRepeatDay = (day: number) => {
+    setRepeatDays(prev =>
+      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort()
+    );
+  };
+
+  const toggleGuard = (guardId: number) => {
+    setFormData(prev => ({
+      ...prev,
+      guard_ids: prev.guard_ids.includes(guardId)
+        ? prev.guard_ids.filter(id => id !== guardId)
+        : [...prev.guard_ids, guardId],
+    }));
+  };
+
+  const totalSchedulesCount = formData.guard_ids.length * (repeatEnabled ? getRepeatDates().length : 1);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (formData.guard_ids.length === 0) {
+      setError('Please select at least one guard.');
+      return;
+    }
+
+    const dates = getRepeatDates();
+    if (repeatEnabled && dates.length === 0) {
+      setError('Please select a valid end date and at least one day of the week.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      await api.post('/schedules', {
-        guard_id: parseInt(formData.guard_id),
-        scheduled_date: formData.scheduled_date,
+      const basePayload = {
         shift_template_id: formData.shift_template_id ? parseInt(formData.shift_template_id) : null,
         start_time: formData.start_time,
         end_time: formData.end_time,
         rounds_per_shift: formData.rounds_per_shift ? parseInt(formData.rounds_per_shift) : null,
         round_interval_minutes: formData.round_interval_minutes ? parseInt(formData.round_interval_minutes) : null,
         notes: formData.notes || null
-      });
+      };
+
+      const schedulesToCreate = formData.guard_ids.flatMap(guardId =>
+        dates.map(d => ({ ...basePayload, guard_id: guardId, scheduled_date: d }))
+      );
+
+      if (schedulesToCreate.length === 1) {
+        await api.post('/schedules', schedulesToCreate[0]);
+      } else {
+        await api.post('/schedules/bulk', { schedules: schedulesToCreate });
+      }
 
       onSuccess();
       onClose();
@@ -119,7 +177,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
 
   const resetForm = () => {
     setFormData({
-      guard_id: '',
+      guard_ids: [],
       scheduled_date: format(new Date(), 'yyyy-MM-dd'),
       shift_template_id: '',
       start_time: '',
@@ -128,6 +186,9 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
       round_interval_minutes: '',
       notes: ''
     });
+    setRepeatEnabled(false);
+    setRepeatEndDate(format(addDays(new Date(), 6), 'yyyy-MM-dd'));
+    setRepeatDays([0, 1, 2, 3, 4, 5, 6]);
     setError('');
   };
 
@@ -156,24 +217,63 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Guard *</label>
-            <select
-              value={formData.guard_id}
-              onChange={(e) => setFormData({ ...formData, guard_id: e.target.value })}
-              className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
-              required
-            >
-              <option value="">Select a guard</option>
-              {guards.map(guard => (
-                <option key={guard.id} value={guard.id}>
-                  {guard.name} ({guard.email})
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-sm font-medium">
+                Guards * ({formData.guard_ids.length} selected)
+              </label>
+              {guards.length > 0 && (
+                <div className="flex gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, guard_ids: guards.map(g => g.id) }))}
+                    className="text-cyan-400 hover:text-cyan-300"
+                  >
+                    Select all
+                  </button>
+                  {formData.guard_ids.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, guard_ids: [] }))}
+                      className="text-gray-400 hover:text-gray-200"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="max-h-40 overflow-y-auto bg-gray-700/70 rounded-lg border border-gray-600 divide-y divide-gray-600/50">
+              {guards.length === 0 ? (
+                <p className="px-3 py-2 text-sm text-gray-400">No approved guards available</p>
+              ) : (
+                guards.map(guard => {
+                  const checked = formData.guard_ids.includes(guard.id);
+                  return (
+                    <label
+                      key={guard.id}
+                      className={`flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer transition-colors ${
+                        checked ? 'bg-cyan-500/15 text-white' : 'hover:bg-gray-700 text-gray-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleGuard(guard.id)}
+                        className="rounded border-gray-500 text-cyan-500 focus:ring-cyan-500"
+                      />
+                      <span className="truncate">{guard.name}</span>
+                      <span className="text-xs text-gray-400 truncate ml-auto">{guard.email}</span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Date *</label>
+            <label className="block text-sm font-medium mb-1">
+              {repeatEnabled ? 'Start Date *' : 'Date *'}
+            </label>
             <input
               type="date"
               value={formData.scheduled_date}
@@ -181,6 +281,80 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
               className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
               required
             />
+          </div>
+
+          <div className="p-3 bg-gray-800/70 rounded-lg border border-gray-700 space-y-3">
+            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={repeatEnabled}
+                onChange={(e) => setRepeatEnabled(e.target.checked)}
+                className="rounded border-gray-600 text-cyan-500 focus:ring-cyan-500"
+              />
+              Repeat across multiple days
+            </label>
+
+            {repeatEnabled && (
+              <div className="space-y-3 pt-1">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs text-gray-300">End Date *</label>
+                    <div className="flex gap-1.5">
+                      {[7, 14, 30].map(days => (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() => {
+                            const base = parseISO(formData.scheduled_date);
+                            if (!isNaN(base.getTime())) {
+                              setRepeatEndDate(format(addDays(base, days - 1), 'yyyy-MM-dd'));
+                            }
+                          }}
+                          className="px-2 py-0.5 text-xs bg-gray-700 hover:bg-gray-600 rounded text-cyan-300"
+                        >
+                          {days}d
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="date"
+                    value={repeatEndDate}
+                    min={formData.scheduled_date}
+                    onChange={(e) => setRepeatEndDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none text-sm"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-gray-300 mb-1.5">Days of week</label>
+                  <div className="grid grid-cols-7 gap-1">
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, idx) => {
+                      const active = repeatDays.includes(idx);
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => toggleRepeatDay(idx)}
+                          className={`py-1.5 rounded text-xs font-medium transition-colors ${
+                            active
+                              ? 'bg-cyan-500 text-white'
+                              : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <p className="text-xs text-cyan-300">
+                  Will create {getRepeatDates().length} shift(s)
+                </p>
+              </div>
+            )}
           </div>
 
           <div>
@@ -280,7 +454,11 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
               className="flex-1 px-4 py-2 bg-cyan-500 hover:bg-cyan-600 rounded-lg transition-colors disabled:opacity-50"
               disabled={loading}
             >
-              {loading ? 'Creating...' : 'Create Schedule'}
+              {loading
+                ? 'Creating...'
+                : totalSchedulesCount > 1
+                  ? `Create ${totalSchedulesCount} Schedules`
+                  : 'Create Schedule'}
             </button>
           </div>
         </form>

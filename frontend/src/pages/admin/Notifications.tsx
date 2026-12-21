@@ -185,7 +185,7 @@ export default function Notifications() {
                 Notifications are logged to the table below without sending real WhatsApp messages. Once you register your Meta WhatsApp Business number, set{' '}
                 <code className="px-1.5 py-0.5 rounded bg-black/30 font-mono">WHATSAPP_PROVIDER=cloud_direct</code>,{' '}
                 <code className="px-1.5 py-0.5 rounded bg-black/30 font-mono">WHATSAPP_PHONE_NUMBER_ID</code>, and{' '}
-                <code className="px-1.5 py-0.5 rounded bg-black/30 font-mono">WHATSAPP_TOKEN</code> in Railway.
+                <code className="px-1.5 py-0.5 rounded bg-black/30 font-mono">WHATSAPP_ACCESS_TOKEN</code> in Railway.
               </p>
             </div>
           </div>
