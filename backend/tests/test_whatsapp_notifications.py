@@ -99,3 +99,32 @@ def test_webhook_routes_removed(client):
     post_resp = client.post("/api/notifications/webhook", json={"statuses": []})
     assert get_resp.status_code == 404
     assert post_resp.status_code == 404
+
+
+def test_other_events_use_general_alert_with_message_param(db, seed_site):
+    notif = Notification(
+        site_id=seed_site.id,
+        event_type=NotificationEventType.round_incomplete,
+        message="Patrol ended (Incomplete) by Guard 1 - 2/5 scanned",
+        recipient_phone="+923001234567",
+        provider_type="cloud_direct",
+        status=NotificationStatus.pending,
+    )
+    db.session.add(notif)
+    db.session.commit()
+
+    provider = CloudDirectProvider(phone_id="1528365483695538", access_token="test-access-token")
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {"messages": [{"id": "wamid.general123"}]}
+
+    with patch("app.notifications.providers.requests.post", return_value=mock_response) as mock_post:
+        ok = provider.send(notif)
+
+    assert ok is True
+    _, call_kwargs = mock_post.call_args
+    assert call_kwargs["json"]["template"]["name"] == "general_alert"
+    assert call_kwargs["json"]["template"]["components"] == [{
+        "type": "body",
+        "parameters": [{"type": "text", "text": "Patrol ended (Incomplete) by Guard 1 - 2/5 scanned"}],
+    }]

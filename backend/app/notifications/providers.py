@@ -14,17 +14,6 @@ logger = logging.getLogger(__name__)
 
 GRAPH_API_VERSION = "v21.0"
 
-TEMPLATE_MAP = {
-    'round_started': 'round_started',
-    'checkpoint_scanned': 'checkpoint_scan',
-    'round_completed': 'round_complete',
-    'round_incomplete': 'round_incomplete',
-    'round_missed': 'round_missed',
-    'round_overdue': 'round_overdue',
-    'guard_takeover': 'guard_takeover',
-    'scan_rejected': 'scan_rejected',
-}
-
 
 class NotificationProvider(ABC):
     """Base provider interface"""
@@ -75,31 +64,35 @@ class _MetaCloudProviderBase(NotificationProvider):
         self.access_token = access_token
         self.base_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{phone_id}/messages"
 
-    def _get_template_name(self, event_type) -> str:
+    def _get_template_name(self, event_type, has_params: bool = False) -> str:
         """Map event types to approved WhatsApp template names."""
         event_key = event_type.value if hasattr(event_type, "value") else str(event_type)
-        return TEMPLATE_MAP.get(event_key, 'general_alert')
+        if event_key == "checkpoint_scanned" and has_params:
+            return "checkpoint_scan"
+        return "general_alert"
 
     def _build_template_payload(self, to: str, notification: Notification) -> Dict:
         """Build approved WhatsApp template payload (type: template)."""
-        payload = {
+        has_params = bool(notification.template_params)
+        template_name = self._get_template_name(notification.event_type, has_params=has_params)
+        params = notification.template_params if (template_name == "checkpoint_scan" and has_params) else [notification.message or "Patrol alert"]
+
+        return {
             "messaging_product": "whatsapp",
             "to": to,
             "type": "template",
             "template": {
-                "name": self._get_template_name(notification.event_type),
+                "name": template_name,
                 "language": {"code": "en"},
+                "components": [{
+                    "type": "body",
+                    "parameters": [
+                        {"type": "text", "text": str(val)}
+                        for val in params
+                    ],
+                }],
             },
         }
-        if notification.template_params:
-            payload["template"]["components"] = [{
-                "type": "body",
-                "parameters": [
-                    {"type": "text", "text": str(val)}
-                    for val in notification.template_params
-                ],
-            }]
-        return payload
 
     @staticmethod
     def _extract_error_message(response: requests.Response) -> str:
