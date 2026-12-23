@@ -50,6 +50,7 @@ class Round(db.Model):
             "closed_at": self.closed_at.isoformat() if self.closed_at else None,
             "assigned_guard": self.assigned_guard.to_dict() if self.assigned_guard else None,
             "actual_guard": self.actual_guard.to_dict() if self.actual_guard else None,
+            "route_id": self.route_id,
             "is_demo": self.is_demo,
         }
 

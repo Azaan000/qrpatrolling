@@ -142,7 +142,7 @@ def create_leave_request():
             "guard_name": user.name,
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
-        })
+        }, site_id=user.site_id)
     except Exception:
         pass
 
@@ -190,7 +190,7 @@ def review_leave_request(request_id):
             "start_date": leave_request.start_date.isoformat(),
             "end_date": leave_request.end_date.isoformat(),
             "review_notes": review_notes,
-        })
+        }, site_id=user.site_id, target_user_id=leave_request.guard_id)
     except Exception:
         pass
 

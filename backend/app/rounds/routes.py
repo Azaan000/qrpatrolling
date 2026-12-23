@@ -232,7 +232,7 @@ def scan_checkpoint():
             "action": result.action,
             "scan": result.scan.to_dict() if result.scan else None,
             "round": result.round.to_dict() if result.round else None,
-        })
+        }, site_id=user.site_id)
         # Enqueue notification
         try:
             from app.notifications.queue import send_notification, format_round_summary
@@ -374,7 +374,7 @@ def start_round():
     broadcast_event("round_started", {
         "round": new_round.to_dict(),
         "guard": user.name
-    })
+    }, site_id=user.site_id)
 
     return jsonify(new_round.to_dict()), 201
 
@@ -419,7 +419,7 @@ def end_round(round_id):
     broadcast_event("round_ended", {
         "round": round_obj.to_dict(),
         "complete": round_obj.status == RoundStatus.complete
-    })
+    }, site_id=user.site_id)
 
     # Enqueue WhatsApp summary notification
     try:

@@ -75,7 +75,7 @@ def create_incident():
         "severity": incident.severity.value,
         "title": incident.title,
         "reporter_name": user.name,
-    })
+    }, site_id=user.site_id)
 
     # Enqueue WhatsApp alert for incident
     try:
@@ -139,7 +139,7 @@ def trigger_sos():
         "severity": incident.severity.value,
         "title": incident.title,
         "reporter_name": user.name,
-    })
+    }, site_id=user.site_id)
 
     try:
         from app.notifications.queue import send_notification

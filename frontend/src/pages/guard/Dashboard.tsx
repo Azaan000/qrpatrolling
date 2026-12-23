@@ -34,14 +34,24 @@ export default function GuardDashboard() {
     refetchInterval: 30000
   })
 
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const nowDate = new Date()
+  const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`
+  const yesterdayDate = new Date(nowDate)
+  yesterdayDate.setDate(nowDate.getDate() - 1)
+  const yesterdayStr = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`
+
   const { data: todaySchedules = [] } = useQuery({
     queryKey: ['guardSchedules', todayStr],
     queryFn: async () => {
       const response = await apiClient.get('/schedules', {
-        params: { start_date: todayStr, end_date: todayStr },
+        params: { start_date: yesterdayStr, end_date: todayStr },
       })
-      return response.data.schedules || []
+      const list = response.data.schedules || []
+      return list.filter((s: any) => {
+        if (s.scheduled_date === todayStr) return true
+        const isOvernight = s.start_time && s.end_time && s.end_time <= s.start_time
+        return s.scheduled_date === yesterdayStr && (isOvernight || s.status === 'in_progress')
+      })
     },
     retry: false,
   })

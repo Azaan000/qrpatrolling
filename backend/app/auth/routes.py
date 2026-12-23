@@ -78,7 +78,7 @@ def register():
                 db.session.commit()
                 try:
                     from app.sse import broadcast_event
-                    broadcast_event("guard_registered", {"user_id": invited_record.id, "name": invited_record.name})
+                    broadcast_event("guard_registered", {"user_id": invited_record.id, "name": invited_record.name}, site_id=site.id)
                 except Exception:
                     pass
                 return jsonify({"user": invited_record.to_dict(), "message": "Account pending approval"}), 201
@@ -107,7 +107,7 @@ def register():
 
     try:
         from app.sse import broadcast_event
-        broadcast_event("guard_registered", {"user_id": user.id, "name": user.name})
+        broadcast_event("guard_registered", {"user_id": user.id, "name": user.name}, site_id=site.id)
     except Exception:
         pass
     return jsonify({"user": user.to_dict(), "message": "Account pending approval"}), 201

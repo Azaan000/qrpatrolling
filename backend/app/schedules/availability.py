@@ -22,7 +22,8 @@ def list_availability():
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    query = GuardAvailability.query.join(GuardAvailability.guard).filter_by(site_id=user.site_id)
+    from app.models.user import User
+    query = GuardAvailability.query.join(GuardAvailability.guard).filter(User.site_id == user.site_id)
 
     # Guards see only their own availability
     if user.role == UserRole.guard:

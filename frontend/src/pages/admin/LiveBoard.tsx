@@ -43,14 +43,31 @@ export default function LiveBoard() {
     // Removed polling - using SSE
   })
 
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const toLocalDateStr = (d: Date) => {
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  }
+
+  const nowDate = new Date()
+  const todayStr = toLocalDateStr(nowDate)
+  const yesterdayDate = new Date(nowDate)
+  yesterdayDate.setDate(nowDate.getDate() - 1)
+  const yesterdayStr = toLocalDateStr(yesterdayDate)
+
   const { data: todaySchedules = [] } = useQuery({
     queryKey: ['liveBoardSchedules', todayStr],
     queryFn: async () => {
       const response = await apiClient.get('/schedules', {
-        params: { start_date: todayStr, end_date: todayStr },
+        params: { start_date: yesterdayStr, end_date: todayStr },
       })
-      return response.data.schedules || []
+      const list = response.data.schedules || []
+      return list.filter((s: any) => {
+        if (s.scheduled_date === todayStr) return true
+        const isOvernight = s.start_time && s.end_time && s.end_time <= s.start_time
+        return s.scheduled_date === yesterdayStr && (isOvernight || s.status === 'in_progress')
+      })
     },
     retry: false,
   })

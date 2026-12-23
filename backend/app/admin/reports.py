@@ -15,8 +15,17 @@ from app.auth.decorators import require_admin, get_current_user
 reports_bp = Blueprint("reports", __name__)
 
 
+def _get_site_timezone(site_id: int):
+    site = db.session.get(Site, site_id)
+    tz_name = site.timezone if site and site.timezone else "Asia/Karachi"
+    try:
+        return pytz.timezone(tz_name)
+    except pytz.UnknownTimeZoneError:
+        return pytz.timezone("Asia/Karachi")
+
+
 def _generate_report_data(user, date_from_str, date_to_str, guard_filter=None, route_filter=None):
-    site_tz = pytz.timezone('Asia/Karachi')
+    site_tz = _get_site_timezone(user.site_id)
 
     try:
         if date_from_str:
@@ -293,9 +302,10 @@ def export_reports_pdf():
     site_label = site.name if site else "QR Patrol Site"
     route_label = f" | Route: {route.name}" if route else " | All Routes"
     elements.append(Paragraph(f"QR Patrol Report — {site_label}", title_style))
+    site_tz = _get_site_timezone(user.site_id)
     elements.append(
         Paragraph(
-            f"Period: {date_from or 'Start'} to {date_to or 'Today'}{route_label} | Generated: {datetime.now(pytz.timezone('Asia/Karachi')).strftime('%Y-%m-%d %H:%M %Z')}",
+            f"Period: {date_from or 'Start'} to {date_to or 'Today'}{route_label} | Generated: {datetime.now(site_tz).strftime('%Y-%m-%d %H:%M %Z')}",
             subtitle_style,
         )
     )
