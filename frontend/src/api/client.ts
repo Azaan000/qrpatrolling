@@ -4,6 +4,7 @@ const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || '/api'
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 15000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -34,7 +35,7 @@ export async function refreshAccessToken(): Promise<string> {
     const response = await axios.post(
       `${API_BASE_URL}/auth/refresh`,
       {},
-      { headers: { Authorization: `Bearer ${refreshToken}` } }
+      { timeout: 15000, headers: { Authorization: `Bearer ${refreshToken}` } }
     )
     const { access_token, refresh_token: newRefresh } = response.data
     localStorage.setItem('access_token', access_token)
