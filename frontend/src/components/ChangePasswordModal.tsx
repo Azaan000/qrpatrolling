@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { KeyRound, X } from 'lucide-react'
 import { apiClient } from '../api/client'
 import { toast } from './ui/Toast'
+import PasswordInput from './ui/PasswordInput'
 
 interface ChangePasswordModalProps {
   isOpen: boolean
@@ -80,8 +81,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
             <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
               Current Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="input w-full"
@@ -93,8 +93,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
             <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
               New Password (min 6 chars)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="input w-full"
@@ -107,8 +106,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
             <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
               Confirm New Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="input w-full"

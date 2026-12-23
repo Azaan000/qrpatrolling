@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiClient } from '../api/client'
+import PasswordInput from '../components/ui/PasswordInput'
 
 export default function Register() {
   const [name, setName] = useState('')
@@ -170,9 +171,8 @@ export default function Register() {
               <label htmlFor="password" className="block text-sm font-semibold text-accent mb-2">
                 Password *
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="input"
@@ -185,9 +185,8 @@ export default function Register() {
               <label htmlFor="confirmPassword" className="block text-sm font-semibold text-accent mb-2">
                 Confirm Password *
               </label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="input"

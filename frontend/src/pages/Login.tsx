@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { apiClient } from '../api/client'
+import PasswordInput from '../components/ui/PasswordInput'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -125,9 +126,8 @@ export default function Login() {
               <label htmlFor="password" className="block text-sm font-semibold text-accent mb-2">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="input"
