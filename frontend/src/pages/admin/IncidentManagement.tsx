@@ -45,6 +45,7 @@ export default function IncidentManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
       queryClient.invalidateQueries({ queryKey: ['incidentStats'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       setSelectedIncident(null)
       setResolutionNotes('')
     }

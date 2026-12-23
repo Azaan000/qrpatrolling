@@ -12,9 +12,6 @@ interface NotificationSettings {
   available_modes: string[]
   extra_notification_phones?: string
   resolved_recipients?: string[]
-  geofence_lat?: number | null
-  geofence_lng?: number | null
-  geofence_radius_m?: number
 }
 
 interface NotificationItem {
@@ -36,9 +33,6 @@ export default function Notifications() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [testFeedback, setTestFeedback] = useState<{ ok: boolean; text: string } | null>(null)
   const [extraPhones, setExtraPhones] = useState('')
-  const [geoLat, setGeoLat] = useState('')
-  const [geoLng, setGeoLng] = useState('')
-  const [geoRadius, setGeoRadius] = useState('200')
   const [settingsSaved, setSettingsSaved] = useState(false)
 
   const { data: settings } = useQuery({
@@ -52,9 +46,6 @@ export default function Notifications() {
   useEffect(() => {
     if (settings) {
       setExtraPhones(settings.extra_notification_phones || '')
-      setGeoLat(settings.geofence_lat != null ? String(settings.geofence_lat) : '')
-      setGeoLng(settings.geofence_lng != null ? String(settings.geofence_lng) : '')
-      setGeoRadius(settings.geofence_radius_m != null ? String(settings.geofence_radius_m) : '200')
     }
   }, [settings])
 
@@ -62,9 +53,6 @@ export default function Notifications() {
     mutationFn: async () => {
       const response = await apiClient.put('/notifications/settings', {
         extra_notification_phones: extraPhones,
-        geofence_lat: geoLat ? Number(geoLat) : null,
-        geofence_lng: geoLng ? Number(geoLng) : null,
-        geofence_radius_m: geoRadius ? Number(geoRadius) : 200,
       })
       return response.data
     },
@@ -85,6 +73,10 @@ export default function Notifications() {
         },
       })
       return (response.data.notifications || []) as NotificationItem[]
+    },
+    refetchInterval: (query) => {
+      const items = (query.state.data || []) as NotificationItem[]
+      return items.some((n) => n.status === 'pending') ? 1500 : false
     },
   })
 
@@ -219,66 +211,30 @@ export default function Notifications() {
           )}
         </div>
 
-        {/* Recipients & Site Geofence Settings */}
+        {/* Recipients Settings */}
         <div className="card space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-slate-50">Alert Recipients &amp; Site Geofence</h3>
+            <h3 className="text-lg font-bold text-slate-50">Alert Recipients</h3>
             {settingsSaved && (
               <span className="text-xs font-semibold text-emerald-400">Saved!</span>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
-                Extra Client / Supervisor Phones (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={extraPhones}
-                onChange={(e) => setExtraPhones(e.target.value)}
-                className="input w-full"
-                placeholder="+923001234567, +923211234567"
-              />
-              {settings?.resolved_recipients && settings.resolved_recipients.length > 0 && (
-                <p className="text-xs text-slate-400 mt-1">
-                  Active recipients: {settings.resolved_recipients.join(', ')}
-                </p>
-              )}
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Site Lat</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={geoLat}
-                  onChange={(e) => setGeoLat(e.target.value)}
-                  className="input w-full"
-                  placeholder="24.8607"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Site Lng</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={geoLng}
-                  onChange={(e) => setGeoLng(e.target.value)}
-                  className="input w-full"
-                  placeholder="67.0011"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Radius (m)</label>
-                <input
-                  type="number"
-                  min="20"
-                  value={geoRadius}
-                  onChange={(e) => setGeoRadius(e.target.value)}
-                  className="input w-full"
-                />
-              </div>
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              Extra Client / Supervisor Phones (comma-separated)
+            </label>
+            <input
+              type="text"
+              value={extraPhones}
+              onChange={(e) => setExtraPhones(e.target.value)}
+              className="input w-full"
+              placeholder="+923001234567, +923211234567"
+            />
+            {settings?.resolved_recipients && settings.resolved_recipients.length > 0 && (
+              <p className="text-xs text-slate-400 mt-1">
+                Active recipients: {settings.resolved_recipients.join(', ')}
+              </p>
+            )}
           </div>
           <div className="flex justify-end">
             <button

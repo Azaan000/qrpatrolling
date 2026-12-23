@@ -88,6 +88,8 @@ export function AppShell({ children, role }: AppShellProps) {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     } else if (event.type === 'incident_reported' || event.type === 'incident_updated') {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
+      queryClient.invalidateQueries({ queryKey: ['incidentStats'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       queryClient.invalidateQueries({ queryKey: ['guardIncidents'] })
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
       if (role === 'admin' && event.type === 'incident_reported') {
@@ -191,6 +193,34 @@ export function AppShell({ children, role }: AppShellProps) {
     retry: false,
   })
 
+  const { data: navBadges } = useQuery({
+    queryKey: ['adminNavBadges'],
+    queryFn: async () => {
+      const [incRes, guardRes, leaveRes] = await Promise.allSettled([
+        apiClient.get('/incidents/stats'),
+        apiClient.get('/guards/pending'),
+        apiClient.get('/leave-requests', { params: { status: 'pending' } }),
+      ])
+      const incidents = incRes.status === 'fulfilled' ? Number(incRes.value.data?.open || 0) : 0
+      const approvals = guardRes.status === 'fulfilled' && Array.isArray(guardRes.value.data) ? guardRes.value.data.length : 0
+      const leaves = leaveRes.status === 'fulfilled' ? (leaveRes.value.data?.leave_requests || []).length : 0
+      return { incidents, approvals, leaves }
+    },
+    enabled: role === 'admin',
+    refetchInterval: 30000,
+    retry: false,
+  })
+
+  const getBadgeCount = (path: string) => {
+    if (!navBadges) return 0
+    if (path === '/admin/incidents') return navBadges.incidents
+    if (path === '/admin/guards/approval') return navBadges.approvals
+    if (path === '/admin/leave-requests') return navBadges.leaves
+    return 0
+  }
+
+  const totalPendingBadges = (navBadges?.incidents || 0) + (navBadges?.approvals || 0) + (navBadges?.leaves || 0)
+
   const handleSiteSwitch = async (siteId: number) => {
     await apiClient.post(`/admin/sites/${siteId}/switch`)
     await queryClient.invalidateQueries()
@@ -268,6 +298,7 @@ export function AppShell({ children, role }: AppShellProps) {
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
           {adminNavItems.map((item) => {
             const active = isActive(item.path)
+            const badge = getBadgeCount(item.path)
             return (
               <Link
                 key={item.path}
@@ -280,7 +311,20 @@ export function AppShell({ children, role }: AppShellProps) {
                 aria-current={active ? 'page' : undefined}
               >
                 <Icon icon={item.icon} size={20} aria-hidden={true} />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {badge > 0 && (
+                  <span
+                    className={`px-2 py-0.5 text-xs font-bold rounded-full ${
+                      active
+                        ? 'bg-page/20 text-page'
+                        : item.path === '/admin/incidents'
+                          ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    }`}
+                  >
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
               </Link>
             )
           })}
@@ -328,6 +372,7 @@ export function AppShell({ children, role }: AppShellProps) {
             <nav className="flex-1 overflow-y-auto p-4 space-y-1">
               {adminNavItems.map((item) => {
                 const active = isActive(item.path)
+                const badge = getBadgeCount(item.path)
                 return (
                   <Link
                     key={item.path}
@@ -341,7 +386,20 @@ export function AppShell({ children, role }: AppShellProps) {
                     aria-current={active ? 'page' : undefined}
                   >
                     <Icon icon={item.icon} size={20} aria-hidden={true} />
-                    <span>{item.label}</span>
+                    <span className="flex-1">{item.label}</span>
+                    {badge > 0 && (
+                      <span
+                        className={`px-2 py-0.5 text-xs font-bold rounded-full ${
+                          active
+                            ? 'bg-page/20 text-page'
+                            : item.path === '/admin/incidents'
+                              ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                        }`}
+                      >
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    )}
                   </Link>
                 )
               })}
@@ -372,10 +430,13 @@ export function AppShell({ children, role }: AppShellProps) {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                className="relative p-2 hover:bg-slate-700 rounded-lg transition-colors"
                 aria-label="Open menu"
               >
                 <Icon icon={Menu} size={24} className="text-slate-400" />
+                {totalPendingBadges > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" />
+                )}
               </button>
               <div className="flex items-center gap-2">
                 <img src="/logo.png" alt="QR Patrol" className="w-7 h-7 rounded-lg object-cover" />

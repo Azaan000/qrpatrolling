@@ -128,3 +128,23 @@ def test_other_events_use_general_alert_with_message_param(db, seed_site):
         "type": "body",
         "parameters": [{"type": "text", "text": "Patrol ended (Incomplete) by Guard 1 - 2/5 scanned"}],
     }]
+
+
+def test_queue_processes_incident_and_shift_event_types(db, seed_site, monkeypatch):
+    monkeypatch.setenv("WHATSAPP_PROVIDER", "mock")
+    for evt in ("incident_reported", "shift_no_show", "shift_summary", "gps_out_of_range"):
+        db.session.add(Notification(
+            site_id=seed_site.id,
+            event_type=NotificationEventType(evt),
+            message=f"Test {evt}",
+            recipient_phone="+923001234567",
+            provider_type="mock",
+            status=NotificationStatus.pending,
+        ))
+    db.session.commit()
+
+    NotificationQueue().process_pending()
+
+    rows = Notification.query.filter_by(site_id=seed_site.id).all()
+    assert len(rows) == 4
+    assert all(r.status == NotificationStatus.sent for r in rows)

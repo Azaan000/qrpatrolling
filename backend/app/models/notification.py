@@ -20,6 +20,10 @@ class NotificationEventType(enum.Enum):
     round_overdue = "round_overdue"
     guard_takeover = "guard_takeover"
     scan_rejected = "scan_rejected"
+    incident_reported = "incident_reported"
+    shift_no_show = "shift_no_show"
+    shift_summary = "shift_summary"
+    gps_out_of_range = "gps_out_of_range"
 
 
 class Notification(db.Model):

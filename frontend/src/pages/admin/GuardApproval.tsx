@@ -36,7 +36,9 @@ export default function GuardApproval() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pendingGuards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       queryClient.invalidateQueries({ queryKey: ['guards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       setConfirmDialog(null)
     },
   })
@@ -47,6 +49,7 @@ export default function GuardApproval() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pendingGuards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       setConfirmDialog(null)
     },
   })
