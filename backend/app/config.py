@@ -63,6 +63,10 @@ class Config:
 
     # First-user admin signup (only when explicitly enabled)
     ALLOW_FIRST_ADMIN_SIGNUP = os.environ.get("ALLOW_FIRST_ADMIN_SIGNUP", "false").lower() == "true"
+    ENABLE_DEMO_MODE = os.environ.get(
+        "ENABLE_DEMO_MODE",
+        "true" if os.environ.get("FLASK_ENV", "development") != "production" else "false",
+    ).lower() == "true"
 
     WHATSAPP_PROVIDER = os.environ.get("WHATSAPP_PROVIDER", "mock")
     WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")

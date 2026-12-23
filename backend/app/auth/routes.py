@@ -240,10 +240,12 @@ def change_password():
 
 @auth_bp.route("/setup-status", methods=["GET"])
 def setup_status():
-    """Return whether initial first-time admin registration is currently open."""
+    """Return whether initial first-time admin registration and demo mode are enabled."""
     has_admin = User.query.filter_by(role=UserRole.admin).first() is not None
     allow_first_admin = bool(current_app.config.get("ALLOW_FIRST_ADMIN_SIGNUP", False))
+    demo_mode = bool(current_app.config.get("ENABLE_DEMO_MODE", False))
     return jsonify({
         "first_admin_available": (not has_admin) and allow_first_admin,
         "has_admin": has_admin,
+        "demo_mode": demo_mode,
     })

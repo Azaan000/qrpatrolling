@@ -9,16 +9,23 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [firstAdminAvailable, setFirstAdminAvailable] = useState(false)
+  const [demoMode, setDemoMode] = useState(false)
   const { login } = useAuth()
 
   useEffect(() => {
     let active = true
     apiClient.get('/auth/setup-status')
       .then((res) => {
-        if (active) setFirstAdminAvailable(Boolean(res.data?.first_admin_available))
+        if (active) {
+          setFirstAdminAvailable(Boolean(res.data?.first_admin_available))
+          setDemoMode(Boolean(res.data?.demo_mode))
+        }
       })
       .catch(() => {
-        if (active) setFirstAdminAvailable(false)
+        if (active) {
+          setFirstAdminAvailable(false)
+          setDemoMode(false)
+        }
       })
     return () => { active = false }
   }, [])
@@ -187,7 +194,8 @@ export default function Login() {
             )}
           </div>
 
-          {/* Demo Credentials */}
+          {/* Demo Credentials (shown only when ENABLE_DEMO_MODE=true) */}
+          {demoMode && (
           <div className="mt-8 p-5 bg-info/5 rounded-xl border border-info/20">
             <p className="text-xs font-bold text-info mb-3 flex items-center uppercase tracking-wide">
               <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -223,6 +231,7 @@ export default function Login() {
             🚀 One-click demo login • Auto-seeds data if needed
           </p>
         </div>
+          )}
         </div>
 
         {/* Footer */}

@@ -17,6 +17,15 @@ from app.qr import sign_checkpoint_token, get_or_create_stable_nonce
 demo_bp = Blueprint('demo', __name__)
 
 
+@demo_bp.before_request
+def _require_demo_mode():
+    from flask import current_app
+    if current_app.config.get('TESTING'):
+        return None
+    if not current_app.config.get('ENABLE_DEMO_MODE', False):
+        return jsonify({'error': 'Demo mode is disabled'}), 403
+
+
 @demo_bp.route('/simulate-round', methods=['POST'])
 def simulate_round():
     """
