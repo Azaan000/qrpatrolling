@@ -181,6 +181,37 @@ def review_leave_request(request_id):
 
     db.session.commit()
 
+    try:
+        from app.sse import broadcast_event
+        broadcast_event("leave_reviewed", {
+            "leave_request_id": leave_request.id,
+            "guard_id": leave_request.guard_id,
+            "status": leave_request.status.value,
+            "start_date": leave_request.start_date.isoformat(),
+            "end_date": leave_request.end_date.isoformat(),
+            "review_notes": review_notes,
+        })
+    except Exception:
+        pass
+
+    if leave_request.guard and leave_request.guard.phone:
+        try:
+            from app.notifications.queue import send_notification
+            note_suffix = f" Note: {review_notes}" if review_notes else ""
+            send_notification(
+                site_id=user.site_id,
+                event_type="leave_reviewed",
+                message=(
+                    f"Leave request ({leave_request.start_date} to {leave_request.end_date}) "
+                    f"has been {leave_request.status.value}.{note_suffix}"
+                ),
+                guard_id=leave_request.guard_id,
+                recipient_phone=leave_request.guard.phone,
+                force=True,
+            )
+        except Exception:
+            pass
+
     return jsonify(leave_request.to_dict())
 
 

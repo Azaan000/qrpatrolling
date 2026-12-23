@@ -60,6 +60,7 @@ def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: 
         new_round = Round(
             site_id=schedule.site_id,
             assigned_guard_id=schedule.guard_id,
+            route_id=schedule.route_id,
             scheduled_for=scheduled_for,
             window_opens=scheduled_for,
             must_start_by=scheduled_for + timedelta(minutes=window_minutes),

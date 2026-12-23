@@ -11,6 +11,7 @@ import FloorMap from '../../components/FloorMap'
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
+  const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null)
   const mapSectionRef = useRef<HTMLDivElement>(null)
 
   const { data: guards, error: guardsError } = useQuery({
@@ -33,6 +34,13 @@ export default function AdminDashboard() {
   const { data: checkpoints, error: checkpointsError } = useQuery({
     queryKey: ['checkpoints'],
     queryFn: () => checkpointsApi.getAll(),
+    retry: false,
+    enabled: !!user,
+  })
+
+  const { data: routes = [] } = useQuery({
+    queryKey: ['routes'],
+    queryFn: () => adminApi.getRoutes(),
     retry: false,
     enabled: !!user,
   })
@@ -94,7 +102,15 @@ export default function AdminDashboard() {
   const rejectedScans = allScans.filter((s: any) => s.valid === false)
   const scannedCpIds = new Set(validScans.map((s: any) => s.checkpoint_id))
 
-  const sortedCheckpoints = [...(checkpoints || [])].sort((a, b) => (a.sequence || a.id) - (b.sequence || b.id))
+  const activeRoutes = routes.filter((r: any) => r.is_active !== false)
+  const selectedRoute = activeRoutes.find((r: any) => r.id === selectedRouteId)
+
+  const sortedCheckpoints = selectedRoute
+    ? (selectedRoute.checkpoint_sequence || [])
+        .map((cpId: number) => (checkpoints || []).find((cp: any) => cp.id === cpId))
+        .filter((cp: any): cp is NonNullable<typeof cp> => Boolean(cp))
+        .map((cp: any, idx: number) => ({ ...cp, sequence: idx + 1 }))
+    : [...(checkpoints || [])].sort((a, b) => (a.sequence || a.id) - (b.sequence || b.id))
   const missedCheckpointIds =
     selectedRoundDetails && (selectedRoundDetails.status === 'incomplete' || selectedRoundDetails.status === 'missed')
       ? sortedCheckpoints.filter(cp => !scannedCpIds.has(cp.id)).map(cp => cp.id)
@@ -223,14 +239,31 @@ export default function AdminDashboard() {
                   {selectedRoundId ? 'Click any row below to switch rounds' : 'Real-time patrol tracking'}
                 </span>
               </h2>
-              {selectedRoundId && (
-                <button
-                  onClick={() => setSelectedRoundId(null)}
-                  className="btn btn-secondary text-sm py-2 px-4"
-                >
-                  Clear Round Selection
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeRoutes.length > 0 && (
+                  <select
+                    value={selectedRouteId ?? ''}
+                    onChange={(e) => setSelectedRouteId(e.target.value ? Number(e.target.value) : null)}
+                    className="input py-1.5 px-3 text-sm"
+                    aria-label="Filter map by route"
+                  >
+                    <option value="">All Checkpoints</option>
+                    {activeRoutes.map((route: any) => (
+                      <option key={route.id} value={route.id}>
+                        Route: {route.name} ({route.checkpoint_sequence?.length || 0})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {selectedRoundId && (
+                  <button
+                    onClick={() => setSelectedRoundId(null)}
+                    className="btn btn-secondary text-sm py-2 px-4"
+                  >
+                    Clear Round Selection
+                  </button>
+                )}
+              </div>
             </div>
             <FloorMap
               checkpoints={sortedCheckpoints.map(cp => ({

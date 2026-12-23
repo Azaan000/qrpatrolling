@@ -18,6 +18,7 @@ class Schedule(db.Model):
     site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
     guard_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     shift_template_id = db.Column(db.Integer, db.ForeignKey('shift_templates.id'), nullable=True)
+    route_id = db.Column(db.Integer, db.ForeignKey('routes.id'), nullable=True)
 
     scheduled_date = db.Column(db.Date, nullable=False)
     start_time = db.Column(db.Time, nullable=False)
@@ -40,6 +41,7 @@ class Schedule(db.Model):
     site = db.relationship('Site', backref='schedules')
     guard = db.relationship('User', foreign_keys=[guard_id], backref='schedules')
     shift_template = db.relationship('ShiftTemplate', back_populates='schedules')
+    route = db.relationship('Route')
     creator = db.relationship('User', foreign_keys=[created_by])
 
     def effective_rounds_per_shift(self) -> int:
@@ -71,6 +73,8 @@ class Schedule(db.Model):
             'shift_template_id': self.shift_template_id,
             'shift_template_name': self.shift_template.name if self.shift_template else None,
             'shift_template_color': self.shift_template.color if self.shift_template else '#3B82F6',
+            'route_id': self.route_id,
+            'route_name': self.route.name if self.route else None,
             'scheduled_date': self.scheduled_date.isoformat() if self.scheduled_date else None,
             'start_time': self.start_time.strftime('%H:%M') if self.start_time else None,
             'end_time': self.end_time.strftime('%H:%M') if self.end_time else None,

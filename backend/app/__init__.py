@@ -96,9 +96,24 @@ def create_app(config=None):
 
     # Start APScheduler (not in testing)
     if not app.config.get("TESTING"):
+        _ensure_schema_columns(app, db)
         _start_scheduler(app, scheduler)
 
     return app
+
+
+def _ensure_schema_columns(app, db):
+    """Ensure additive columns exist on pre-existing databases."""
+    try:
+        with app.app_context():
+            inspector = db.inspect(db.engine)
+            if "schedules" in inspector.get_table_names():
+                cols = {c["name"] for c in inspector.get_columns("schedules")}
+                if "route_id" not in cols:
+                    db.session.execute(db.text("ALTER TABLE schedules ADD COLUMN route_id INTEGER"))
+                    db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 def _start_scheduler(app, scheduler):

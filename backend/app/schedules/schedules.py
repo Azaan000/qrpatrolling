@@ -166,11 +166,20 @@ def create_schedule():
             "error": f"Guard has approved leave from {leave.start_date} to {leave.end_date}"
         }), 400
 
+    # Validate route if provided
+    route_id = data.get("route_id")
+    if route_id is not None:
+        from app.models.route import Route
+        route = Route.query.get(route_id)
+        if not route or route.site_id != user.site_id:
+            return jsonify({"error": "Invalid route_id"}), 400
+
     # Create schedule
     schedule = Schedule(
         site_id=user.site_id,
         guard_id=guard_id,
         shift_template_id=data.get("shift_template_id"),
+        route_id=route_id,
         scheduled_date=scheduled_date,
         start_time=start_time,
         end_time=end_time,
@@ -301,10 +310,19 @@ def bulk_create_schedules():
                 errors.append(f"Schedule {idx}: Invalid guard_id")
                 continue
 
+            route_id = schedule_data.get("route_id")
+            if route_id is not None:
+                from app.models.route import Route
+                route = Route.query.get(route_id)
+                if not route or route.site_id != user.site_id:
+                    errors.append(f"Schedule {idx}: Invalid route_id")
+                    continue
+
             schedule = Schedule(
                 site_id=user.site_id,
                 guard_id=guard_id,
                 shift_template_id=schedule_data.get("shift_template_id"),
+                route_id=route_id,
                 scheduled_date=scheduled_date,
                 start_time=start_time,
                 end_time=end_time,

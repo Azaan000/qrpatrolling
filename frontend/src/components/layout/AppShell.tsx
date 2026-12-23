@@ -122,6 +122,14 @@ export function AppShell({ children, role }: AppShellProps) {
           path: '/admin/leave-requests',
         })
       }
+    } else if (event.type === 'leave_reviewed') {
+      queryClient.invalidateQueries({ queryKey: ['guardLeaveRequests'] })
+      if (role === 'guard' && event.data?.guard_id === user?.id) {
+        const approved = event.data?.status === 'approved'
+        toast[approved ? 'success' : 'error'](
+          `Your leave request (${event.data?.start_date} to ${event.data?.end_date}) was ${event.data?.status}.`
+        )
+      }
     }
   }, [queryClient, role])
 

@@ -19,6 +19,21 @@ interface ShiftTemplate {
   color: string;
 }
 
+interface PatrolRoute {
+  id: number;
+  name: string;
+  description?: string;
+  checkpoint_sequence: number[];
+  is_active: boolean;
+  is_default: boolean;
+}
+
+interface CheckpointItem {
+  id: number;
+  name: string;
+  order?: number;
+}
+
 interface CreateScheduleModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,6 +44,8 @@ interface CreateScheduleModalProps {
 export default function CreateScheduleModal({ isOpen, onClose, onSuccess, selectedDate }: CreateScheduleModalProps) {
   const [guards, setGuards] = useState<Guard[]>([]);
   const [shiftTemplates, setShiftTemplates] = useState<ShiftTemplate[]>([]);
+  const [routes, setRoutes] = useState<PatrolRoute[]>([]);
+  const [checkpoints, setCheckpoints] = useState<CheckpointItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [repeatEnabled, setRepeatEnabled] = useState(false);
@@ -39,6 +56,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     guard_ids: [] as number[],
     scheduled_date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
     shift_template_id: '',
+    route_id: '',
     start_time: '',
     end_time: '',
     rounds_per_shift: '',
@@ -50,6 +68,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     if (isOpen) {
       fetchGuards();
       fetchShiftTemplates();
+      fetchRoutesAndCheckpoints();
     }
   }, [isOpen]);
 
@@ -79,6 +98,27 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
       console.error('Failed to fetch shift templates:', error);
     }
   };
+
+  const fetchRoutesAndCheckpoints = async () => {
+    try {
+      const [routesRes, cpRes] = await Promise.all([
+        api.get('/routes'),
+        api.get('/checkpoints'),
+      ]);
+      const activeRoutes = (routesRes.data.routes || []).filter((r: PatrolRoute) => r.is_active !== false);
+      setRoutes(activeRoutes);
+      setCheckpoints(cpRes.data.checkpoints || cpRes.data || []);
+    } catch (error) {
+      console.error('Failed to fetch routes:', error);
+    }
+  };
+
+  const selectedRoute = routes.find(r => r.id === parseInt(formData.route_id));
+  const selectedRouteCheckpoints = selectedRoute
+    ? (selectedRoute.checkpoint_sequence || [])
+        .map(id => checkpoints.find(cp => cp.id === id))
+        .filter((cp): cp is CheckpointItem => Boolean(cp))
+    : [];
 
   const handleShiftTemplateChange = (templateId: string) => {
     const template = shiftTemplates.find(t => t.id === parseInt(templateId));
@@ -148,6 +188,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     try {
       const basePayload = {
         shift_template_id: formData.shift_template_id ? parseInt(formData.shift_template_id) : null,
+        route_id: formData.route_id ? parseInt(formData.route_id) : null,
         start_time: formData.start_time,
         end_time: formData.end_time,
         rounds_per_shift: formData.rounds_per_shift ? parseInt(formData.rounds_per_shift) : null,
@@ -180,6 +221,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
       guard_ids: [],
       scheduled_date: format(new Date(), 'yyyy-MM-dd'),
       shift_template_id: '',
+      route_id: '',
       start_time: '',
       end_time: '',
       rounds_per_shift: '',
@@ -372,6 +414,42 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
               ))}
             </select>
           </div>
+
+          {routes.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium mb-1">Patrol Route (optional)</label>
+              <select
+                value={formData.route_id}
+                onChange={(e) => setFormData({ ...formData, route_id: e.target.value })}
+                className="w-full px-3 py-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-cyan-500 outline-none"
+              >
+                <option value="">All active checkpoints (default order)</option>
+                {routes.map(route => (
+                  <option key={route.id} value={route.id}>
+                    {route.name} ({route.checkpoint_sequence?.length || 0} checkpoints){route.is_default ? ' · Default' : ''}
+                  </option>
+                ))}
+              </select>
+              {selectedRoute && (
+                <div className="mt-2 p-2.5 rounded-lg bg-gray-800/80 border border-gray-700 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between text-cyan-300 font-semibold">
+                    <span>Route Preview: {selectedRoute.name}</span>
+                    <span>{selectedRouteCheckpoints.length} stops</span>
+                  </div>
+                  {selectedRoute.description && (
+                    <p className="text-gray-400">{selectedRoute.description}</p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {selectedRouteCheckpoints.map((cp, idx) => (
+                      <span key={cp.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-cyan-500/30">
+                        <span>{idx + 1}. {cp.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

@@ -24,6 +24,7 @@ class NotificationEventType(enum.Enum):
     shift_no_show = "shift_no_show"
     shift_summary = "shift_summary"
     gps_out_of_range = "gps_out_of_range"
+    leave_reviewed = "leave_reviewed"
 
 
 class Notification(db.Model):
