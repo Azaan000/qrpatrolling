@@ -1,6 +1,6 @@
 import secrets
 from datetime import datetime
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import (
     verify_jwt_in_request, get_jwt, get_jwt_identity
 )
