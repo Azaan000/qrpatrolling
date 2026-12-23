@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
-import { Bell, Send, CheckCircle2, AlertTriangle, Clock } from 'lucide-react'
+import { Bell, Send, CheckCircle2, AlertTriangle, Clock, X } from 'lucide-react'
 
 interface NotificationSettings {
   provider: string
@@ -12,6 +12,9 @@ interface NotificationSettings {
   available_modes: string[]
   extra_notification_phones?: string
   resolved_recipients?: string[]
+  round_window_minutes?: number
+  round_due_minutes?: number
+  timezone?: string
 }
 
 interface NotificationItem {
@@ -33,6 +36,10 @@ export default function Notifications() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [testFeedback, setTestFeedback] = useState<{ ok: boolean; text: string } | null>(null)
   const [extraPhones, setExtraPhones] = useState('')
+  const [notifMode, setNotifMode] = useState('summary_and_exceptions')
+  const [roundWindowMinutes, setRoundWindowMinutes] = useState('15')
+  const [roundDueMinutes, setRoundDueMinutes] = useState('20')
+  const [timezone, setTimezone] = useState('Asia/Karachi')
   const [settingsSaved, setSettingsSaved] = useState(false)
 
   const { data: settings } = useQuery({
@@ -46,6 +53,10 @@ export default function Notifications() {
   useEffect(() => {
     if (settings) {
       setExtraPhones(settings.extra_notification_phones || '')
+      setNotifMode(settings.mode || 'summary_and_exceptions')
+      setRoundWindowMinutes(String(settings.round_window_minutes ?? 15))
+      setRoundDueMinutes(String(settings.round_due_minutes ?? 20))
+      setTimezone(settings.timezone || 'Asia/Karachi')
     }
   }, [settings])
 
@@ -53,6 +64,10 @@ export default function Notifications() {
     mutationFn: async () => {
       const response = await apiClient.put('/notifications/settings', {
         extra_notification_phones: extraPhones,
+        mode: notifMode,
+        round_window_minutes: Number(roundWindowMinutes) || 15,
+        round_due_minutes: Number(roundDueMinutes) || 20,
+        timezone,
       })
       return response.data
     },
@@ -62,6 +77,24 @@ export default function Notifications() {
       queryClient.invalidateQueries({ queryKey: ['notificationSettings'] })
     },
   })
+
+  const removeRecipientMutation = useMutation({
+    mutationFn: async (phone: string) => {
+      const response = await apiClient.put('/notifications/settings', {
+        remove_recipient_phone: phone,
+      })
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notificationSettings'] })
+    },
+  })
+
+  const formatLogTime = (iso?: string | null) => {
+    if (!iso) return '—'
+    const normalized = iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`
+    return new Date(normalized).toLocaleString()
+  }
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications', statusFilter],
@@ -211,30 +244,108 @@ export default function Notifications() {
           )}
         </div>
 
-        {/* Recipients Settings */}
+        {/* Recipients & Patrol Settings */}
         <div className="card space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-slate-50">Alert Recipients</h3>
+            <h3 className="text-lg font-bold text-slate-50">Alert Recipients &amp; Patrol Timing</h3>
             {settingsSaved && (
               <span className="text-xs font-semibold text-emerald-400">Saved!</span>
             )}
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
-              Extra Client / Supervisor Phones (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={extraPhones}
-              onChange={(e) => setExtraPhones(e.target.value)}
-              className="input w-full"
-              placeholder="+923001234567, +923211234567"
-            />
-            {settings?.resolved_recipients && settings.resolved_recipients.length > 0 && (
-              <p className="text-xs text-slate-400 mt-1">
-                Active recipients: {settings.resolved_recipients.join(', ')}
-              </p>
-            )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+                Extra Client / Supervisor Phones (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={extraPhones}
+                onChange={(e) => setExtraPhones(e.target.value)}
+                className="input w-full"
+                placeholder="+923001234567, +923211234567"
+              />
+              {settings?.resolved_recipients && settings.resolved_recipients.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-xs text-slate-400 mb-1.5">Active recipients:</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {settings.resolved_recipients.map((phone) => (
+                      <span
+                        key={phone}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-slate-800 border border-border text-slate-200 font-mono"
+                      >
+                        <span>{phone}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeRecipientMutation.mutate(phone)}
+                          disabled={removeRecipientMutation.isPending}
+                          className="text-slate-400 hover:text-red-400 transition-colors"
+                          title={`Remove ${phone}`}
+                          aria-label={`Remove ${phone}`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+                Notification Mode
+              </label>
+              <select
+                value={notifMode}
+                onChange={(e) => setNotifMode(e.target.value)}
+                className="input w-full"
+              >
+                <option value="summary_and_exceptions">Summary &amp; Exceptions (start, complete, missed, SOS)</option>
+                <option value="every_scan">Every Scan (all checkpoints + exceptions)</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+                Round Start Window (min)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="240"
+                value={roundWindowMinutes}
+                onChange={(e) => setRoundWindowMinutes(e.target.value)}
+                className="input w-full"
+              />
+              <p className="text-xs text-slate-500 mt-1">Grace period to start a scheduled round</p>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+                Round Due Limit (min)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="480"
+                value={roundDueMinutes}
+                onChange={(e) => setRoundDueMinutes(e.target.value)}
+                className="input w-full"
+              />
+              <p className="text-xs text-slate-500 mt-1">Minutes before an active round is overdue</p>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+                Site Timezone
+              </label>
+              <input
+                type="text"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                className="input w-full"
+                placeholder="Asia/Karachi"
+              />
+              <p className="text-xs text-slate-500 mt-1">IANA timezone (e.g. Asia/Karachi, UTC)</p>
+            </div>
           </div>
           <div className="flex justify-end">
             <button
@@ -289,7 +400,7 @@ export default function Notifications() {
                     <p className="text-sm text-slate-200">{n.message}</p>
                     <div className="text-xs text-slate-400 flex flex-wrap justify-between gap-2">
                       <span>To: {n.recipient_phone || n.recipient_group || 'Default'}</span>
-                      <span>{new Date(n.created_at).toLocaleString()}</span>
+                      <span>{formatLogTime(n.sent_at || n.created_at)}</span>
                     </div>
                     {n.error_message && (
                       <p className="text-xs text-red-400">{n.error_message}</p>
@@ -327,7 +438,7 @@ export default function Notifications() {
                           <span className={`badge ${statusBadge(n.status)}`}>{n.status}</span>
                         </td>
                         <td className="text-xs text-slate-400 whitespace-nowrap">
-                          {new Date(n.created_at).toLocaleString()}
+                          {formatLogTime(n.sent_at || n.created_at)}
                         </td>
                       </tr>
                     ))}

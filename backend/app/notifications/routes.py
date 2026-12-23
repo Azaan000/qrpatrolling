@@ -56,7 +56,7 @@ def get_notification_settings():
 
     import json
     from app.models.site import Site
-    from app.notifications.queue import resolve_site_recipients
+    from app.notifications.queue import resolve_site_recipients, get_site_notification_mode, get_site_round_timing
 
     site = db.session.get(Site, user.site_id)
     site_settings = {}
@@ -66,18 +66,20 @@ def get_notification_settings():
         except Exception:
             site_settings = {}
 
+    round_window_minutes, round_due_minutes = get_site_round_timing(user.site_id)
+
     return jsonify({
         'provider': os.getenv('WHATSAPP_PROVIDER', 'mock'),
-        'mode': os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions'),
+        'mode': get_site_notification_mode(user.site_id),
         'phone_id_configured': bool(os.getenv('WHATSAPP_PHONE_NUMBER_ID')),
         'group_id_configured': bool(os.getenv('WHATSAPP_GROUP_ID')),
         'available_providers': ['mock', 'cloud_direct', 'cloud_group'],
         'available_modes': ['every_scan', 'summary_and_exceptions'],
         'extra_notification_phones': site_settings.get('extra_notification_phones', ''),
         'resolved_recipients': resolve_site_recipients(user.site_id),
-        'geofence_lat': site_settings.get('geofence_lat'),
-        'geofence_lng': site_settings.get('geofence_lng'),
-        'geofence_radius_m': site_settings.get('geofence_radius_m', 200),
+        'round_window_minutes': round_window_minutes,
+        'round_due_minutes': round_due_minutes,
+        'timezone': site.timezone if site and site.timezone else os.getenv('TZ', 'Asia/Karachi'),
     })
 
 
@@ -95,7 +97,7 @@ def update_notification_settings():
 
     import json
     from app.models.site import Site
-    from app.notifications.queue import resolve_site_recipients
+    from app.notifications.queue import resolve_site_recipients, get_site_notification_mode, get_site_round_timing
 
     data = request.get_json() or {}
     site = db.session.get(Site, user.site_id)
@@ -108,23 +110,46 @@ def update_notification_settings():
         settings = {}
 
     if 'extra_notification_phones' in data:
-        settings['extra_notification_phones'] = str(data['extra_notification_phones'] or '').strip()
-    if 'geofence_lat' in data:
-        settings['geofence_lat'] = float(data['geofence_lat']) if data['geofence_lat'] not in (None, '') else None
-    if 'geofence_lng' in data:
-        settings['geofence_lng'] = float(data['geofence_lng']) if data['geofence_lng'] not in (None, '') else None
-    if 'geofence_radius_m' in data:
-        settings['geofence_radius_m'] = int(data['geofence_radius_m']) if data['geofence_radius_m'] not in (None, '') else 200
+        raw_extra = str(data['extra_notification_phones'] or '').strip()
+        settings['extra_notification_phones'] = raw_extra
+        added_phones = {p.strip() for p in raw_extra.split(',') if p.strip()}
+        excluded = [
+            p for p in (settings.get('excluded_notification_phones') or [])
+            if p not in added_phones
+        ]
+        settings['excluded_notification_phones'] = excluded
+    if 'remove_recipient_phone' in data and data['remove_recipient_phone']:
+        target = str(data['remove_recipient_phone']).strip()
+        extra_list = [
+            p.strip() for p in str(settings.get('extra_notification_phones', '')).split(',')
+            if p.strip() and p.strip() != target
+        ]
+        settings['extra_notification_phones'] = ', '.join(extra_list)
+        excluded = list(settings.get('excluded_notification_phones') or [])
+        if target and target not in excluded:
+            excluded.append(target)
+        settings['excluded_notification_phones'] = excluded
+    if 'mode' in data and data['mode'] in ('every_scan', 'summary_and_exceptions'):
+        settings['notification_mode'] = data['mode']
+    if 'round_window_minutes' in data and data['round_window_minutes'] not in (None, ''):
+        settings['round_window_minutes'] = max(1, min(240, int(data['round_window_minutes'])))
+    if 'round_due_minutes' in data and data['round_due_minutes'] not in (None, ''):
+        settings['round_due_minutes'] = max(1, min(480, int(data['round_due_minutes'])))
+    if 'timezone' in data and str(data['timezone'] or '').strip():
+        site.timezone = str(data['timezone']).strip()
 
     site.settings_json = json.dumps(settings)
     db.session.commit()
 
+    round_window_minutes, round_due_minutes = get_site_round_timing(user.site_id)
+
     return jsonify({
         'extra_notification_phones': settings.get('extra_notification_phones', ''),
         'resolved_recipients': resolve_site_recipients(user.site_id),
-        'geofence_lat': settings.get('geofence_lat'),
-        'geofence_lng': settings.get('geofence_lng'),
-        'geofence_radius_m': settings.get('geofence_radius_m', 200),
+        'mode': get_site_notification_mode(user.site_id),
+        'round_window_minutes': round_window_minutes,
+        'round_due_minutes': round_due_minutes,
+        'timezone': site.timezone,
     })
 
 

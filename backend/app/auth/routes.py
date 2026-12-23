@@ -236,3 +236,14 @@ def change_password():
     user.set_password(new_password)
     db.session.commit()
     return jsonify({"message": "Password updated successfully"})
+
+
+@auth_bp.route("/setup-status", methods=["GET"])
+def setup_status():
+    """Return whether initial first-time admin registration is currently open."""
+    has_admin = User.query.filter_by(role=UserRole.admin).first() is not None
+    allow_first_admin = bool(current_app.config.get("ALLOW_FIRST_ADMIN_SIGNUP", False))
+    return jsonify({
+        "first_admin_available": (not has_admin) and allow_first_admin,
+        "has_admin": has_admin,
+    })

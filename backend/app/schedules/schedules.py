@@ -194,11 +194,12 @@ def create_schedule():
     db.session.flush()
 
     from app.schedules.round_generator import ensure_rounds_for_schedule
-    from flask import current_app
+    from app.notifications.queue import get_site_round_timing
+    window_minutes, due_minutes = get_site_round_timing(user.site_id)
     ensure_rounds_for_schedule(
         schedule,
-        window_minutes=current_app.config.get("ROUND_WINDOW_MINUTES", 15),
-        due_minutes=current_app.config.get("ROUND_DUE_MINUTES", 20),
+        window_minutes=window_minutes,
+        due_minutes=due_minutes,
     )
 
     db.session.commit()
@@ -336,11 +337,12 @@ def bulk_create_schedules():
             db.session.add(schedule)
             db.session.flush()
             from app.schedules.round_generator import ensure_rounds_for_schedule
-            from flask import current_app
+            from app.notifications.queue import get_site_round_timing
+            window_minutes, due_minutes = get_site_round_timing(user.site_id)
             ensure_rounds_for_schedule(
                 schedule,
-                window_minutes=current_app.config.get("ROUND_WINDOW_MINUTES", 15),
-                due_minutes=current_app.config.get("ROUND_DUE_MINUTES", 20),
+                window_minutes=window_minutes,
+                due_minutes=due_minutes,
             )
             created_schedules.append(schedule)
 

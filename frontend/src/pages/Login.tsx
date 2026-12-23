@@ -1,13 +1,27 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { apiClient } from '../api/client'
 
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [firstAdminAvailable, setFirstAdminAvailable] = useState(false)
   const { login } = useAuth()
+
+  useEffect(() => {
+    let active = true
+    apiClient.get('/auth/setup-status')
+      .then((res) => {
+        if (active) setFirstAdminAvailable(Boolean(res.data?.first_admin_available))
+      })
+      .catch(() => {
+        if (active) setFirstAdminAvailable(false)
+      })
+    return () => { active = false }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -158,17 +172,19 @@ export default function Login() {
                 Register as Guard
               </span>
             </Link>
-            <Link
-              to="/admin/register"
-              className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-slate-300 border-2 border-border hover:border-slate-400 hover:bg-card transition-all duration-200 group"
-            >
-              <span className="flex items-center justify-center">
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                Register as Admin (First Time)
-              </span>
-            </Link>
+            {firstAdminAvailable && (
+              <Link
+                to="/admin/register"
+                className="w-full block text-center py-4 px-6 rounded-xl font-semibold text-slate-300 border-2 border-border hover:border-slate-400 hover:bg-card transition-all duration-200 group"
+              >
+                <span className="flex items-center justify-center">
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  Register as Admin (First Time)
+                </span>
+              </Link>
+            )}
           </div>
 
           {/* Demo Credentials */}

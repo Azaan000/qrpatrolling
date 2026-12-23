@@ -133,6 +133,48 @@ def _send_async(app, notification_id: int):
             logger.error(f"Immediate send error for notification {notification_id}: {e}")
 
 
+def get_site_settings(site_id: int) -> dict:
+    """Load parsed JSON settings for a site."""
+    import json
+    from app.models.site import Site
+
+    site = db.session.get(Site, site_id)
+    if site and site.settings_json:
+        try:
+            parsed = json.loads(site.settings_json)
+            if isinstance(parsed, dict):
+                return parsed
+        except Exception:
+            pass
+    return {}
+
+
+def get_site_notification_mode(site_id: int) -> str:
+    """Return effective notification mode for a site."""
+    settings = get_site_settings(site_id)
+    mode = settings.get("notification_mode")
+    if mode in ("every_scan", "summary_and_exceptions"):
+        return mode
+    return os.getenv("NOTIFICATION_MODE", "summary_and_exceptions")
+
+
+def get_site_round_timing(site_id: int, app_config=None) -> tuple[int, int]:
+    """Return (round_window_minutes, round_due_minutes) for a site."""
+    cfg = app_config or current_app.config
+    default_window = int(cfg.get("ROUND_WINDOW_MINUTES", 15))
+    default_due = int(cfg.get("ROUND_DUE_MINUTES", 20))
+    settings = get_site_settings(site_id)
+    try:
+        window_m = int(settings["round_window_minutes"]) if settings.get("round_window_minutes") is not None else default_window
+    except (TypeError, ValueError):
+        window_m = default_window
+    try:
+        due_m = int(settings["round_due_minutes"]) if settings.get("round_due_minutes") is not None else default_due
+    except (TypeError, ValueError):
+        due_m = default_due
+    return max(1, window_m), max(1, due_m)
+
+
 def resolve_site_recipients(site_id: int) -> list:
     """Resolve all unique phone numbers for a site (admins + extra configured recipients)."""
     import json
@@ -141,11 +183,17 @@ def resolve_site_recipients(site_id: int) -> list:
 
     phones = []
     seen = set()
+    settings = get_site_settings(site_id)
+    excluded = {
+        str(p).strip()
+        for p in (settings.get("excluded_notification_phones") or [])
+        if str(p).strip()
+    }
 
     def _add(p):
         if p and isinstance(p, str):
             p = p.strip()
-            if p and p not in seen:
+            if p and p not in seen and p not in excluded:
                 seen.add(p)
                 phones.append(p)
 
@@ -153,15 +201,9 @@ def resolve_site_recipients(site_id: int) -> list:
     for admin in admins:
         _add(admin.phone)
 
-    site = db.session.get(Site, site_id)
-    if site and site.settings_json:
-        try:
-            settings = json.loads(site.settings_json)
-            extra = settings.get("extra_notification_phones", "")
-            for part in str(extra).split(","):
-                _add(part)
-        except Exception:
-            pass
+    extra = settings.get("extra_notification_phones", "")
+    for part in str(extra).split(","):
+        _add(part)
 
     env_extra = os.getenv("NOTIFICATION_RECIPIENTS", "")
     for part in env_extra.split(","):
@@ -184,7 +226,7 @@ def send_notification(site_id: int, event_type: str, message: str,
     Sends to all resolved site recipients when recipient_phone/group is omitted.
     """
     try:
-        mode = os.getenv('NOTIFICATION_MODE', 'summary_and_exceptions')
+        mode = get_site_notification_mode(site_id)
         if not force and mode == 'summary_and_exceptions' and event_type == 'checkpoint_scanned':
             logger.debug(f"Skipping routine checkpoint_scanned notification in {mode} mode")
             return None

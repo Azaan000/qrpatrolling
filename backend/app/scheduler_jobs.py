@@ -184,11 +184,11 @@ def job_create_scheduled_rounds():
             ).all()
 
             created_count = 0
-            window_minutes = _flask_app.config.get('ROUND_WINDOW_MINUTES', 15)
-            due_minutes = _flask_app.config.get('ROUND_DUE_MINUTES', 20)
             from app.schedules.round_generator import ensure_rounds_for_schedule
+            from app.notifications.queue import get_site_round_timing
 
             for schedule in schedules:
+                window_minutes, due_minutes = get_site_round_timing(schedule.site_id, _flask_app.config)
                 created_count += ensure_rounds_for_schedule(
                     schedule,
                     window_minutes=window_minutes,

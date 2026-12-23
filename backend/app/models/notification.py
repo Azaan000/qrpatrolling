@@ -66,6 +66,11 @@ class Notification(db.Model):
     guard = db.relationship('User', backref='guard_notifications', foreign_keys=[guard_id])
 
     def to_dict(self):
+        def _iso_utc(dt):
+            if not dt:
+                return None
+            return dt.isoformat() + ("Z" if dt.tzinfo is None else "")
+
         return {
             'id': self.id,
             'event_type': self.event_type.value,
@@ -77,9 +82,9 @@ class Notification(db.Model):
             'attempts': self.attempts,
             'provider_message_id': self.provider_message_id,
             'error_message': self.error_message,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'sent_at': self.sent_at.isoformat() if self.sent_at else None,
-            'delivered_at': self.delivered_at.isoformat() if self.delivered_at else None,
+            'created_at': _iso_utc(self.created_at),
+            'sent_at': _iso_utc(self.sent_at),
+            'delivered_at': _iso_utc(self.delivered_at),
             'round_id': self.round_id,
             'checkpoint_id': self.checkpoint_id,
             'guard_id': self.guard_id

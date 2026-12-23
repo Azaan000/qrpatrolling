@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiClient } from '../api/client'
 
@@ -12,6 +12,16 @@ export default function AdminRegister() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    apiClient.get('/auth/setup-status')
+      .then((res) => {
+        if (!res.data?.first_admin_available) {
+          navigate('/login', { replace: true })
+        }
+      })
+      .catch(() => {})
+  }, [navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

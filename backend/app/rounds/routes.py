@@ -353,8 +353,8 @@ def start_round():
 
     # Create new round with proper scheduling window
     now = datetime.utcnow()
-    window_minutes = current_app.config.get('ROUND_WINDOW_MINUTES', 15)
-    due_minutes = current_app.config.get('ROUND_DUE_MINUTES', 20)
+    from app.notifications.queue import get_site_round_timing
+    window_minutes, due_minutes = get_site_round_timing(user.site_id)
 
     new_round = Round(
         site_id=user.site_id,
