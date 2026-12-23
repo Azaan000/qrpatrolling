@@ -1,5 +1,5 @@
 import csv
-from io import StringIO
+from io import BytesIO, StringIO
 from flask import Blueprint, request, jsonify, Response
 from datetime import datetime, timedelta
 import pytz
@@ -7,6 +7,8 @@ from app.extensions import db
 from app.models.round import Round, RoundStatus
 from app.models.checkpoint import Checkpoint
 from app.models.scan import Scan
+from app.models.site import Site
+from app.models.route import Route
 from app.models.user import User
 from app.auth.decorators import require_admin, get_current_user
 
@@ -226,3 +228,158 @@ def export_reports():
     output.seek(0)
     return Response(output.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=patrol_report_{date_from or 'start'}_to_{date_to or 'end'}.csv"})
+
+
+@reports_bp.route("/reports/pdf", methods=["GET"])
+@require_admin
+def export_reports_pdf():
+    """Generate a formatted PDF patrol report."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    date_from = request.args.get("date_from") or request.args.get("start_date")
+    date_to = request.args.get("date_to") or request.args.get("end_date")
+    guard_id = request.args.get("guard_id")
+    route_id = request.args.get("route_id")
+
+    report_list, _ = _generate_report_data(user, date_from, date_to, guard_id, route_id)
+    site = db.session.get(Site, user.site_id)
+    route = db.session.get(Route, int(route_id)) if route_id else None
+
+    buf = BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        leftMargin=14 * mm,
+        rightMargin=14 * mm,
+        topMargin=14 * mm,
+        bottomMargin=14 * mm,
+        title="QR Patrol Report",
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "ReportTitle",
+        parent=styles["Heading1"],
+        fontSize=18,
+        textColor=colors.HexColor("#0f172a"),
+        spaceAfter=4,
+    )
+    subtitle_style = ParagraphStyle(
+        "ReportSubtitle",
+        parent=styles["Normal"],
+        fontSize=9.5,
+        textColor=colors.HexColor("#475569"),
+        spaceAfter=12,
+    )
+
+    total_rounds = sum(r.get("rounds_completed", 0) for r in report_list)
+    total_scanned = sum(r.get("checkpoints_scanned", 0) for r in report_list)
+    total_missed = sum(r.get("missed_checkpoints", 0) for r in report_list)
+    avg_rate = (
+        sum(r.get("completion_rate", 0) for r in report_list) / len(report_list)
+        if report_list
+        else 0.0
+    )
+
+    elements = []
+    site_label = site.name if site else "QR Patrol Site"
+    route_label = f" | Route: {route.name}" if route else " | All Routes"
+    elements.append(Paragraph(f"QR Patrol Report — {site_label}", title_style))
+    elements.append(
+        Paragraph(
+            f"Period: {date_from or 'Start'} to {date_to or 'Today'}{route_label} | Generated: {datetime.now(pytz.timezone('Asia/Karachi')).strftime('%Y-%m-%d %H:%M %Z')}",
+            subtitle_style,
+        )
+    )
+
+    # Summary KPI bar
+    kpi_data = [
+        ["Rounds Completed", "Checkpoints Scanned", "Missed Checkpoints", "Avg Completion"],
+        [str(total_rounds), str(total_scanned), str(total_missed), f"{avg_rate:.1f}%"],
+    ]
+    kpi_table = Table(kpi_data, colWidths=[45 * mm, 45 * mm, 45 * mm, 45 * mm])
+    kpi_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#38bdf8")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 8.5),
+        ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#f8fafc")),
+        ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#0f172a")),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, 1), 13),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+    ]))
+    elements.append(kpi_table)
+    elements.append(Spacer(1, 10 * mm))
+
+    # Detailed table
+    table_data = [[
+        "Date",
+        "Guard",
+        "Complete",
+        "Incomplete",
+        "Missed",
+        "Scanned",
+        "CP Missed",
+        "Rate",
+    ]]
+    for r in report_list:
+        guard_label = r["guard_name"] + (f" ({r['guard_id']})" if r.get("guard_id") else "")
+        table_data.append([
+            r["date"],
+            guard_label,
+            str(r["rounds_completed"]),
+            str(r["rounds_incomplete"]),
+            str(r["rounds_missed"]),
+            str(r["checkpoints_scanned"]),
+            str(r["missed_checkpoints"]),
+            f"{r['completion_rate']:.1f}%",
+        ])
+
+    if len(table_data) == 1:
+        table_data.append(["—", "No patrol records for selected period", "0", "0", "0", "0", "0", "0.0%"])
+
+    detail_table = Table(
+        table_data,
+        colWidths=[23 * mm, 52 * mm, 18 * mm, 21 * mm, 16 * mm, 17 * mm, 18 * mm, 17 * mm],
+        repeatRows=1,
+    )
+    table_style = [
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 8.5),
+        ("FONTSIZE", (0, 1), (-1, -1), 8.5),
+        ("ALIGN", (2, 0), (-1, -1), "CENTER"),
+        ("ALIGN", (0, 0), (1, -1), "LEFT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+    ]
+    for row_idx in range(1, len(table_data)):
+        if row_idx % 2 == 0:
+            table_style.append(("BACKGROUND", (0, row_idx), (-1, row_idx), colors.HexColor("#f8fafc")))
+    detail_table.setStyle(TableStyle(table_style))
+    elements.append(detail_table)
+
+    doc.build(elements)
+    buf.seek(0)
+    filename = f"patrol_report_{date_from or 'start'}_to_{date_to or 'end'}.pdf"
+    return Response(
+        buf.getvalue(),
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )

@@ -14,6 +14,7 @@ export default function Reports() {
   const [endDate, setEndDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null)
   const [isExporting, setIsExporting] = useState(false)
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
 
   const { data: routes = [] } = useQuery({
     queryKey: ['routes'],
@@ -40,11 +41,32 @@ export default function Reports() {
       toast.error('Start date must be before or equal to end date')
       return
     }
-    const result = await refetch()
-    if (result.isError) {
-      toast.error('Failed to generate report')
-    } else {
-      toast.success(`Report generated (${(result.data || []).length} record${(result.data || []).length === 1 ? '' : 's'})`)
+    setIsGeneratingPdf(true)
+    try {
+      const result = await refetch()
+      if (result.isError) {
+        toast.error('Failed to generate report')
+        return
+      }
+      const rows = result.data || []
+      if (rows.length === 0) {
+        toast.error('No patrol records found for this date range')
+        return
+      }
+      const blob = await adminApi.exportReportsPdf(startDate, endDate, selectedRouteId || undefined)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `patrol-report-${startDate}-to-${endDate}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      toast.success(`PDF report downloaded (${rows.length} record${rows.length === 1 ? '' : 's'})`)
+    } catch {
+      toast.error('Failed to generate PDF report')
+    } finally {
+      setIsGeneratingPdf(false)
     }
   }
 
@@ -172,13 +194,13 @@ export default function Reports() {
               <button
                 type="button"
                 onClick={handleGenerateReport}
-                disabled={isFetching}
+                disabled={isFetching || isGeneratingPdf}
                 className="btn btn-primary w-full py-2.5 flex items-center justify-center font-semibold disabled:opacity-60"
               >
-                <svg className={`w-5 h-5 mr-2 ${isFetching ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-5 h-5 mr-2 ${isFetching || isGeneratingPdf ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                {isFetching ? 'Generating...' : 'Generate Report'}
+                {isFetching || isGeneratingPdf ? 'Generating PDF...' : 'Generate PDF Report'}
               </button>
             </div>
           </div>

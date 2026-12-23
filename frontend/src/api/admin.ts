@@ -109,6 +109,18 @@ export const adminApi = {
     return response.data
   },
 
+  exportReportsPdf: async (startDate: string, endDate: string, routeId?: number): Promise<Blob> => {
+    const response = await apiClient.get('/reports/pdf', {
+      params: {
+        start_date: startDate,
+        end_date: endDate,
+        route_id: routeId
+      },
+      responseType: 'blob'
+    })
+    return response.data
+  },
+
   // Audit Log
   getAuditLog: async (page = 1, limit = 50): Promise<any> => {
     const response = await apiClient.get('/admin/audit-log', {
