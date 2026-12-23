@@ -134,6 +134,18 @@ def create_leave_request():
     db.session.add(leave_request)
     db.session.commit()
 
+    try:
+        from app.sse import broadcast_event
+        broadcast_event("leave_requested", {
+            "leave_request_id": leave_request.id,
+            "guard_id": user.id,
+            "guard_name": user.name,
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+        })
+    except Exception:
+        pass
+
     return jsonify(leave_request.to_dict()), 201
 
 

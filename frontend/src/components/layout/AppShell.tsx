@@ -4,13 +4,14 @@ import { useQueryClient, useIsFetching, useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard, Radio, MapPin, Route, QrCode,
   AlertTriangle, Users, UserCheck, Calendar,
-  Clock, FileText, Menu, X, LogOut, RefreshCw, Bell
+  Clock, FileText, Menu, X, LogOut, RefreshCw, Bell, ShieldCheck, KeyRound
 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { useAuth } from '../../hooks/useAuth'
 import { useSSE } from '../../hooks/useSSE'
 import { apiClient } from '../../api/client'
 import PromptDialog from '../PromptDialog'
+import ChangePasswordModal from '../ChangePasswordModal'
 import { toast } from '../ui/Toast'
 
 interface AppShellProps {
@@ -32,6 +33,7 @@ const adminNavItems = [
   { icon: FileText, label: 'Leave Requests', path: '/admin/leave-requests' },
   { icon: Bell, label: 'Notifications', path: '/admin/notifications' },
   { icon: FileText, label: 'Reports', path: '/admin/reports' },
+  { icon: ShieldCheck, label: 'Audit Logs', path: '/admin/audit-logs' },
 ]
 
 const guardNavItems = [
@@ -50,6 +52,7 @@ export function AppShell({ children, role }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [liveAlert, setLiveAlert] = useState<{ title: string; path: string } | null>(null)
   const [showNewSiteModal, setShowNewSiteModal] = useState(false)
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
 
   const playAdminAlertTone = () => {
     try {
@@ -99,6 +102,26 @@ export function AppShell({ children, role }: AppShellProps) {
           path: '/admin/incidents',
         })
       }
+    } else if (event.type === 'guard_registered') {
+      queryClient.invalidateQueries({ queryKey: ['pendingGuards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
+      if (role === 'admin') {
+        playAdminAlertTone()
+        setLiveAlert({
+          title: `New Guard Signup: ${event.data?.name || 'Pending approval'}`,
+          path: '/admin/guards/approval',
+        })
+      }
+    } else if (event.type === 'leave_requested') {
+      queryClient.invalidateQueries({ queryKey: ['leaveRequests'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
+      if (role === 'admin') {
+        playAdminAlertTone()
+        setLiveAlert({
+          title: `New Leave Request from ${event.data?.guard_name || 'Guard'}`,
+          path: '/admin/leave-requests',
+        })
+      }
     }
   }, [queryClient, role])
 
@@ -142,6 +165,14 @@ export function AppShell({ children, role }: AppShellProps) {
                 <Icon icon={RefreshCw} size={19} className={isFetching > 0 ? 'animate-spin text-accent' : ''} />
               </button>
               <button
+                onClick={() => setShowPasswordModal(true)}
+                className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-accent"
+                aria-label="Change Password"
+                title="Change Password"
+              >
+                <Icon icon={KeyRound} size={19} />
+              </button>
+              <button
                 onClick={handleLogout}
                 className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
                 aria-label="Logout"
@@ -154,6 +185,8 @@ export function AppShell({ children, role }: AppShellProps) {
 
         {/* Content */}
         <main className="pb-4">{children}</main>
+
+        <ChangePasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
 
         {/* Bottom tab navigation */}
         <nav
@@ -336,6 +369,13 @@ export function AppShell({ children, role }: AppShellProps) {
             <p className="text-xs text-slate-500">{user?.email}</p>
           </div>
           <button
+            onClick={() => setShowPasswordModal(true)}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800/60 transition-colors mb-1"
+          >
+            <Icon icon={KeyRound} size={18} aria-hidden={true} />
+            <span>Change Password</span>
+          </button>
+          <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-slate-50 hover:bg-slate-800/60 transition-colors"
           >
@@ -489,6 +529,7 @@ export function AppShell({ children, role }: AppShellProps) {
         onConfirm={confirmCreateSite}
         onClose={() => setShowNewSiteModal(false)}
       />
+      <ChangePasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
     </div>
   )
 }

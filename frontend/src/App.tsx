@@ -21,12 +21,13 @@ const GuardManagement = lazy(() => import('./pages/admin/GuardManagement'))
 const GuardApproval = lazy(() => import('./pages/admin/GuardApproval'))
 const IncidentManagement = lazy(() => import('./pages/admin/IncidentManagement'))
 const Reports = lazy(() => import('./pages/admin/Reports'))
-const RosterManagement = lazy(() => import('./pages/admin/RosterManagement'))
 const ShiftTemplates = lazy(() => import('./pages/admin/ShiftTemplates'))
 const ScheduleManagement = lazy(() => import('./pages/admin/ScheduleManagement'))
 const LeaveManagement = lazy(() => import('./pages/admin/LeaveManagement'))
 const RoutesManagement = lazy(() => import('./pages/admin/Routes'))
 const Notifications = lazy(() => import('./pages/admin/Notifications'))
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 function PageFallback() {
   return (
@@ -62,14 +63,16 @@ function App() {
         <Route path="/admin/incidents" element={<AdminRoute><IncidentManagement /></AdminRoute>} />
         <Route path="/admin/guards" element={<AdminRoute><GuardManagement /></AdminRoute>} />
         <Route path="/admin/guards/approval" element={<AdminRoute><GuardApproval /></AdminRoute>} />
-        <Route path="/admin/roster" element={<AdminRoute><RosterManagement /></AdminRoute>} />
+        <Route path="/admin/roster" element={<Navigate to="/admin/schedule" replace />} />
         <Route path="/admin/reports" element={<AdminRoute><Reports /></AdminRoute>} />
         <Route path="/admin/shift-templates" element={<AdminRoute><ShiftTemplates /></AdminRoute>} />
         <Route path="/admin/schedule" element={<AdminRoute><ScheduleManagement /></AdminRoute>} />
         <Route path="/admin/leave-requests" element={<AdminRoute><LeaveManagement /></AdminRoute>} />
         <Route path="/admin/notifications" element={<AdminRoute><Notifications /></AdminRoute>} />
+        <Route path="/admin/audit-logs" element={<AdminRoute><AuditLogs /></AdminRoute>} />
 
         <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   )

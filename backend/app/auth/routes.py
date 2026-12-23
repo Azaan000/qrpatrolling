@@ -76,6 +76,11 @@ def register():
                 invited_record.set_password(password)
                 invited_record.invite_code = None
                 db.session.commit()
+                try:
+                    from app.sse import broadcast_event
+                    broadcast_event("guard_registered", {"user_id": invited_record.id, "name": invited_record.name})
+                except Exception:
+                    pass
                 return jsonify({"user": invited_record.to_dict(), "message": "Account pending approval"}), 201
             # Still pending — admin must approve
 
@@ -100,6 +105,11 @@ def register():
             "refresh_token": tokens["refresh_token"],
         }), 201
 
+    try:
+        from app.sse import broadcast_event
+        broadcast_event("guard_registered", {"user_id": user.id, "name": user.name})
+    except Exception:
+        pass
     return jsonify({"user": user.to_dict(), "message": "Account pending approval"}), 201
 
 
@@ -198,3 +208,31 @@ def me():
     user.last_seen_at = datetime.utcnow()
     db.session.commit()
     return jsonify({"user": user.to_dict()})
+
+
+@auth_bp.route("/change-password", methods=["POST"])
+def change_password():
+    try:
+        verify_jwt_in_request()
+    except Exception:
+        return jsonify({"error": "Not authenticated"}), 401
+
+    user_id = int(get_jwt_identity())
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json(silent=True) or {}
+    current_password = data.get("current_password") or ""
+    new_password = data.get("new_password") or ""
+
+    if not current_password or not new_password:
+        return jsonify({"error": "current_password and new_password are required"}), 400
+    if len(new_password) < 6:
+        return jsonify({"error": "New password must be at least 6 characters"}), 400
+    if not user.check_password(current_password):
+        return jsonify({"error": "Current password is incorrect"}), 401
+
+    user.set_password(new_password)
+    db.session.commit()
+    return jsonify({"message": "Password updated successfully"})

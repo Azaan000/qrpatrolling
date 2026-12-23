@@ -97,6 +97,67 @@ def create_incident():
     return jsonify(incident.to_dict()), 201
 
 
+@incidents_bp.route("/incidents/sos", methods=["POST"])
+@jwt_required()
+def trigger_sos():
+    """One-tap emergency SOS alert from a guard."""
+    user_id = int(get_jwt_identity())
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json(silent=True) or {}
+    checkpoint = None
+    if data.get("checkpoint_id"):
+        checkpoint = Checkpoint.query.filter_by(id=data["checkpoint_id"], site_id=user.site_id).first()
+    if not checkpoint:
+        checkpoint = Checkpoint.query.filter_by(site_id=user.site_id, active=True).order_by(Checkpoint.order).first()
+    if not checkpoint:
+        checkpoint = Checkpoint.query.filter_by(site_id=user.site_id).first()
+    if not checkpoint:
+        return jsonify({"error": "No checkpoint configured for site"}), 400
+
+    note = (data.get("note") or "").strip()
+    description = f"EMERGENCY SOS triggered by {user.name}" + (f": {note}" if note else " — immediate assistance required!")
+
+    incident = Incident(
+        checkpoint_id=checkpoint.id,
+        round_id=data.get("round_id"),
+        reported_by=user_id,
+        incident_type=IncidentType.SECURITY_BREACH,
+        severity=IncidentSeverity.CRITICAL,
+        title="SOS EMERGENCY ALERT",
+        description=description,
+    )
+    db.session.add(incident)
+    db.session.commit()
+
+    broadcast_event("incident_reported", {
+        "incident_id": incident.id,
+        "checkpoint_id": checkpoint.id,
+        "checkpoint_name": checkpoint.name,
+        "severity": incident.severity.value,
+        "title": incident.title,
+        "reporter_name": user.name,
+    })
+
+    try:
+        from app.notifications.queue import send_notification
+        send_notification(
+            site_id=user.site_id,
+            event_type="incident_reported",
+            message=f"[SOS CRITICAL] Emergency alert triggered by {user.name} (Checkpoint #{checkpoint.order}: {checkpoint.name})",
+            round_id=incident.round_id,
+            checkpoint_id=checkpoint.id,
+            guard_id=user.id,
+            force=True,
+        )
+    except Exception as e:
+        print(f"SOS notification error: {e}")
+
+    return jsonify(incident.to_dict()), 201
+
+
 @incidents_bp.route("/incidents", methods=["GET"])
 @jwt_required()
 def get_incidents():

@@ -4,11 +4,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { roundsApi } from '../../api/rounds'
 import { apiClient } from '../../api/client'
 import { scanQueue } from '../../utils/offlineQueue'
+import ConfirmDialog from '../../components/ConfirmDialog'
+import { toast } from '../../components/ui/Toast'
 
 export default function GuardDashboard() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [currentTime, setCurrentTime] = useState(new Date())
+  const [showSosConfirm, setShowSosConfirm] = useState(false)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -51,6 +54,24 @@ export default function GuardDashboard() {
     }
   })
 
+  const sosMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.post('/incidents/sos', {
+        round_id: roundStatus?.round?.id || null,
+      })
+      return response.data
+    },
+    onSuccess: () => {
+      setShowSosConfirm(false)
+      toast.success('SOS Emergency Alert sent to supervisors!')
+      queryClient.invalidateQueries({ queryKey: ['guardIncidents'] })
+    },
+    onError: (err: any) => {
+      setShowSosConfirm(false)
+      toast.error(err.response?.data?.error || 'Failed to send SOS alert')
+    },
+  })
+
   const hasActiveRound = roundStatus?.round && roundStatus.round.status === 'in_progress'
   const hasOpenRound = roundStatus?.round && roundStatus.round.status === 'open'
   const pendingOfflineCount = scanQueue.getQueueCount()
@@ -78,11 +99,21 @@ export default function GuardDashboard() {
   return (
     <div className="bg-page">
       <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6">
-          <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-            Guard Dashboard
-          </h2>
-          <p className="text-slate-400 text-sm mt-1">Welcome back, ready for patrol</p>
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              Guard Dashboard
+            </h2>
+            <p className="text-slate-400 text-sm mt-1">Welcome back, ready for patrol</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSosConfirm(true)}
+            disabled={sosMutation.isPending}
+            className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow-lg shadow-red-600/30 border border-red-400/50 transition-all shrink-0"
+          >
+            {sosMutation.isPending ? 'Sending SOS...' : 'SOS Alert'}
+          </button>
         </div>
         {/* Current Time */}
         <div className="card  mb-6 text-center">
@@ -363,6 +394,16 @@ export default function GuardDashboard() {
           </div>
         )}
       </main>
+      <ConfirmDialog
+        isOpen={showSosConfirm}
+        title="Trigger SOS Emergency Alert?"
+        message="This will immediately notify all supervisors via the Admin Panel and WhatsApp with a CRITICAL security alert."
+        confirmText="Send SOS Now"
+        cancelText="Cancel"
+        type="danger"
+        onConfirm={() => sosMutation.mutate()}
+        onClose={() => setShowSosConfirm(false)}
+      />
     </div>
   )
 }
