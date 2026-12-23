@@ -151,9 +151,9 @@ export function AppShell({ children, role }: AppShellProps) {
   if (role === 'guard') {
     // Guard layout: simple top bar + bottom tab navigation
     return (
-      <div className="min-h-dvh bg-page pb-20" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>
+      <div className="h-dvh overflow-hidden bg-page flex flex-col">
         {/* Top bar */}
-        <header className="bg-card border-b border-border sticky top-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <header className="bg-card border-b border-border shrink-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <img src="/logo.png" alt="QR Patrol" className="w-7 h-7 rounded-lg object-cover" />
@@ -192,7 +192,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Content */}
-        <main className="pb-4">{children}</main>
+        <main className="flex-1 overflow-y-auto pb-20" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>{children}</main>
 
         <ChangePasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
 
@@ -284,9 +284,9 @@ export function AppShell({ children, role }: AppShellProps) {
 
   // Admin layout: sidebar navigation
   return (
-    <div className="min-h-dvh bg-page flex">
+    <div className="h-dvh overflow-hidden bg-page flex">
       {/* Sidebar - desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:sticky lg:top-0 lg:h-dvh bg-card border-r border-border shrink-0">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:h-full bg-card border-r border-border shrink-0">
         <div className="p-6 border-b border-border flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="QR Patrol" className="w-10 h-10 rounded-xl object-cover border border-accent/30" />
@@ -471,9 +471,9 @@ export function AppShell({ children, role }: AppShellProps) {
       )}
 
       {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full">
         {/* Mobile header */}
-        <header className="lg:hidden bg-card border-b border-border sticky top-0 z-30">
+        <header className="lg:hidden bg-card border-b border-border shrink-0 z-30">
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
@@ -507,7 +507,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1">
+        <main className="flex-1 overflow-y-auto">
           {liveAlert && (
             <div className="mx-4 mt-4 sm:mx-6 lg:mx-8 p-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 flex items-center justify-between gap-3 animate-slide-in">
               <Link to={liveAlert.path} onClick={() => setLiveAlert(null)} className="text-sm font-semibold hover:underline flex items-center gap-2">
