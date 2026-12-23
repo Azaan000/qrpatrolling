@@ -22,7 +22,8 @@ def list_leave_requests():
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    query = LeaveRequest.query.join(LeaveRequest.guard).filter_by(site_id=user.site_id)
+    from app.models.user import User
+    query = LeaveRequest.query.join(LeaveRequest.guard).filter(User.site_id == user.site_id)
 
     # Guards see only their own leave requests
     if user.role == UserRole.guard:
@@ -32,14 +33,14 @@ def list_leave_requests():
     status = request.args.get("status")
     if status:
         try:
-            query = query.filter_by(status=LeaveStatus(status))
+            query = query.filter(LeaveRequest.status == LeaveStatus(status))
         except ValueError:
             pass
 
     # Filter by guard (admin only)
     guard_id = request.args.get("guard_id")
     if guard_id and user.role == UserRole.admin:
-        query = query.filter_by(guard_id=int(guard_id))
+        query = query.filter(LeaveRequest.guard_id == int(guard_id))
 
     leave_requests = query.order_by(LeaveRequest.created_at.desc()).all()
 

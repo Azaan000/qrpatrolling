@@ -198,7 +198,7 @@ export function AppShell({ children, role }: AppShellProps) {
     queryFn: async () => {
       const [incRes, guardRes, leaveRes] = await Promise.allSettled([
         apiClient.get('/incidents/stats'),
-        apiClient.get('/guards/pending'),
+        apiClient.get('/admin/guards/pending'),
         apiClient.get('/leave-requests', { params: { status: 'pending' } }),
       ])
       const incidents = incRes.status === 'fulfilled' ? Number(incRes.value.data?.open || 0) : 0

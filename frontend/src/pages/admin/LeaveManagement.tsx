@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '../../api/client';
 import PromptDialog from '../../components/PromptDialog';
 import { toast } from '../../components/ui/Toast';
@@ -18,6 +19,7 @@ interface LeaveRequest {
 }
 
 export default function LeaveManagement() {
+  const queryClient = useQueryClient();
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
@@ -54,6 +56,7 @@ export default function LeaveManagement() {
       toast.success(`Leave request ${reviewDialog.action === 'approve' ? 'approved' : 'rejected'}`);
       setReviewDialog(null);
       fetchLeaveRequests();
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] });
     } catch (error: any) {
       toast.error(error.response?.data?.error || 'Failed to review leave request');
     }
