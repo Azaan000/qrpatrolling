@@ -176,13 +176,13 @@ def get_incidents():
     # Filter by checkpoint
     checkpoint_id = request.args.get("checkpoint_id", type=int)
     if checkpoint_id:
-        query = query.filter_by(checkpoint_id=checkpoint_id)
+        query = query.filter(Incident.checkpoint_id == checkpoint_id)
 
     # Filter by status
     status = request.args.get("status")
     if status:
         try:
-            query = query.filter_by(status=IncidentStatus(status))
+            query = query.filter(Incident.status == IncidentStatus(status))
         except ValueError:
             return jsonify({"error": "Invalid status"}), 400
 
@@ -190,18 +190,18 @@ def get_incidents():
     severity = request.args.get("severity")
     if severity:
         try:
-            query = query.filter_by(severity=IncidentSeverity(severity))
+            query = query.filter(Incident.severity == IncidentSeverity(severity))
         except ValueError:
             return jsonify({"error": "Invalid severity"}), 400
 
     # Filter by round
     round_id = request.args.get("round_id", type=int)
     if round_id:
-        query = query.filter_by(round_id=round_id)
+        query = query.filter(Incident.round_id == round_id)
 
     # Filter by reporter (guards can see only their own, admins see all)
     if user.role.value != "admin":
-        query = query.filter_by(reported_by=user_id)
+        query = query.filter(Incident.reported_by == user_id)
 
     # Order by most recent first
     query = query.order_by(Incident.created_at.desc())

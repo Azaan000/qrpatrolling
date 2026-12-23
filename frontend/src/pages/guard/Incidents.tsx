@@ -27,7 +27,7 @@ export default function GuardIncidents() {
   })
 
   const incidents = incidentsData?.incidents || []
-  const myIncidents = incidents.filter(inc => inc.status !== 'closed')
+  const myIncidents = incidents
 
   return (
     <div className="bg-page">
@@ -81,6 +81,16 @@ export default function GuardIncidents() {
               }`}
             >
               Resolved
+            </button>
+            <button
+              onClick={() => setSelectedStatus('closed')}
+              className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                selectedStatus === 'closed'
+                  ? 'bg-slate-500/20 text-slate-300 border-2 border-slate-400'
+                  : 'bg-slate-700/50 text-slate-400 hover:bg-slate-700'
+              }`}
+            >
+              Closed
             </button>
           </div>
         </div>
