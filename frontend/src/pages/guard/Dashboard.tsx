@@ -5,6 +5,7 @@ import { roundsApi } from '../../api/rounds'
 import { apiClient } from '../../api/client'
 import { scanQueue } from '../../utils/offlineQueue'
 import ConfirmDialog from '../../components/ConfirmDialog'
+import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { toast } from '../../components/ui/Toast'
 
 export default function GuardDashboard() {
@@ -12,6 +13,7 @@ export default function GuardDashboard() {
   const queryClient = useQueryClient()
   const [currentTime, setCurrentTime] = useState(new Date())
   const [showSosConfirm, setShowSosConfirm] = useState(false)
+  const [showIncidentDialog, setShowIncidentDialog] = useState(false)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -264,7 +266,25 @@ export default function GuardDashboard() {
         )}
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <button
+            type="button"
+            onClick={() => setShowIncidentDialog(true)}
+            className="card hover:scale-105 transition-transform duration-300 group text-left"
+          >
+            <div className="flex items-center">
+              <div className="p-4 bg-amber-500/20 rounded-xl mr-4 group-hover:bg-amber-500/30 transition-colors">
+                <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white group-hover:text-amber-400 transition-colors">Report Issue</h3>
+                <p className="text-sm text-slate-400">Submit an incident anytime</p>
+              </div>
+            </div>
+          </button>
+
           <Link
             to="/guard/incidents"
             className="card  hover:scale-105 transition-transform duration-300 group"
@@ -403,6 +423,11 @@ export default function GuardDashboard() {
         type="danger"
         onConfirm={() => sosMutation.mutate()}
         onClose={() => setShowSosConfirm(false)}
+      />
+      <IncidentReportDialog
+        isOpen={showIncidentDialog}
+        onClose={() => setShowIncidentDialog(false)}
+        roundId={roundStatus?.round?.id}
       />
     </div>
   )

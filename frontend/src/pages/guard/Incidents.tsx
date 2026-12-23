@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { incidentsApi } from '../../api/incidents'
+import IncidentReportDialog from '../../components/IncidentReportDialog'
 
 const severityColors = {
   low: 'bg-cyan-500/10 text-accent border-accent/30',
@@ -18,6 +19,7 @@ const statusColors = {
 
 export default function GuardIncidents() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
+  const [showReportDialog, setShowReportDialog] = useState(false)
 
   const { data: incidentsData, isLoading } = useQuery({
     queryKey: ['guardIncidents', selectedStatus],
@@ -32,11 +34,23 @@ export default function GuardIncidents() {
   return (
     <div className="bg-page">
       <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6">
-          <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-            My Incidents
-          </h2>
-          <p className="text-slate-400 text-sm mt-1">Issues you've reported</p>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              My Incidents
+            </h2>
+            <p className="text-slate-400 text-sm mt-1">Issues you've reported</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowReportDialog(true)}
+            className="btn btn-primary flex items-center gap-2"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Report Issue
+          </button>
         </div>
 
         {/* Filter */}
@@ -146,6 +160,18 @@ export default function GuardIncidents() {
 
                 <p className="text-slate-300 mb-3">{incident.description}</p>
 
+                {incident.photo_data && (
+                  <div className="mb-3">
+                    <a href={incident.photo_data} target="_blank" rel="noreferrer" className="inline-block">
+                      <img
+                        src={incident.photo_data}
+                        alt="Incident attachment"
+                        className="h-24 w-24 object-cover rounded-lg border border-border"
+                      />
+                    </a>
+                  </div>
+                )}
+
                 {incident.resolution_notes && (
                   <div className="mt-3 p-3 bg-emerald-500/10 border-l-4 border-emerald-500 rounded">
                     <p className="text-sm font-semibold text-emerald-400 mb-1">✓ Resolution:</p>
@@ -162,6 +188,10 @@ export default function GuardIncidents() {
           )}
         </div>
       </div>
+      <IncidentReportDialog
+        isOpen={showReportDialog}
+        onClose={() => setShowReportDialog(false)}
+      />
     </div>
   )
 }

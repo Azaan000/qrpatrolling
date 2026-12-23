@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi, Guard } from '../../api/admin'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import { ResponsiveTable, Column } from '../../components/ui'
+import PasswordInput from '../../components/ui/PasswordInput'
+import { toast } from '../../components/ui/Toast'
 
 export default function GuardManagement() {
   const [showForm, setShowForm] = useState(false)
@@ -23,16 +25,30 @@ export default function GuardManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guards'] })
       setShowForm(false)
+      toast.success('Guard created successfully')
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || 'Failed to create guard')
     },
   })
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<Guard> }) =>
       adminApi.updateGuard(id, data),
-    onSuccess: () => {
+    onSuccess: (updated, vars) => {
       queryClient.invalidateQueries({ queryKey: ['guards'] })
+      queryClient.invalidateQueries({ queryKey: ['pendingGuards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       setEditingGuard(null)
       setShowForm(false)
+      if (typeof vars.data.active === 'boolean') {
+        toast.success(vars.data.active ? `${updated.name} activated` : `${updated.name} marked inactive`)
+      } else {
+        toast.success('Guard updated successfully')
+      }
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || 'Failed to update guard')
     },
   })
 
@@ -40,16 +56,24 @@ export default function GuardManagement() {
     mutationFn: adminApi.deleteGuard,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guards'] })
+      queryClient.invalidateQueries({ queryKey: ['pendingGuards'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       setDeleteDialog(null)
+      toast.success('Guard account permanently deleted')
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || 'Failed to delete guard')
     },
   })
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
+    const emailVal = (formData.get('username') as string).trim()
     const data: any = {
-      username: formData.get('username') as string,
-      name: formData.get('name') as string,
+      username: emailVal,
+      email: emailVal,
+      name: (formData.get('name') as string).trim(),
     }
 
     if (!editingGuard) {
@@ -145,21 +169,27 @@ export default function GuardManagement() {
     {
       key: 'active',
       label: 'Status',
-      render: (guard) => (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            handleToggleActive(guard)
-          }}
-          className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
-            isGuardActive(guard)
-              ? 'bg-success/20 text-success border border-success/30 hover:bg-success/30'
-              : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
-          }`}
-        >
-          {isGuardActive(guard) ? 'Active' : 'Inactive'}
-        </button>
-      ),
+      render: (guard) =>
+        guard.role === 'admin' ? (
+          <span className="px-3 py-1 text-xs font-semibold rounded-full bg-accent/20 text-accent border border-accent/30">
+            Admin
+          </span>
+        ) : (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              handleToggleActive(guard)
+            }}
+            disabled={updateMutation.isPending}
+            className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
+              isGuardActive(guard)
+                ? 'bg-success/20 text-success border border-success/30 hover:bg-success/30'
+                : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+            }`}
+          >
+            {isGuardActive(guard) ? 'Active' : 'Inactive'}
+          </button>
+        ),
     },
     {
       key: 'created_at',
@@ -171,7 +201,7 @@ export default function GuardManagement() {
       key: 'actions',
       label: 'Actions',
       render: (guard) => (
-        <div className="flex gap-2 justify-end">
+        <div className="flex gap-3 justify-end">
           <button
             onClick={(e) => {
               e.stopPropagation()
@@ -182,16 +212,34 @@ export default function GuardManagement() {
           >
             Edit
           </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              handleDelete(guard.id, guard.name)
-            }}
-            disabled={deleteMutation.isPending}
-            className="text-danger hover:text-danger/80 font-semibold"
-          >
-            Delete
-          </button>
+          {guard.role !== 'admin' && (
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleToggleActive(guard)
+                }}
+                disabled={updateMutation.isPending}
+                className={`font-semibold ${
+                  isGuardActive(guard)
+                    ? 'text-amber-400 hover:text-amber-300'
+                    : 'text-emerald-400 hover:text-emerald-300'
+                }`}
+              >
+                {isGuardActive(guard) ? 'Deactivate' : 'Activate'}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleDelete(guard.id, guard.name)
+                }}
+                disabled={deleteMutation.isPending}
+                className="text-danger hover:text-danger/80 font-semibold"
+              >
+                Delete
+              </button>
+            </>
+          )}
         </div>
       ),
     },
@@ -324,12 +372,12 @@ export default function GuardManagement() {
                     <label className="block text-sm font-semibold text-accent mb-2">
                       Password *
                     </label>
-                    <input
+                    <PasswordInput
                       name="password"
-                      type="password"
                       className="input"
                       required
-                      placeholder="Enter password"
+                      minLength={8}
+                      placeholder="At least 8 characters"
                     />
                   </div>
                 )}
@@ -384,19 +432,26 @@ export default function GuardManagement() {
                 </span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-border">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleToggleActive(guard)
-                  }}
-                  className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                    isGuardActive(guard)
-                      ? 'bg-success/20 text-success border border-success/30'
-                      : 'bg-slate-700/50 text-slate-400 border border-slate-600'
-                  }`}
-                >
-                  {isGuardActive(guard) ? 'Active' : 'Inactive'}
-                </button>
+                {guard.role === 'admin' ? (
+                  <span className="px-3 py-1 text-xs font-semibold rounded-full bg-accent/20 text-accent border border-accent/30">
+                    Admin
+                  </span>
+                ) : (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleToggleActive(guard)
+                    }}
+                    disabled={updateMutation.isPending}
+                    className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                      isGuardActive(guard)
+                        ? 'bg-success/20 text-success border border-success/30'
+                        : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                    }`}
+                  >
+                    {isGuardActive(guard) ? 'Active' : 'Inactive'}
+                  </button>
+                )}
                 <div className="flex gap-3">
                   <button
                     onClick={(e) => {
@@ -408,15 +463,33 @@ export default function GuardManagement() {
                   >
                     Edit
                   </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDelete(guard.id, guard.name)
-                    }}
-                    className="text-danger hover:text-danger/80 font-semibold text-sm"
-                  >
-                    Delete
-                  </button>
+                  {guard.role !== 'admin' && (
+                    <>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleToggleActive(guard)
+                        }}
+                        disabled={updateMutation.isPending}
+                        className={`font-semibold text-sm ${
+                          isGuardActive(guard)
+                            ? 'text-amber-400 hover:text-amber-300'
+                            : 'text-emerald-400 hover:text-emerald-300'
+                        }`}
+                      >
+                        {isGuardActive(guard) ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleDelete(guard.id, guard.name)
+                        }}
+                        className="text-danger hover:text-danger/80 font-semibold text-sm"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -430,9 +503,9 @@ export default function GuardManagement() {
           isOpen={deleteDialog.show}
           onClose={() => setDeleteDialog(null)}
           onConfirm={confirmDelete}
-          title="Delete Guard"
-          message={`Are you sure you want to delete guard "${deleteDialog.guardName}"?\n\nThis will permanently remove the guard from the system and all their associated data. This action cannot be undone.`}
-          confirmText="Yes, Delete"
+          title="Delete Guard Account"
+          message={`Are you sure you want to permanently delete "${deleteDialog.guardName}"?\n\nThis will delete their account, login access, schedules, and reported scans/incidents. If you only want to block login while keeping history, click Cancel and use Deactivate instead.`}
+          confirmText="Yes, Delete Permanently"
           cancelText="Cancel"
           type="danger"
           isLoading={deleteMutation.isPending}

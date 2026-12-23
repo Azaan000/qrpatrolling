@@ -5,6 +5,7 @@ from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 from app.extensions import db
 from app.models.user import User, UserRole, UserStatus
 from app.models.audit_log import AuditLog
+from app.models.tokens import RefreshToken
 from app.auth.decorators import require_admin, get_current_user
 
 guards_bp = Blueprint("guards", __name__)
@@ -78,20 +79,102 @@ def update_guard(guard_id):
         guard.name = data["name"].strip()
     if "phone" in data:
         guard.phone = (data["phone"] or "").strip()
-    if "email" in data and data["email"]:
-        new_email = data["email"].strip().lower()
+    raw_email = data.get("email") or data.get("username")
+    if raw_email:
+        new_email = raw_email.strip().lower()
         if new_email != guard.email:
             existing = User.query.filter_by(site_id=admin.site_id, email=new_email).first()
             if existing:
                 return jsonify({"error": "Email already registered"}), 409
             guard.email = new_email
     if "active" in data:
+        if not data["active"] and guard.id == admin.id:
+            return jsonify({"error": "Cannot deactivate your own account"}), 400
         guard.status = UserStatus.approved if data["active"] else UserStatus.inactive
     elif "status" in data and data["status"] in [s.value for s in UserStatus]:
+        if data["status"] == UserStatus.inactive.value and guard.id == admin.id:
+            return jsonify({"error": "Cannot deactivate your own account"}), 400
         guard.status = UserStatus(data["status"])
+
+    if guard.status == UserStatus.inactive:
+        RefreshToken.query.filter_by(user_id=guard.id, revoked=False).update(
+            {RefreshToken.revoked: True}, synchronize_session=False
+        )
 
     db.session.commit()
     return jsonify(guard.to_dict())
+
+
+def _permanently_delete_guard(guard: User, admin: User):
+    """Remove a guard account and clean up all dependent foreign-key records."""
+    from app.models import (
+        GuardAvailability,
+        Incident,
+        LeaveRequest,
+        Notification,
+        Roster,
+        Round,
+        Scan,
+        ScanDetail,
+        Schedule,
+    )
+
+    guard_id = guard.id
+    guard_name = guard.name
+    guard_email = guard.email
+    site_id = guard.site_id
+
+    guard_scan_ids = [row[0] for row in db.session.query(Scan.id).filter(Scan.guard_id == guard_id).all()]
+
+    if guard_scan_ids:
+        Incident.query.filter(Incident.scan_id.in_(guard_scan_ids)).update(
+            {Incident.scan_id: None}, synchronize_session=False
+        )
+        ScanDetail.query.filter(ScanDetail.scan_id.in_(guard_scan_ids)).delete(synchronize_session=False)
+        Scan.query.filter(Scan.id.in_(guard_scan_ids)).delete(synchronize_session=False)
+
+    Incident.query.filter(Incident.reported_by == guard_id).delete(synchronize_session=False)
+    Incident.query.filter(Incident.resolved_by == guard_id).update(
+        {Incident.resolved_by: None}, synchronize_session=False
+    )
+    LeaveRequest.query.filter(LeaveRequest.guard_id == guard_id).delete(synchronize_session=False)
+    LeaveRequest.query.filter(LeaveRequest.reviewed_by == guard_id).update(
+        {LeaveRequest.reviewed_by: None}, synchronize_session=False
+    )
+    GuardAvailability.query.filter(GuardAvailability.guard_id == guard_id).delete(synchronize_session=False)
+    Schedule.query.filter(Schedule.guard_id == guard_id).delete(synchronize_session=False)
+    Schedule.query.filter(Schedule.created_by == guard_id).update(
+        {Schedule.created_by: None}, synchronize_session=False
+    )
+    Roster.query.filter(Roster.user_id == guard_id).delete(synchronize_session=False)
+    Round.query.filter(Round.assigned_guard_id == guard_id).update(
+        {Round.assigned_guard_id: None}, synchronize_session=False
+    )
+    Round.query.filter(Round.actual_guard_id == guard_id).update(
+        {Round.actual_guard_id: None}, synchronize_session=False
+    )
+    Notification.query.filter(Notification.guard_id == guard_id).update(
+        {Notification.guard_id: None}, synchronize_session=False
+    )
+    AuditLog.query.filter(AuditLog.actor_id == guard_id).update(
+        {AuditLog.actor_id: None}, synchronize_session=False
+    )
+    RefreshToken.query.filter(RefreshToken.user_id == guard_id).delete(synchronize_session=False)
+    User.query.filter(User.invited_by == guard_id).update(
+        {User.invited_by: None}, synchronize_session=False
+    )
+
+    log = AuditLog(
+        site_id=site_id,
+        actor_id=admin.id,
+        action="guard_deleted",
+        target_type="user",
+        target_id=guard_id,
+        detail_json=json.dumps({"name": guard_name, "email": guard_email}),
+    )
+    db.session.add(log)
+    db.session.delete(guard)
+    db.session.commit()
 
 
 @guards_bp.route("/guards/<int:guard_id>", methods=["DELETE"])
@@ -104,11 +187,20 @@ def delete_guard(guard_id):
     if guard.site_id != admin.site_id:
         return jsonify({"error": "Access denied"}), 403
     if guard.id == admin.id:
-        return jsonify({"error": "Cannot deactivate your own account"}), 400
+        return jsonify({"error": "Cannot delete or deactivate your own account"}), 400
+    if guard.role == UserRole.admin:
+        return jsonify({"error": "Cannot delete an admin account"}), 400
 
-    guard.status = UserStatus.inactive
-    db.session.commit()
-    return jsonify({"message": "Guard deactivated"})
+    if request.args.get("mode") == "deactivate":
+        guard.status = UserStatus.inactive
+        RefreshToken.query.filter_by(user_id=guard.id, revoked=False).update(
+            {RefreshToken.revoked: True}, synchronize_session=False
+        )
+        db.session.commit()
+        return jsonify({"message": "Guard deactivated"})
+
+    _permanently_delete_guard(guard, admin)
+    return jsonify({"message": "Guard account permanently deleted"})
 
 
 @guards_bp.route("/guards/<int:guard_id>/status", methods=["PATCH"])
@@ -128,6 +220,10 @@ def update_guard_status(guard_id):
     old_status = guard.status.value
     guard.status = UserStatus(new_status)
     guard.last_seen_at = datetime.utcnow()
+    if guard.status == UserStatus.inactive:
+        RefreshToken.query.filter_by(user_id=guard.id, revoked=False).update(
+            {RefreshToken.revoked: True}, synchronize_session=False
+        )
 
     # Audit log
     log = AuditLog(

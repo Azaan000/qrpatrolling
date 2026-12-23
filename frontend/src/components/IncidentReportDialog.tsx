@@ -1,12 +1,14 @@
-import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useEffect } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { incidentsApi, CreateIncidentRequest } from '../api/incidents'
+import { checkpointsApi } from '../api/rounds'
+import { toast } from './ui/Toast'
 
 interface IncidentReportDialogProps {
   isOpen: boolean
   onClose: () => void
-  checkpointId: number
-  checkpointName: string
+  checkpointId?: number
+  checkpointName?: string
   roundId?: number
   scanId?: number
 }
@@ -36,8 +38,14 @@ export default function IncidentReportDialog({
   scanId
 }: IncidentReportDialogProps) {
   const queryClient = useQueryClient()
+  const { data: checkpoints = [], isLoading: loadingCheckpoints } = useQuery({
+    queryKey: ['checkpoints'],
+    queryFn: () => checkpointsApi.getAll(),
+    enabled: isOpen && !checkpointId,
+  })
+
   const [formData, setFormData] = useState<CreateIncidentRequest>({
-    checkpoint_id: checkpointId,
+    checkpoint_id: checkpointId || 0,
     round_id: roundId,
     scan_id: scanId,
     incident_type: 'other',
@@ -46,16 +54,31 @@ export default function IncidentReportDialog({
     description: ''
   })
 
+  useEffect(() => {
+    if (!isOpen) return
+    const defaultCpId = checkpointId || checkpoints[0]?.id || 0
+    setFormData(prev => ({
+      ...prev,
+      checkpoint_id: checkpointId ? checkpointId : (prev.checkpoint_id || defaultCpId),
+      round_id: roundId,
+      scan_id: scanId,
+    }))
+  }, [isOpen, checkpointId, roundId, scanId, checkpoints])
+
   const createMutation = useMutation({
     mutationFn: incidentsApi.createIncident,
     onError: () => {}, // shown inside the dialog
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
+      queryClient.invalidateQueries({ queryKey: ['guardIncidents'] })
+      queryClient.invalidateQueries({ queryKey: ['incidentStats'] })
+      queryClient.invalidateQueries({ queryKey: ['adminNavBadges'] })
       queryClient.invalidateQueries({ queryKey: ['checkpointIncidents'] })
+      toast.success('Incident reported successfully')
       onClose()
       // Reset form
       setFormData({
-        checkpoint_id: checkpointId,
+        checkpoint_id: checkpointId || checkpoints[0]?.id || 0,
         round_id: roundId,
         scan_id: scanId,
         incident_type: 'other',
@@ -92,7 +115,7 @@ export default function IncidentReportDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.title.trim() && formData.description.trim()) {
+    if (formData.checkpoint_id && formData.title.trim() && formData.description.trim()) {
       createMutation.mutate(formData)
     }
   }
@@ -109,9 +132,11 @@ export default function IncidentReportDialog({
               <h2 className="text-2xl font-bold bg-gradient-to-r from-accent to-cyan-400 bg-clip-text text-transparent">
                 Report Incident
               </h2>
-              <p className="text-slate-400 text-sm mt-1">
-                Checkpoint: {checkpointName}
-              </p>
+              {checkpointName && (
+                <p className="text-slate-400 text-sm mt-1">
+                  Checkpoint: {checkpointName}
+                </p>
+              )}
             </div>
             <button
               onClick={onClose}
@@ -126,6 +151,34 @@ export default function IncidentReportDialog({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {/* Checkpoint Selection (when not tied to a specific checkpoint) */}
+          {!checkpointId && (
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-2">
+                Checkpoint / Location *
+              </label>
+              {loadingCheckpoints ? (
+                <p className="text-sm text-slate-400">Loading checkpoints...</p>
+              ) : checkpoints.length === 0 ? (
+                <p className="text-sm text-red-400">No checkpoints configured for this site yet.</p>
+              ) : (
+                <select
+                  value={formData.checkpoint_id || ''}
+                  onChange={(e) => setFormData({ ...formData, checkpoint_id: Number(e.target.value) })}
+                  className="w-full px-4 py-3 bg-card/50 border-2 border-border rounded-xl text-white focus:outline-none focus:border-accent transition-colors"
+                  required
+                >
+                  <option value="">Select a checkpoint...</option>
+                  {checkpoints.map((cp) => (
+                    <option key={cp.id} value={cp.id}>
+                      #{cp.sequence ?? cp.id} {cp.name}{cp.location ? ` (${cp.location})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           {/* Incident Type */}
           <div>
             <label className="block text-sm font-semibold text-slate-300 mb-3">
@@ -255,7 +308,7 @@ export default function IncidentReportDialog({
             </button>
             <button
               type="submit"
-              disabled={!formData.title.trim() || !formData.description.trim() || createMutation.isPending}
+              disabled={!formData.checkpoint_id || !formData.title.trim() || !formData.description.trim() || createMutation.isPending}
               className="flex-1 px-6 py-3 bg-gradient-to-r from-accent to-orange-500 hover:from-coral-600 hover:to-orange-600 text-white rounded-xl transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-accent/20"
             >
               {createMutation.isPending ? (
