@@ -69,7 +69,14 @@ async function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      zoomFactor: 0.8,
     },
+  })
+
+  win.maximize()
+
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.setZoomFactor(0.8)
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
