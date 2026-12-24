@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi, User, LoginRequest } from '../api/client'
+import { clearPersistedQueryCache } from '../utils/queryPersister'
 
 interface AuthContextType {
   user: User | null
@@ -11,9 +12,26 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+const CACHED_USER_KEY = 'cached_user'
+
+function getCachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(CACHED_USER_KEY)
+    return raw ? (JSON.parse(raw) as User) : null
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(() => {
+    const token = localStorage.getItem('access_token')
+    return token ? getCachedUser() : null
+  })
+  const [loading, setLoading] = useState<boolean>(() => {
+    const token = localStorage.getItem('access_token')
+    return Boolean(token && !getCachedUser())
+  })
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -23,18 +41,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAuth = async () => {
     const token = localStorage.getItem('access_token')
     if (!token) {
+      localStorage.removeItem(CACHED_USER_KEY)
+      setUser(null)
       setLoading(false)
       return
     }
 
     try {
       const userData = await authApi.me()
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(userData))
       setUser(userData)
-    } catch (error) {
-      console.error('Auth check failed:', error)
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-      setUser(null)
+    } catch (error: any) {
+      const status = error?.response?.status
+      // Only clear credentials on explicit auth rejection; keep cached session when offline
+      if (status === 401 || status === 403) {
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
+        localStorage.removeItem(CACHED_USER_KEY)
+        setUser(null)
+      } else {
+        console.warn('Background auth check failed (keeping cached session):', error?.message || error)
+      }
     } finally {
       setLoading(false)
     }
@@ -48,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.refresh_token) {
         localStorage.setItem('refresh_token', response.refresh_token)
       }
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(response.user))
       setUser(response.user)
 
       // Use replace to avoid back button issues and ensure clean navigation
@@ -72,6 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
+    localStorage.removeItem(CACHED_USER_KEY)
+    await clearPersistedQueryCache()
     setUser(null)
     navigate('/login', { replace: true })
   }

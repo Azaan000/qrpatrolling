@@ -6,6 +6,7 @@ import { AuthProvider } from './hooks/useAuth'
 import App from './App'
 import './index.css'
 import { toast } from './components/ui/Toast'
+import { setupQueryPersistence } from './utils/queryPersister'
 
 const queryClient = new QueryClient({
   // Report failed actions that have no error handling of their own
@@ -17,12 +18,16 @@ const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
+      networkMode: 'offlineFirst',
       retry: 1,
       staleTime: 1000 * 30, // 30 seconds
+      gcTime: 1000 * 60 * 60 * 24, // 24 hours
       refetchOnWindowFocus: true,
     },
   },
 })
+
+void setupQueryPersistence(queryClient)
 
 const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter
 

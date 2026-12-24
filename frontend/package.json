@@ -9,7 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "cap:sync": "npm run build && npx cap sync android",
+    "cap:sync": "node -e \"require('child_process').execSync('npm run build', { stdio: 'inherit', env: { ...process.env, CAPACITOR_BUILD: 'true' } })\" && npx cap sync android",
     "desktop:build": "npm run build && npx electron-builder --win"
   },
   "dependencies": {
