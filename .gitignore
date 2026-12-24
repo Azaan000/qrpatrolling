@@ -106,3 +106,7 @@ frontend/workbox-*.js
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+# Electron & Android Release Outputs
+frontend/release/
+frontend/android/app/release/

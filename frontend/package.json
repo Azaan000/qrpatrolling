@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "cap:sync": "node -e \"require('child_process').execSync('npm run build', { stdio: 'inherit', env: { ...process.env, CAPACITOR_BUILD: 'true' } })\" && npx cap sync android",
-    "desktop:build": "npm run build && npx electron-builder --win"
+    "desktop:build": "node -e \"require('child_process').execSync('npm run build', { stdio: 'inherit', env: { ...process.env, ELECTRON_BUILD: 'true' } })\" && npx electron-builder --win"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -37,6 +37,8 @@
     "@typescript-eslint/parser": "^7.18.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-react-refresh": "^0.4.11",

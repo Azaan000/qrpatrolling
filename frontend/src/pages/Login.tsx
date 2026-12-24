@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
 import { apiClient } from '../api/client'
 import PasswordInput from '../components/ui/PasswordInput'
@@ -9,27 +10,24 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [firstAdminAvailable, setFirstAdminAvailable] = useState(false)
-  const [demoMode, setDemoMode] = useState(false)
   const { login } = useAuth()
 
-  useEffect(() => {
-    let active = true
-    apiClient.get('/auth/setup-status')
-      .then((res) => {
-        if (active) {
-          setFirstAdminAvailable(Boolean(res.data?.first_admin_available))
-          setDemoMode(Boolean(res.data?.demo_mode))
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setFirstAdminAvailable(false)
-          setDemoMode(false)
-        }
-      })
-    return () => { active = false }
-  }, [])
+  const { data: setupStatus } = useQuery({
+    queryKey: ['setupStatus'],
+    queryFn: async () => {
+      const res = await apiClient.get('/auth/setup-status')
+      return {
+        first_admin_available: Boolean(res.data?.first_admin_available),
+        demo_mode: Boolean(res.data?.demo_mode),
+      }
+    },
+    retry: 3,
+    retryDelay: 2000,
+    staleTime: 1000 * 60 * 5,
+  })
+
+  const firstAdminAvailable = Boolean(setupStatus?.first_admin_available)
+  const demoMode = Boolean(setupStatus?.demo_mode)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
