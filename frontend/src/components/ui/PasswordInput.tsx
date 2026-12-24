@@ -21,7 +21,7 @@ export default function PasswordInput({ className = 'input', ...props }: Passwor
         title={visible ? 'Hide password' : 'Show password'}
         tabIndex={-1}
       >
-        {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+        {visible ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
       </button>
     </div>
   )

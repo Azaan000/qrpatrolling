@@ -105,18 +105,18 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="email" className="block text-sm font-semibold text-accent mb-2">
-                Email Address
+                Email or Name
               </label>
               <input
                 id="email"
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="input"
-                placeholder="your.email@example.com"
+                placeholder="Email or full name"
                 required
                 autoFocus={false}
-                autoComplete="email"
+                autoComplete="username"
               />
             </div>
 

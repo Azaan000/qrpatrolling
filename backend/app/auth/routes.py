@@ -121,19 +121,27 @@ def login():
     if request.method == "OPTIONS":
         return jsonify({}), 200
     data = request.get_json(silent=True) or {}
-    email = (data.get("email") or "").strip().lower()
+    identifier = (data.get("email") or data.get("username") or "").strip()
     password = data.get("password") or ""
 
-    if not email or not password:
-        return jsonify({"error": "email and password required"}), 400
+    if not identifier or not password:
+        return jsonify({"error": "email or name and password required"}), 400
 
     site = Site.query.first()
     if not site:
         return jsonify({"error": "No site configured"}), 404
 
-    user = User.query.filter_by(site_id=site.id, email=email).first()
+    ident_lower = identifier.lower()
+    user = User.query.filter_by(site_id=site.id, email=ident_lower).first()
+    if not user:
+        candidates = User.query.filter(
+            User.site_id == site.id,
+            db.func.lower(User.name) == ident_lower,
+        ).all()
+        user = next((u for u in candidates if u.check_password(password)), candidates[0] if candidates else None)
+
     if not user or not user.check_password(password):
-        return jsonify({"error": "Invalid email or password"}), 401
+        return jsonify({"error": "Invalid email/name or password"}), 401
 
     if user.status == UserStatus.pending:
         return jsonify({"error": "Account pending approval"}), 403
