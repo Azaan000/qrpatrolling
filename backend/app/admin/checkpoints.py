@@ -8,6 +8,7 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from app.extensions import db
 from app.models.checkpoint import Checkpoint
+from app.checkpoints.defaults import ensure_default_checkpoints
 from app.auth.decorators import require_admin, get_current_user
 from app.qr import generate_qr_image, get_or_create_stable_nonce, sign_checkpoint_token
 
@@ -23,6 +24,7 @@ def list_checkpoints():
     user = get_current_user()
     if not user:
         return jsonify({"error": "User not found"}), 404
+    ensure_default_checkpoints(user.site_id)
     checkpoints = Checkpoint.query.filter_by(site_id=user.site_id, active=True).order_by(Checkpoint.order).all()
     return jsonify({"checkpoints": [cp.to_dict() for cp in checkpoints]})
 

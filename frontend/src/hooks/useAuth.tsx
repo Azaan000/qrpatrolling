@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { authApi, User, LoginRequest } from '../api/client'
 import { clearPersistedQueryCache } from '../utils/queryPersister'
 
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return Boolean(token && !getCachedUser())
   })
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     checkAuth()
@@ -101,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
     localStorage.removeItem(CACHED_USER_KEY)
+    queryClient.clear()
     await clearPersistedQueryCache()
     setUser(null)
     navigate('/login', { replace: true })

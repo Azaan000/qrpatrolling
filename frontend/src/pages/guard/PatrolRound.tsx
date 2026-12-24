@@ -171,14 +171,9 @@ export default function PatrolRound() {
     },
     onError: (error: any, qrCode: string) => {
       console.error('Scan error:', error)
-      playPatrolSound('error')
-      setScanBanner({
-        type: 'error',
-        title: 'Scan Not Accepted',
-        subtitle: error.response?.data?.error || 'Check QR code or connection and try again.',
-      })
       // Queue locally on network failure / offline (not on 4xx validation rejections)
       if (!error.response || !navigator.onLine) {
+        playPatrolSound('checkpoint')
         scanQueue.addScan(
           Number(roundId),
           qrCode,
@@ -187,7 +182,19 @@ export default function PatrolRound() {
         )
         setQueuedCount(scanQueue.getQueueCount())
         setQueuedNotice('Offline: scan saved locally and will sync automatically when online.')
+        setScanBanner({
+          type: 'checkpoint',
+          title: 'Saved Offline',
+          subtitle: 'Scan queued locally and will sync when connection returns.',
+        })
         setShowScanner(false)
+      } else {
+        playPatrolSound('error')
+        setScanBanner({
+          type: 'error',
+          title: 'Scan Not Accepted',
+          subtitle: error.response?.data?.error || 'Check QR code or connection and try again.',
+        })
       }
       refetch()
     },
@@ -229,6 +236,9 @@ export default function PatrolRound() {
   }, [isSyncing, refetch])
 
   useEffect(() => {
+    if (navigator.onLine && scanQueue.getQueueCount() > 0) {
+      syncOfflineQueue()
+    }
     const handleOnline = () => {
       setIsOnline(true)
       syncOfflineQueue()

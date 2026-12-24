@@ -131,10 +131,38 @@ export function AppShell({ children, role }: AppShellProps) {
         )
       }
     }
-  }, [queryClient, role])
+  }, [queryClient, role, user?.id])
 
   const { isConnected: sseConnected } = useSSE({
     onEvent: handleSSEEvent,
+  })
+
+  const { data: sitesData } = useQuery({
+    queryKey: ['adminSites'],
+    queryFn: async () => {
+      const res = await apiClient.get('/admin/sites')
+      return res.data as { sites: Array<{ id: number; name: string }>; active_site_id: number }
+    },
+    enabled: role === 'admin',
+    retry: false,
+  })
+
+  const { data: navBadges } = useQuery({
+    queryKey: ['adminNavBadges'],
+    queryFn: async () => {
+      const [incRes, guardRes, leaveRes] = await Promise.allSettled([
+        apiClient.get('/incidents/stats'),
+        apiClient.get('/admin/guards/pending'),
+        apiClient.get('/leave-requests', { params: { status: 'pending' } }),
+      ])
+      const incidents = incRes.status === 'fulfilled' ? Number(incRes.value.data?.open || 0) : 0
+      const approvals = guardRes.status === 'fulfilled' && Array.isArray(guardRes.value.data) ? guardRes.value.data.length : 0
+      const leaves = leaveRes.status === 'fulfilled' ? (leaveRes.value.data?.leave_requests || []).length : 0
+      return { incidents, approvals, leaves }
+    },
+    enabled: role === 'admin',
+    refetchInterval: 30000,
+    retry: false,
   })
 
   const handleRefresh = () => {
@@ -223,34 +251,6 @@ export function AppShell({ children, role }: AppShellProps) {
       </div>
     )
   }
-
-  const { data: sitesData } = useQuery({
-    queryKey: ['adminSites'],
-    queryFn: async () => {
-      const res = await apiClient.get('/admin/sites')
-      return res.data as { sites: Array<{ id: number; name: string }>; active_site_id: number }
-    },
-    enabled: role === 'admin',
-    retry: false,
-  })
-
-  const { data: navBadges } = useQuery({
-    queryKey: ['adminNavBadges'],
-    queryFn: async () => {
-      const [incRes, guardRes, leaveRes] = await Promise.allSettled([
-        apiClient.get('/incidents/stats'),
-        apiClient.get('/admin/guards/pending'),
-        apiClient.get('/leave-requests', { params: { status: 'pending' } }),
-      ])
-      const incidents = incRes.status === 'fulfilled' ? Number(incRes.value.data?.open || 0) : 0
-      const approvals = guardRes.status === 'fulfilled' && Array.isArray(guardRes.value.data) ? guardRes.value.data.length : 0
-      const leaves = leaveRes.status === 'fulfilled' ? (leaveRes.value.data?.leave_requests || []).length : 0
-      return { incidents, approvals, leaves }
-    },
-    enabled: role === 'admin',
-    refetchInterval: 30000,
-    retry: false,
-  })
 
   const getBadgeCount = (path: string) => {
     if (!navBadges) return 0

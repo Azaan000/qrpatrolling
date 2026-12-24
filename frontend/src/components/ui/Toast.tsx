@@ -18,6 +18,7 @@ function emit(message: string, type: ToastType) {
   listeners.forEach((fn) => fn(item))
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const toast = {
   success: (message: string) => emit(message, 'success'),
   error: (message: string) => emit(message, 'error'),
