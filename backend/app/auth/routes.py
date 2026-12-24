@@ -7,6 +7,7 @@ from flask_jwt_extended import (
 from app.extensions import db, limiter
 from app.models.user import User, UserRole, UserStatus
 from app.models.site import Site
+from app.checkpoints.defaults import ensure_default_checkpoints
 from app.auth.tokens import make_tokens, rotate_refresh_token, is_refresh_token_valid, revoke_refresh_token
 
 auth_bp = Blueprint("auth", __name__)
@@ -35,6 +36,7 @@ def register():
         site = Site(name="Factory Ground Floor", timezone="Asia/Karachi")
         db.session.add(site)
         db.session.flush()
+        ensure_default_checkpoints(site.id, commit=False)
 
     # Check email uniqueness only if email is provided
     if email:

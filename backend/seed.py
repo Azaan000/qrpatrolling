@@ -14,6 +14,7 @@ from app.extensions import db
 from app.models.site import Site
 from app.models.user import User, UserRole, UserStatus
 from app.models.checkpoint import Checkpoint
+from app.checkpoints.defaults import DEFAULT_CHECKPOINTS
 from app.models.shift import Shift
 from app.models.roster import Roster
 from app.models.round import Round, RoundStatus
@@ -80,17 +81,7 @@ def seed():
             guards.append(g)
 
         # ── Checkpoints ──────────────────────────────────────────────────────────
-        # Exact coordinates from floor-patrol-map.html
-        checkpoint_data = [
-            (1, "Gate #01 (left)", "Entry, bottom left", 345, 945, 0, 78),
-            (2, "Rexene plant", "Left wall, by heating chambers", 100, 700, 17, 103),
-            (3, "Stenter side", "Top left corner of the aisle", 310, 262, 23, 65),
-            (4, "Dyeing area", "Top, above Hydro", 715, 238, 14, 89),
-            (5, "Weaving and inspection", "Top right", 1275, 218, 19, 118),
-            (6, "Right gate and security", "Bottom right", 1325, 905, 26, 100),
-            (7, "Boiler & Cooling Tower", "Bottom center", 700, 905, 16, 63),
-        ]
-        for order, name, area, x, y, min_walk, to_next in checkpoint_data:
+        for order, name, area, x, y, min_walk, to_next in DEFAULT_CHECKPOINTS:
             cp = Checkpoint.query.filter_by(site_id=site.id, order=order).first()
             if not cp:
                 cp = Checkpoint(
