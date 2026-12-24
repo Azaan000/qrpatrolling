@@ -360,6 +360,43 @@ def reject_guard(guard_id):
     return jsonify({"message": "Guard rejected successfully"})
 
 
+@guards_bp.route("/guards/<int:guard_id>/reset-password", methods=["POST"])
+@require_admin
+def reset_guard_password(guard_id):
+    """Allow an admin to set a new temporary password for a guard in their site."""
+    admin = get_current_user()
+    if not admin:
+        return jsonify({"error": "User not found"}), 404
+
+    guard = User.query.get_or_404(guard_id)
+    if guard.site_id != admin.site_id:
+        return jsonify({"error": "Access denied"}), 403
+    if guard.role == UserRole.admin and guard.id != admin.id:
+        return jsonify({"error": "Cannot reset another admin's password"}), 403
+
+    data = request.get_json(silent=True) or {}
+    new_password = data.get("new_password") or ""
+    if len(new_password) < 6:
+        return jsonify({"error": "New password must be at least 6 characters"}), 400
+
+    guard.set_password(new_password)
+    RefreshToken.query.filter_by(user_id=guard.id, revoked=False).update(
+        {RefreshToken.revoked: True}, synchronize_session=False
+    )
+    db.session.add(
+        AuditLog(
+            site_id=guard.site_id,
+            actor_id=admin.id,
+            action="guard_password_reset",
+            target_type="user",
+            target_id=guard.id,
+            detail_json=json.dumps({"guard_email": guard.email}),
+        )
+    )
+    db.session.commit()
+    return jsonify({"message": "Password reset successfully"})
+
+
 @guards_bp.route("/sites", methods=["GET"])
 @require_admin
 def list_sites():

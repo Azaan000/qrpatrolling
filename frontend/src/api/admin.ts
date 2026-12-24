@@ -68,6 +68,12 @@ export const adminApi = {
     await apiClient.delete(`/admin/guards/${id}`)
   },
 
+  resetGuardPassword: async (id: number, newPassword: string): Promise<void> => {
+    await apiClient.post(`/admin/guards/${id}/reset-password`, {
+      new_password: newPassword,
+    })
+  },
+
   // Sites
   getSites: async (): Promise<Site[]> => {
     const response = await apiClient.get('/sites')

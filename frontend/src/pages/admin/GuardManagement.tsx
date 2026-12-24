@@ -11,6 +11,8 @@ export default function GuardManagement() {
   const [showForm, setShowForm] = useState(false)
   const [editingGuard, setEditingGuard] = useState<Guard | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; guardId: number; guardName: string } | null>(null)
+  const [resetDialog, setResetDialog] = useState<{ guardId: number; guardName: string } | null>(null)
+  const [resetPasswordValue, setResetPasswordValue] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const queryClient = useQueryClient()
@@ -63,6 +65,19 @@ export default function GuardManagement() {
     },
     onError: (err: any) => {
       toast.error(err.response?.data?.error || 'Failed to delete guard')
+    },
+  })
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: ({ id, newPassword }: { id: number; newPassword: string }) =>
+      adminApi.resetGuardPassword(id, newPassword),
+    onSuccess: () => {
+      toast.success(`Password reset for ${resetDialog?.guardName || 'guard'}`)
+      setResetDialog(null)
+      setResetPasswordValue('')
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || 'Failed to reset password')
     },
   })
 
@@ -214,6 +229,16 @@ export default function GuardManagement() {
           </button>
           {guard.role !== 'admin' && (
             <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setResetPasswordValue('')
+                  setResetDialog({ guardId: guard.id, guardName: guard.name })
+                }}
+                className="text-sky-400 hover:text-sky-300 font-semibold"
+              >
+                Reset PW
+              </button>
               <button
                 onClick={(e) => {
                   e.stopPropagation()
@@ -468,6 +493,16 @@ export default function GuardManagement() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation()
+                          setResetPasswordValue('')
+                          setResetDialog({ guardId: guard.id, guardName: guard.name })
+                        }}
+                        className="text-sky-400 hover:text-sky-300 font-semibold text-sm"
+                      >
+                        Reset PW
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
                           handleToggleActive(guard)
                         }}
                         disabled={updateMutation.isPending}
@@ -496,6 +531,67 @@ export default function GuardManagement() {
           )}
         />
       </main>
+
+      {/* Reset Password Dialog */}
+      {resetDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 className="text-xl font-bold text-slate-50 mb-1">Reset Guard Password</h3>
+            <p className="text-sm text-slate-400 mb-5">
+              Set a new temporary password for <span className="text-slate-200 font-semibold">{resetDialog.guardName}</span>.
+              They can change it later from their menu.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (resetPasswordValue.length < 6) {
+                  toast.error('Password must be at least 6 characters')
+                  return
+                }
+                resetPasswordMutation.mutate({
+                  id: resetDialog.guardId,
+                  newPassword: resetPasswordValue,
+                })
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  New Password (min 6 characters)
+                </label>
+                <PasswordInput
+                  value={resetPasswordValue}
+                  onChange={(e) => setResetPasswordValue(e.target.value)}
+                  className="input"
+                  placeholder="Enter temporary password"
+                  minLength={6}
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetDialog(null)
+                    setResetPasswordValue('')
+                  }}
+                  className="btn bg-slate-800 hover:bg-slate-700 text-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetPasswordMutation.isPending}
+                  className="btn btn-primary disabled:opacity-50"
+                >
+                  {resetPasswordMutation.isPending ? 'Resetting...' : 'Reset Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       {deleteDialog && (

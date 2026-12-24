@@ -154,6 +154,10 @@ export default function Login() {
             </button>
           </form>
 
+          <p className="text-xs text-slate-400 text-center mt-4">
+            Forgot password? Contact your supervisor or admin to reset it.
+          </p>
+
           {/* Divider */}
           <div className="relative my-8">
             <div className="absolute inset-0 flex items-center">
