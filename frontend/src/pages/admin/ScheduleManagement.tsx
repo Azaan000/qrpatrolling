@@ -204,6 +204,7 @@ export default function ScheduleManagement() {
                 onNavigate={setDate}
                 step={15}
                 timeslots={4}
+                showMultiDayTimes
                 onSelectSlot={handleSelectSlot}
                 onSelectEvent={handleSelectEvent}
                 eventPropGetter={eventStyleGetter}
