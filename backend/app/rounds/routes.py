@@ -44,9 +44,12 @@ def list_rounds():
         )
 
     upcoming = request.args.get("upcoming")
+    history = request.args.get("history")
     if upcoming:
         query = query.filter(Round.status.in_([RoundStatus.scheduled, RoundStatus.open,
                                                RoundStatus.in_progress]))
+    elif history:
+        query = query.filter(Round.status != RoundStatus.scheduled)
 
     date_str = request.args.get("date")
     if date_str:
@@ -66,7 +69,13 @@ def list_rounds():
         except ValueError:
             pass
 
-    rounds = query.order_by(Round.scheduled_for.desc()).limit(100).all()
+    try:
+        limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+    except (TypeError, ValueError):
+        limit = 100
+
+    recent_ts = db.func.coalesce(Round.closed_at, Round.started_at, Round.scheduled_for)
+    rounds = query.order_by(recent_ts.desc()).limit(limit).all()
     return jsonify({"rounds": [r.to_dict() for r in rounds]})
 
 
@@ -400,6 +409,8 @@ def end_round(round_id):
         .scalar()
         or 0
     )
+    if round_obj.status == RoundStatus.open and scans_count == 0:
+        return jsonify({"error": "Round has not been started yet"}), 400
     total_checkpoints = Checkpoint.query.filter_by(
         site_id=user.site_id,
         active=True

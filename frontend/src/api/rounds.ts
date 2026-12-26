@@ -140,7 +140,7 @@ export const roundsApi = {
   },
 
   getRoundHistory: async (limit = 10): Promise<Round[]> => {
-    const response = await apiClient.get('/rounds', { params: { limit } })
+    const response = await apiClient.get('/rounds', { params: { limit, history: 1 } })
     return response.data.rounds || []
   },
 
