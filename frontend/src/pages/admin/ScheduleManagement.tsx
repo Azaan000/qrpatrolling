@@ -225,7 +225,10 @@ export default function ScheduleManagement() {
 
   const eventStyleGetter = (event: CalendarEvent) => ({
     style: {
-      backgroundColor: event.resource.shift_template_color || '#3B82F6',
+      backgroundColor:
+        event.resource.status === 'no_show'
+          ? '#DC2626'
+          : event.resource.shift_template_color || '#3B82F6',
       borderRadius: '6px',
       opacity: 0.95,
       color: 'white',
@@ -346,6 +349,7 @@ export default function ScheduleManagement() {
               <option value="all">All Status</option>
               <option value="scheduled">Scheduled</option>
               <option value="completed">Completed</option>
+              <option value="no_show">Missed</option>
             </select>
 
             {/* View Toggle */}
@@ -475,10 +479,12 @@ export default function ScheduleManagement() {
                                   className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${
                                     item.status === 'completed'
                                       ? 'bg-emerald-500/20 text-emerald-300'
+                                      : item.status === 'no_show'
+                                      ? 'bg-red-500/20 text-red-300 border border-red-500/40'
                                       : 'bg-sky-500/20 text-sky-300'
                                   }`}
                                 >
-                                  {item.status}
+                                  {item.status === 'no_show' ? 'Missed' : item.status === 'completed' ? 'Completed' : item.status === 'scheduled' ? 'Scheduled' : item.status}
                                 </span>
                                 {item.status === 'scheduled' && (
                                   <button
@@ -532,7 +538,7 @@ export default function ScheduleManagement() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
           <div className="bg-card rounded-lg p-4 border border-border/50">
             <div className="text-gray-400 text-sm">Shown Schedules</div>
             <div className="text-2xl font-bold text-accent mt-1">{filteredSchedules.length}</div>
@@ -551,6 +557,12 @@ export default function ScheduleManagement() {
             <div className="text-gray-400 text-sm">Completed</div>
             <div className="text-2xl font-bold text-info mt-1">
               {filteredSchedules.filter((s) => s.status === 'completed').length}
+            </div>
+          </div>
+          <div className="bg-card rounded-lg p-4 border border-red-500/30">
+            <div className="text-gray-400 text-sm">Missed</div>
+            <div className="text-2xl font-bold text-red-400 mt-1">
+              {filteredSchedules.filter((s) => s.status === 'no_show').length}
             </div>
           </div>
         </div>

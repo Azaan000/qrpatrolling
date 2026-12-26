@@ -243,10 +243,12 @@ export default function GuardDashboard() {
                       className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                         s.status === 'completed'
                           ? 'bg-emerald-500/20 text-emerald-300'
+                          : s.status === 'no_show'
+                          ? 'bg-red-500/20 text-red-300'
                           : 'bg-sky-500/20 text-sky-300'
                       }`}
                     >
-                      {s.status === 'completed' ? 'Completed' : 'Scheduled'}
+                      {s.status === 'completed' ? 'Completed' : s.status === 'no_show' ? 'Missed' : 'Scheduled'}
                     </span>
                   </div>
                 ))}

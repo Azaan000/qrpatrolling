@@ -246,16 +246,32 @@ export default function AdminDashboard() {
                 </p>
                 {(() => {
                   const completedShifts = todaySchedules.filter((s: any) => s.status === 'completed').length
+                  const missedShifts = todaySchedules.filter((s: any) => s.status === 'no_show').length
+                  const missedRoundsToday = (recentRounds || []).filter((r: any) => {
+                    if (r.status !== 'missed') return false
+                    const ts = r.scheduled_for || r.closed_at || r.started_at
+                    if (!ts) return false
+                    return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
+                  }).length
                   const allDone =
                     todaySchedules.length > 0 &&
                     (completedShifts === todaySchedules.length ||
                       (expectedRoundsToday > 0 && completedRoundsToday >= expectedRoundsToday))
                   return (
-                    <p className={`text-xs ${allDone ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                      {allDone
-                        ? `${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`
-                        : `${completedShifts}/${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`}
-                    </p>
+                    <div className="space-y-0.5">
+                      <p className={`text-xs ${allDone ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                        {allDone
+                          ? `${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`
+                          : `${completedShifts}/${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`}
+                      </p>
+                      {(missedShifts > 0 || missedRoundsToday > 0) && (
+                        <p className="text-xs text-red-400 font-semibold">
+                          {missedShifts > 0
+                            ? `${missedShifts} shift${missedShifts !== 1 ? 's' : ''} missed`
+                            : `${missedRoundsToday} round${missedRoundsToday !== 1 ? 's' : ''} missed`}
+                        </p>
+                      )}
+                    </div>
                   )
                 })()}
               </div>

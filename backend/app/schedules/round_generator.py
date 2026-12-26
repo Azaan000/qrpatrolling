@@ -151,5 +151,25 @@ def sync_schedule_completion(site_id: int, guard_id: Optional[int] = None) -> in
                 Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
             ).delete(synchronize_session=False)
             updated += 1
+        elif now > end_utc:
+            in_progress_count = Round.query.filter(
+                Round.site_id == site_id,
+                Round.status == RoundStatus.in_progress,
+                (Round.assigned_guard_id == sched.guard_id) | (Round.actual_guard_id == sched.guard_id),
+                (
+                    Round.scheduled_for.in_(utc_times)
+                    | ((Round.started_at >= start_utc - timedelta(minutes=15)) & (Round.started_at <= end_utc + timedelta(hours=1)))
+                ),
+            ).count()
+            if in_progress_count == 0:
+                sched.status = ScheduleStatus.no_show
+                if utc_times:
+                    Round.query.filter(
+                        Round.site_id == site_id,
+                        Round.assigned_guard_id == sched.guard_id,
+                        Round.scheduled_for.in_(utc_times),
+                        Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
+                    ).update({Round.status: RoundStatus.missed}, synchronize_session=False)
+                updated += 1
 
     return updated

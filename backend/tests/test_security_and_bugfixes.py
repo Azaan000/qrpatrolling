@@ -202,3 +202,62 @@ def test_completed_schedule_cleans_leftover_rounds_and_does_not_reopen(app, seed
         scheduler_jobs.job_open_windows()
         db.session.expire_all()
         assert db.session.get(Round, stale_id) is None
+
+
+def test_missed_round_names_assigned_guard_in_local_time_and_marks_shift_no_show(app, seed_site, seed_guard):
+    from datetime import datetime, time, timedelta
+    import pytz
+    from app.extensions import db
+    from app.models.schedule import Schedule, ScheduleStatus
+    from app.models.round import Round, RoundStatus
+    from app.models.notification import Notification
+    from app.schedules.round_generator import sync_schedule_completion
+    import app.scheduler_jobs as scheduler_jobs
+
+    with app.app_context():
+        tz = pytz.timezone("Asia/Karachi")
+        now_utc = datetime.utcnow()
+        now_local = pytz.utc.localize(now_utc).astimezone(tz)
+        # Shift that ended 10 minutes ago
+        start_dt = (now_local - timedelta(minutes=30)).replace(second=0, microsecond=0)
+        end_dt = (now_local - timedelta(minutes=10)).replace(second=0, microsecond=0)
+        sched = Schedule(
+            site_id=seed_site.id,
+            guard_id=seed_guard.id,
+            scheduled_date=start_dt.date(),
+            start_time=time(start_dt.hour, start_dt.minute),
+            end_time=time(end_dt.hour, end_dt.minute),
+            rounds_per_shift=1,
+            status=ScheduleStatus.scheduled,
+        )
+        db.session.add(sched)
+        db.session.flush()
+
+        sched_utc = tz.localize(start_dt.replace(tzinfo=None)).astimezone(pytz.utc).replace(tzinfo=None)
+        unassigned_round = Round(
+            site_id=seed_site.id,
+            assigned_guard_id=None,
+            scheduled_for=sched_utc,
+            window_opens=sched_utc,
+            must_start_by=now_utc - timedelta(minutes=5),
+            due_by=now_utc,
+            status=RoundStatus.open,
+        )
+        db.session.add(unassigned_round)
+        db.session.commit()
+        round_id = unassigned_round.id
+
+        scheduler_jobs._flask_app = app
+        scheduler_jobs.job_miss_rounds()
+
+        db.session.expire_all()
+        notif = Notification.query.filter_by(round_id=round_id, event_type="round_missed").first()
+        assert notif is not None
+        assert "Unknown" not in notif.message
+        assert seed_guard.name in notif.message
+        assert start_dt.strftime("%H:%M") in notif.message
+
+        sync_schedule_completion(seed_site.id, seed_guard.id)
+        db.session.commit()
+        db.session.refresh(sched)
+        assert sched.status == ScheduleStatus.no_show

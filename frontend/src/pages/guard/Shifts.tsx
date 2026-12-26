@@ -112,8 +112,8 @@ export default function GuardShifts() {
                           )}
                         </div>
                       </div>
-                      <span className={`badge ${isDone ? 'badge-success' : 'badge-primary'}`}>
-                        {isDone ? 'completed' : sched.status}
+                      <span className={`badge ${isDone ? 'badge-success' : sched.status === 'no_show' ? 'badge-danger' : 'badge-primary'}`}>
+                        {isDone ? 'completed' : sched.status === 'no_show' ? 'Missed' : sched.status}
                       </span>
                     </div>
 

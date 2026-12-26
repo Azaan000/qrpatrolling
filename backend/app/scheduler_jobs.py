@@ -94,20 +94,56 @@ def job_miss_rounds():
                 Round.must_start_by < now
             ).all()
 
+            affected_sites = set()
             for round_obj in overdue_rounds:
                 round_obj.status = RoundStatus.missed
+                affected_sites.add(round_obj.site_id)
                 logger.warning(f"Round {round_obj.id} missed by guard {round_obj.assigned_guard_id}")
 
                 # Send notification
                 try:
+                    import pytz
                     from app.notifications.queue import send_notification
                     from app.models.user import User
+                    from app.models.schedule import Schedule, ScheduleStatus
 
-                    guard = User.query.get(round_obj.assigned_guard_id)
+                    site = db.session.get(Site, round_obj.site_id)
+                    tz = pytz.timezone(site.timezone if site and site.timezone else "Asia/Karachi")
+                    if round_obj.scheduled_for:
+                        sched_local = pytz.utc.localize(round_obj.scheduled_for).astimezone(tz)
+                        sched_time_str = sched_local.strftime('%H:%M')
+                    else:
+                        sched_time_str = "unknown time"
+
+                    guard = db.session.get(User, round_obj.assigned_guard_id) if round_obj.assigned_guard_id else None
+                    if guard:
+                        guard_label = guard.name
+                    else:
+                        # Look up any guards scheduled on this site covering this round time
+                        guard_names = []
+                        if round_obj.scheduled_for:
+                            cand_scheds = Schedule.query.filter(
+                                Schedule.site_id == round_obj.site_id,
+                                Schedule.status != ScheduleStatus.cancelled,
+                            ).all()
+                            for sched in cand_scheds:
+                                if not (sched.scheduled_date and sched.start_time and sched.end_time):
+                                    continue
+                                local_start = datetime.combine(sched.scheduled_date, sched.start_time)
+                                local_end = datetime.combine(sched.scheduled_date, sched.end_time)
+                                if local_end <= local_start:
+                                    local_end += timedelta(days=1)
+                                start_utc = tz.localize(local_start).astimezone(pytz.utc).replace(tzinfo=None)
+                                end_utc = tz.localize(local_end).astimezone(pytz.utc).replace(tzinfo=None)
+                                if start_utc - timedelta(minutes=15) <= round_obj.scheduled_for <= end_utc + timedelta(minutes=15):
+                                    if sched.guard and sched.guard.name and sched.guard.name not in guard_names:
+                                        guard_names.append(sched.guard.name)
+                        guard_label = ", ".join(guard_names) if guard_names else "Unassigned Guard"
+
                     send_notification(
                         site_id=round_obj.site_id,
                         event_type='round_missed',
-                        message=f"Patrol missed by {guard.name if guard else 'Unknown'} (scheduled {round_obj.scheduled_for.strftime('%H:%M')}) - 0 checkpoints scanned",
+                        message=f"Patrol missed by {guard_label} (scheduled {sched_time_str}) - 0 checkpoints scanned",
                         round_id=round_obj.id,
                         guard_id=round_obj.assigned_guard_id
                     )
@@ -115,6 +151,9 @@ def job_miss_rounds():
                     logger.error(f"Failed to send missed round notification: {e}")
 
             if overdue_rounds:
+                from app.schedules.round_generator import sync_schedule_completion
+                for sid in affected_sites:
+                    sync_schedule_completion(sid)
                 db.session.commit()
 
         except Exception as e:

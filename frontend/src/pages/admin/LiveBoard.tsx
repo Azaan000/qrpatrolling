@@ -266,9 +266,11 @@ export default function LiveBoard() {
                   return t >= winStart && t <= winEnd
                 })
                 const completed = guardRounds.filter((r: any) => r.status === 'complete').length
+                const missed = guardRounds.filter((r: any) => r.status === 'missed').length
                 const isDone = sched.status === 'completed' || completed >= expected
+                const isMissed = sched.status === 'no_show' || (!isDone && missed >= expected && expected > 0)
                 const nowHm = new Date().toTimeString().slice(0, 5)
-                const nextTime = !isDone
+                const nextTime = !isDone && !isMissed
                   ? (sched.expected_round_times || []).find((t: string) => t >= nowHm)
                   : undefined
                 return (
@@ -276,15 +278,26 @@ export default function LiveBoard() {
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="font-semibold text-white truncate">{sched.guard_name || `Guard #${sched.guard_id}`}</span>
                       <span className={`text-xs font-mono px-2 py-0.5 rounded shrink-0 ${
-                        isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/20 text-cyan-300'
+                        isDone
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : isMissed
+                          ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                          : 'bg-cyan-500/20 text-cyan-300'
                       }`}>
-                        {isDone ? `Completed (${completed}/${expected})` : `${completed} / ${expected} rounds`}
+                        {isDone
+                          ? `Completed (${completed}/${expected})`
+                          : isMissed
+                          ? `Missed (${completed}/${expected})`
+                          : `${completed} / ${expected} rounds`}
                       </span>
                     </div>
                     <p className="text-xs text-slate-400">
                       {sched.shift_template_name ? `${sched.shift_template_name} · ` : ''}
                       {sched.start_time} – {sched.end_time}
                       {nextTime ? ` · Next: ${nextTime}` : ''}
+                      {!isMissed && missed > 0 && (
+                        <span className="text-red-400 font-semibold"> · {missed} missed</span>
+                      )}
                     </p>
                   </div>
                 )
