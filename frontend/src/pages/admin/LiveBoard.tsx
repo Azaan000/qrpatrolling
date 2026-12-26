@@ -248,22 +248,37 @@ export default function LiveBoard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {todaySchedules.map((sched: any) => {
                 const expected = sched.expected_rounds || sched.rounds_per_shift || 1
+                const shiftStart = new Date(`${sched.scheduled_date}T${sched.start_time}:00`)
+                const shiftEnd = new Date(`${sched.scheduled_date}T${sched.end_time}:00`)
+                if (shiftEnd <= shiftStart) {
+                  shiftEnd.setDate(shiftEnd.getDate() + 1)
+                }
+                const winStart = shiftStart.getTime() - 15 * 60 * 1000
+                const winEnd = shiftEnd.getTime() + 60 * 60 * 1000
+
                 const guardRounds = allRounds.filter((r: any) => {
                   const matchesGuard =
                     r.assigned_guard?.id === sched.guard_id || r.actual_guard?.id === sched.guard_id
                   if (!matchesGuard) return false
-                  const d = parseUtcDate(r.closed_at || r.started_at || r.scheduled_for)
-                  return d ? toLocalDateStr(d) === todayStr : false
+                  const d = parseUtcDate(r.scheduled_for || r.started_at || r.closed_at)
+                  if (!d) return false
+                  const t = d.getTime()
+                  return t >= winStart && t <= winEnd
                 })
                 const completed = guardRounds.filter((r: any) => r.status === 'complete').length
+                const isDone = sched.status === 'completed' || completed >= expected
                 const nowHm = new Date().toTimeString().slice(0, 5)
-                const nextTime = (sched.expected_round_times || []).find((t: string) => t >= nowHm)
+                const nextTime = !isDone
+                  ? (sched.expected_round_times || []).find((t: string) => t >= nowHm)
+                  : undefined
                 return (
                   <div key={sched.id} className="p-4 bg-card/60 rounded-xl border border-border/60">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-white">{sched.guard_name || `Guard #${sched.guard_id}`}</span>
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
-                        {completed} / {expected} rounds
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold text-white truncate">{sched.guard_name || `Guard #${sched.guard_id}`}</span>
+                      <span className={`text-xs font-mono px-2 py-0.5 rounded shrink-0 ${
+                        isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/20 text-cyan-300'
+                      }`}>
+                        {isDone ? `Completed (${completed}/${expected})` : `${completed} / ${expected} rounds`}
                       </span>
                     </div>
                     <p className="text-xs text-slate-400">

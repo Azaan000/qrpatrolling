@@ -66,6 +66,7 @@ export default function GuardDashboard() {
   const queryClient = useQueryClient()
   const [showSosConfirm, setShowSosConfirm] = useState(false)
   const [showIncidentDialog, setShowIncidentDialog] = useState(false)
+  const [shiftCompletedPopup, setShiftCompletedPopup] = useState<any | null>(null)
 
   const { data: roundStatus, refetch: refetchRoundStatus } = useQuery({
     queryKey: ['activeRound'],
@@ -133,6 +134,25 @@ export default function GuardDashboard() {
   const hasOpenRound = roundStatus?.round && roundStatus.round.status === 'open'
   const pendingOfflineCount = scanQueue.getQueueCount()
 
+  const allTodayCompleted =
+    todaySchedules.length > 0 && todaySchedules.every((s: any) => s.status === 'completed')
+  const nextPendingShift = todaySchedules.find((s: any) => s.status !== 'completed')
+  const newlyCompletedShift = todaySchedules.find(
+    (s: any) => s.status === 'completed' && !localStorage.getItem(`shift_completed_ack_${s.id}`)
+  )
+
+  useEffect(() => {
+    if (!newlyCompletedShift || hasActiveRound || hasOpenRound) return
+    setShiftCompletedPopup(newlyCompletedShift)
+  }, [newlyCompletedShift, hasActiveRound, hasOpenRound])
+
+  const dismissShiftCompletedPopup = () => {
+    if (shiftCompletedPopup) {
+      localStorage.setItem(`shift_completed_ack_${shiftCompletedPopup.id}`, '1')
+    }
+    setShiftCompletedPopup(null)
+  }
+
   const handleStartPatrol = () => {
     startRoundMutation.mutate()
   }
@@ -176,6 +196,62 @@ export default function GuardDashboard() {
                 Open Round to Sync
               </button>
             )}
+          </div>
+        )}
+
+        {/* Today's Shifts Summary */}
+        {todaySchedules.length > 0 && (
+          <div className="mb-6 space-y-2.5">
+            {allTodayCompleted && !hasActiveRound && !hasOpenRound && (
+              <div className="p-4 bg-emerald-500/15 border border-emerald-500/40 rounded-xl flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-emerald-300">
+                    {todaySchedules.length > 1 ? "All Today's Shifts Completed" : "Today's Shift Completed"}
+                  </p>
+                  <p className="text-xs text-emerald-200/80 mt-0.5">
+                    All {todaySchedules.length} scheduled shift{todaySchedules.length > 1 ? 's' : ''} finished for today.
+                  </p>
+                </div>
+                <span className="badge badge-success shrink-0">Completed</span>
+              </div>
+            )}
+
+            <div className="card p-4">
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wide">
+                  Today&apos;s Shifts ({todaySchedules.length})
+                </h3>
+                <Link to="/guard/shifts" className="text-xs font-semibold text-accent hover:underline">
+                  View All
+                </Link>
+              </div>
+              <div className="space-y-2">
+                {todaySchedules.map((s: any) => (
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-700/70 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold text-slate-100">
+                        {s.shift_template_name || 'Shift'}
+                      </span>
+                      <span className="text-slate-400 text-xs ml-2 font-mono">
+                        {s.start_time} – {s.end_time}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                        s.status === 'completed'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-sky-500/20 text-sky-300'
+                      }`}
+                    >
+                      {s.status === 'completed' ? 'Completed' : 'Scheduled'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -453,6 +529,39 @@ export default function GuardDashboard() {
         onClose={() => setShowIncidentDialog(false)}
         roundId={roundStatus?.round?.id}
       />
+      {shiftCompletedPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="bg-card border border-emerald-500/50 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-slate-50 mb-2">
+              {allTodayCompleted ? "Today's Shift Completed!" : `${shiftCompletedPopup.shift_template_name || 'Shift'} Completed!`}
+            </h3>
+            <p className="text-sm text-slate-300 mb-5">
+              Great job! You have completed all {shiftCompletedPopup.expected_rounds || shiftCompletedPopup.rounds_per_shift || 1} scheduled round(s) for{' '}
+              <span className="font-semibold text-emerald-300">
+                {shiftCompletedPopup.shift_template_name || 'this shift'}
+              </span>{' '}
+              ({shiftCompletedPopup.start_time} – {shiftCompletedPopup.end_time}).
+              {nextPendingShift && (
+                <span className="block mt-2 text-cyan-300">
+                  Next today: {nextPendingShift.shift_template_name || 'Shift'} ({nextPendingShift.start_time} – {nextPendingShift.end_time})
+                </span>
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={dismissShiftCompletedPopup}
+              className="w-full btn btn-primary py-3 font-semibold"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

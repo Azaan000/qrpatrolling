@@ -247,6 +247,9 @@ def _close_round(
 
     scan = _create_scan(round_obj, checkpoint, guard, server_time,
                         client_time, idempotency_key, valid=True)
+    if new_status == RoundStatus.complete:
+        from app.schedules.round_generator import sync_schedule_completion
+        sync_schedule_completion(guard.site_id, guard.id)
     db.session.commit()
 
     return ScanResult(

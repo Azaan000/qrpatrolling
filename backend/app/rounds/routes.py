@@ -423,6 +423,9 @@ def end_round(round_id):
         round_obj.status = RoundStatus.incomplete
 
     round_obj.closed_at = datetime.utcnow()
+    if round_obj.status == RoundStatus.complete:
+        from app.schedules.round_generator import sync_schedule_completion
+        sync_schedule_completion(user.site_id, user.id)
 
     db.session.commit()
 

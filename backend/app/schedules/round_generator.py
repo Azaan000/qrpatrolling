@@ -86,3 +86,61 @@ def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: 
         created += 1
 
     return created
+
+
+def sync_schedule_completion(site_id: int, guard_id: Optional[int] = None) -> int:
+    """Mark scheduled shifts as completed when all their expected rounds are complete."""
+    from app.models.schedule import Schedule, ScheduleStatus
+
+    site = db.session.get(Site, site_id)
+    tz_name = site.timezone if site and site.timezone else "Asia/Karachi"
+    tz = pytz.timezone(tz_name)
+
+    query = Schedule.query.filter(
+        Schedule.site_id == site_id,
+        Schedule.status == ScheduleStatus.scheduled,
+    )
+    if guard_id is not None:
+        query = query.filter(Schedule.guard_id == guard_id)
+
+    updated = 0
+    now = datetime.utcnow()
+    for sched in query.all():
+        if not (sched.scheduled_date and sched.start_time and sched.end_time):
+            continue
+        local_times = compute_shift_round_times(
+            sched.scheduled_date,
+            sched.start_time,
+            sched.end_time,
+            sched.effective_rounds_per_shift(),
+            sched.effective_round_interval_minutes(),
+        )
+        if not local_times:
+            continue
+
+        utc_times = [tz.localize(dt).astimezone(pytz.utc).replace(tzinfo=None) for dt in local_times]
+        local_start = datetime.combine(sched.scheduled_date, sched.start_time)
+        local_end = datetime.combine(sched.scheduled_date, sched.end_time)
+        if local_end <= local_start:
+            local_end += timedelta(days=1)
+        start_utc = tz.localize(local_start).astimezone(pytz.utc).replace(tzinfo=None)
+        end_utc = tz.localize(local_end).astimezone(pytz.utc).replace(tzinfo=None)
+
+        completed_count = Round.query.filter(
+            Round.site_id == site_id,
+            Round.status == RoundStatus.complete,
+            (Round.assigned_guard_id == sched.guard_id) | (Round.actual_guard_id == sched.guard_id),
+            (
+                Round.scheduled_for.in_(utc_times)
+                | ((Round.started_at >= start_utc - timedelta(minutes=15)) & (Round.started_at <= end_utc + timedelta(hours=1)))
+            ),
+        ).count()
+
+        required = max(len(utc_times), sched.effective_rounds_per_shift())
+        if completed_count >= required:
+            sched.status = ScheduleStatus.completed
+            if not sched.actual_end_time:
+                sched.actual_end_time = now
+            updated += 1
+
+    return updated

@@ -62,6 +62,12 @@ def list_schedules():
         except ValueError:
             pass
 
+    from app.schedules.round_generator import sync_schedule_completion
+    if sync_schedule_completion(
+        user.site_id, user.id if user.role == UserRole.guard else None
+    ) > 0:
+        db.session.commit()
+
     schedules = query.order_by(Schedule.scheduled_date, Schedule.start_time).all()
 
     return jsonify({
