@@ -7,6 +7,7 @@ import FloorMap from '../../components/FloorMap'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { toast } from '../../components/ui/Toast'
+import { formatLocalTime } from '../../utils/dateTime'
 import { scanHistory } from '../../utils/scanHistory'
 import { scanQueue } from '../../utils/offlineQueue'
 import { useSSE } from '../../hooks/useSSE'
@@ -468,7 +469,7 @@ export default function PatrolRound() {
               </h1>
               <p className="text-sm text-slate-400 flex items-center justify-center">
                 <span className="w-2 h-2 bg-success rounded-full mr-2 animate-pulse"></span>
-                Started: {round.started_at ? new Date(round.started_at).toLocaleTimeString() : 'N/A'}
+                Started: {formatLocalTime(round.started_at)}
               </p>
             </div>
             <div className="w-20"></div>
@@ -722,7 +723,7 @@ export default function PatrolRound() {
                         {scan.checkpoint_name}
                       </p>
                       <p className="text-sm text-emerald-200/80">
-                        {new Date(scan.server_time || scan.client_time || scan.timestamp || Date.now()).toLocaleTimeString()}
+                        {formatLocalTime(scan.server_time || scan.client_time || scan.timestamp)}
                       </p>
                     </div>
                   </div>

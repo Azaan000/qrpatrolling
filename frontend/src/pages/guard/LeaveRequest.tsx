@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '../../api/client';
 import { toast } from '../../components/ui/Toast';
+import { formatLocalDate } from '../../utils/dateTime';
 
 interface LeaveItem {
   id: number;
@@ -176,7 +177,7 @@ export default function GuardLeaveRequest() {
                   )}
                   <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
                     <span>
-                      Submitted {new Date(lr.created_at).toLocaleDateString()}
+                      Submitted {formatLocalDate(lr.created_at)}
                       {lr.reviewer_name ? ` · Reviewed by ${lr.reviewer_name}` : ''}
                     </span>
                     {lr.status === 'pending' && (

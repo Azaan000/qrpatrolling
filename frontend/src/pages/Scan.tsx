@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
+import { formatLocalDateTime } from '../utils/dateTime'
 
 export default function Scan() {
   const [searchParams] = useSearchParams()
@@ -121,7 +122,7 @@ export default function Scan() {
                 </div>
                 <div className="text-sm text-slate-400 mb-1">Time</div>
                 <div className="text-white">
-                  {new Date(scanData.scan.server_time).toLocaleString()}
+                  {formatLocalDateTime(scanData.scan.server_time)}
                 </div>
               </div>
             )}

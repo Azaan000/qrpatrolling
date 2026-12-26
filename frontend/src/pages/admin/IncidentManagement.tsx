@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { incidentsApi, Incident } from '../../api/incidents'
 import { useAuth } from '../../hooks/useAuth'
+import { formatLocalDateTime } from '../../utils/dateTime'
 
 const severityColors = {
   low: 'text-accent bg-cyan-500/10 border-accent/30',
@@ -234,7 +235,7 @@ export default function IncidentManagement() {
                         {incident.status.replace('_', ' ')}
                       </span>
                       <span className="text-xs text-slate-500">
-                        {new Date(incident.created_at).toLocaleString()}
+                        {formatLocalDateTime(incident.created_at)}
                       </span>
                     </div>
 
@@ -282,7 +283,7 @@ export default function IncidentManagement() {
                         {incident.resolver_name && (
                           <p className="text-xs text-slate-500 mt-1">
                             Resolved by {incident.resolver_name} on{' '}
-                            {incident.resolved_at && new Date(incident.resolved_at).toLocaleString()}
+                            {incident.resolved_at && formatLocalDateTime(incident.resolved_at, '')}
                           </p>
                         )}
                       </div>

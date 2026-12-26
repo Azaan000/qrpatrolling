@@ -5,6 +5,7 @@ import { adminApi } from '../../api/admin'
 import { apiClient } from '../../api/client'
 import FloorMap from '../../components/FloorMap'
 import { useSSE } from '../../hooks/useSSE'
+import { formatLocalDateTime, parseUtcDate } from '../../utils/dateTime'
 
 interface SSEEvent {
   type: string
@@ -327,13 +328,13 @@ export default function LiveBoard() {
               <div className="p-4 bg-card/50 rounded-lg border border-border/50">
                 <p className="text-sm text-slate-400 mb-1">Started</p>
                 <p className="text-lg font-semibold text-white">
-                  {selectedRoundDetails.started_at ? new Date(selectedRoundDetails.started_at).toLocaleString() : 'Not started'}
+                  {formatLocalDateTime(selectedRoundDetails.started_at, 'Not started')}
                 </p>
               </div>
               <div className="p-4 bg-card/50 rounded-lg border border-border/50">
                 <p className="text-sm text-slate-400 mb-1">Completed</p>
                 <p className="text-lg font-semibold text-white">
-                  {selectedRoundDetails.closed_at ? new Date(selectedRoundDetails.closed_at).toLocaleString() : '—'}
+                  {formatLocalDateTime(selectedRoundDetails.closed_at, '—')}
                 </p>
               </div>
               <div className="p-4 bg-card/50 rounded-lg border border-border/50">
@@ -424,9 +425,11 @@ export default function LiveBoard() {
                     <div>
                       <p className="text-xs text-slate-400 mb-1">Completion Time</p>
                       <p className="text-lg font-semibold text-white">
-                        {selectedRoundDetails.closed_at && selectedRoundDetails.started_at
-                          ? `${Math.round((new Date(selectedRoundDetails.closed_at).getTime() - new Date(selectedRoundDetails.started_at).getTime()) / 60000)} min`
-                          : 'N/A'}
+                        {(() => {
+                          const s = parseUtcDate(selectedRoundDetails.started_at)
+                          const e = parseUtcDate(selectedRoundDetails.closed_at)
+                          return s && e ? `${Math.round((e.getTime() - s.getTime()) / 60000)} min` : 'N/A'
+                        })()}
                       </p>
                     </div>
 
@@ -473,7 +476,7 @@ export default function LiveBoard() {
                         <div>
                           <p className="font-semibold text-white">{scan.checkpoint_name || scan.checkpoint?.name || `Checkpoint ${scan.checkpoint_id}`}</p>
                           <p className="text-sm text-slate-400">
-                            {new Date(scan.server_time || scan.client_time || scan.timestamp).toLocaleString()}
+                            {formatLocalDateTime(scan.server_time || scan.client_time || scan.timestamp)}
                           </p>
                         </div>
                       </div>
@@ -673,13 +676,13 @@ export default function LiveBoard() {
                         <div className="p-2 bg-card/50 rounded-lg">
                           <p className="text-xs text-slate-500 mb-1">Started</p>
                           <p className="text-sm font-semibold text-white">
-                            {round.started_at ? new Date(round.started_at).toLocaleString() : 'Not started'}
+                            {formatLocalDateTime(round.started_at, 'Not started')}
                           </p>
                         </div>
                         <div className="p-2 bg-card/50 rounded-lg">
                           <p className="text-xs text-slate-500 mb-1">Completed</p>
                           <p className="text-sm font-semibold text-white">
-                            {round.closed_at ? new Date(round.closed_at).toLocaleString() : '—'}
+                            {formatLocalDateTime(round.closed_at, '—')}
                           </p>
                         </div>
                       </div>

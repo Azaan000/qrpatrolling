@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { apiClient } from '../../api/client'
+import { formatLocalDateTime } from '../../utils/dateTime'
 
 interface AuditEntry {
   id: number
@@ -70,7 +71,7 @@ export default function AuditLogs() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs text-accent font-semibold">{log.action}</span>
                       <span className="text-xs text-slate-400">
-                        {new Date(log.created_at).toLocaleString()}
+                        {formatLocalDateTime(log.created_at)}
                       </span>
                     </div>
                     <p className="text-sm text-slate-200">
@@ -97,7 +98,7 @@ export default function AuditLogs() {
                     {logs.map((log) => (
                       <tr key={log.id}>
                         <td className="text-xs text-slate-400 whitespace-nowrap">
-                          {new Date(log.created_at).toLocaleString()}
+                          {formatLocalDateTime(log.created_at)}
                         </td>
                         <td className="text-sm text-slate-200">
                           {log.actor?.name || 'System'}

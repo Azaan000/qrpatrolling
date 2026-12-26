@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
+import { formatLocalDateTime } from '../../utils/dateTime'
 
 interface PendingUser {
   id: number
@@ -128,7 +129,7 @@ export default function GuardApproval() {
                         )}
                         <p>
                           <span className="font-medium text-slate-400">Applied:</span>{' '}
-                          {new Date(guard.created_at).toLocaleString()}
+                          {formatLocalDateTime(guard.created_at)}
                         </p>
                       </div>
                     </div>

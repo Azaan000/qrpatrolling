@@ -6,6 +6,7 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import { ResponsiveTable, Column } from '../../components/ui'
 import PasswordInput from '../../components/ui/PasswordInput'
 import { toast } from '../../components/ui/Toast'
+import { formatLocalDate } from '../../utils/dateTime'
 
 export default function GuardManagement() {
   const [showForm, setShowForm] = useState(false)
@@ -210,7 +211,7 @@ export default function GuardManagement() {
       key: 'created_at',
       label: 'Created',
       mobileHide: true,
-      render: (guard) => new Date(guard.created_at).toLocaleDateString(),
+      render: (guard) => formatLocalDate(guard.created_at),
     },
     {
       key: 'actions',

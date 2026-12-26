@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { formatLocalTime } from '../utils/dateTime'
 
 interface Checkpoint {
   id: number
@@ -956,7 +957,7 @@ export default function FloorMap({
                 <div className="text-right">
                   {scan ? (
                     <span className="badge badge-success">
-                      Scanned{scanTime ? ` at ${new Date(scanTime).toLocaleTimeString()}` : ''}
+                      Scanned{scanTime ? ` at ${formatLocalTime(scanTime, '')}` : ''}
                     </span>
                   ) : missed ? (
                     <span className="badge badge-danger">Missed / Skipped</span>

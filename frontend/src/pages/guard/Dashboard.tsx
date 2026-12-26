@@ -7,6 +7,7 @@ import { scanQueue } from '../../utils/offlineQueue'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { toast } from '../../components/ui/Toast'
+import { formatLocalDateTime, formatLocalTime } from '../../utils/dateTime'
 
 function LiveClock() {
   const [now, setNow] = useState(() => new Date())
@@ -220,7 +221,7 @@ export default function GuardDashboard() {
               <div className="p-4 bg-card/50 rounded-xl border border-border/50">
                 <p className="text-sm text-slate-400 mb-1 uppercase tracking-wide">Started At</p>
                 <p className="font-bold text-xl text-white">
-                  {roundStatus.round.started_at ? new Date(roundStatus.round.started_at).toLocaleTimeString() : 'N/A'}
+                  {formatLocalTime(roundStatus.round.started_at)}
                 </p>
               </div>
               <div className="p-4 bg-card/50 rounded-xl border border-border/50">
@@ -417,7 +418,7 @@ export default function GuardDashboard() {
                         Round #{round.id}
                       </p>
                       <p className="text-sm text-slate-400">
-                        {round.started_at ? new Date(round.started_at).toLocaleString() : 'Not started'}
+                        {formatLocalDateTime(round.started_at, 'Not started')}
                       </p>
                     </div>
                   </div>

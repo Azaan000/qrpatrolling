@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { incidentsApi } from '../../api/incidents'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
+import { formatLocalDate } from '../../utils/dateTime'
 
 const severityColors = {
   low: 'bg-cyan-500/10 text-accent border-accent/30',
@@ -140,7 +141,7 @@ export default function GuardIncidents() {
                     </span>
                   </div>
                   <span className="text-xs text-slate-500">
-                    {new Date(incident.created_at).toLocaleDateString()}
+                    {formatLocalDate(incident.created_at)}
                   </span>
                 </div>
 

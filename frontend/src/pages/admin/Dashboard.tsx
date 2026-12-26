@@ -7,6 +7,7 @@ import { checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
 import { apiClient } from '../../api/client'
 import FloorMap from '../../components/FloorMap'
+import { formatLocalDateTime, formatLocalTime, parseUtcDate } from '../../utils/dateTime'
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
@@ -130,8 +131,10 @@ export default function AdminDashboard() {
       : undefined
 
   const formatDuration = (start?: string | null, end?: string | null) => {
-    if (!start || !end) return '—'
-    const secs = Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 1000))
+    const s = parseUtcDate(start)
+    const e = parseUtcDate(end)
+    if (!s || !e) return '—'
+    const secs = Math.max(0, Math.round((e.getTime() - s.getTime()) / 1000))
     const mins = Math.floor(secs / 60)
     const rem = secs % 60
     return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`
@@ -328,13 +331,13 @@ export default function AdminDashboard() {
                         <div>
                           <div className="text-slate-400 text-xs">Started</div>
                           <div className="text-slate-200 font-medium">
-                            {selectedRoundDetails.started_at ? new Date(selectedRoundDetails.started_at).toLocaleTimeString() : '—'}
+                            {formatLocalTime(selectedRoundDetails.started_at, '—')}
                           </div>
                         </div>
                         <div>
                           <div className="text-slate-400 text-xs">Closed</div>
                           <div className="text-slate-200 font-medium">
-                            {selectedRoundDetails.closed_at ? new Date(selectedRoundDetails.closed_at).toLocaleTimeString() : '—'}
+                            {formatLocalTime(selectedRoundDetails.closed_at, '—')}
                           </div>
                         </div>
                         <div>
@@ -380,7 +383,7 @@ export default function AdminDashboard() {
                               </span>
                             </div>
                             <div className="text-xs text-slate-400">
-                              {scanTime ? new Date(scanTime).toLocaleTimeString() : 'Not scanned'}
+                              {scanTime ? formatLocalTime(scanTime, 'Not scanned') : 'Not scanned'}
                               {scan?.synced_late && (
                                 <span className="ml-2 text-amber-400 font-semibold">(Late sync)</span>
                               )}
@@ -400,7 +403,7 @@ export default function AdminDashboard() {
                           {rejectedScans.map((s: any) => (
                             <div key={s.id} className="text-xs text-slate-300 flex flex-wrap gap-2">
                               <span className="text-slate-400">
-                                {s.server_time ? new Date(s.server_time).toLocaleTimeString() : ''}
+                                {s.server_time ? formatLocalTime(s.server_time, '') : ''}
                               </span>
                               <span className="font-medium">{s.checkpoint_name || `Checkpoint #${s.checkpoint_id}`}:</span>
                               <span className="text-red-300">{s.reject_reason || 'Rejected'}</span>
@@ -541,7 +544,7 @@ export default function AdminDashboard() {
                     {round.actual_guard?.name || round.assigned_guard?.name || 'N/A'}
                   </div>
                   <div className="text-xs text-slate-400 mt-1">
-                    {new Date(round.scheduled_for).toLocaleString()}
+                    {formatLocalDateTime(round.started_at || round.scheduled_for)}
                   </div>
                 </div>
               ))}
@@ -574,7 +577,7 @@ export default function AdminDashboard() {
                       <td className="font-mono text-accent">#{round.id}</td>
                       <td className="font-medium">{round.actual_guard?.name || round.assigned_guard?.name || 'N/A'}</td>
                       <td className="text-slate-400 text-sm">
-                        {new Date(round.scheduled_for).toLocaleString()}
+                        {formatLocalDateTime(round.started_at || round.scheduled_for)}
                       </td>
                       <td>
                         <span className="text-sm font-medium text-slate-300">
