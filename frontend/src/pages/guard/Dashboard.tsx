@@ -370,7 +370,7 @@ export default function GuardDashboard() {
           <button
             type="button"
             onClick={() => setShowIncidentDialog(true)}
-            className="card hover:scale-105 transition-transform duration-300 group text-left"
+            className="card active:opacity-90 transition-colors duration-150 group text-left"
           >
             <div className="flex items-center">
               <div className="p-4 bg-amber-500/20 rounded-xl mr-4 group-hover:bg-amber-500/30 transition-colors">
@@ -387,7 +387,7 @@ export default function GuardDashboard() {
 
           <Link
             to="/guard/incidents"
-            className="card  hover:scale-105 transition-transform duration-300 group"
+            className="card active:opacity-90 transition-colors duration-150 group"
           >
             <div className="flex items-center">
               <div className="p-4 bg-orange-500/20 rounded-xl mr-4 group-hover:bg-orange-500/30 transition-colors ">
@@ -404,7 +404,7 @@ export default function GuardDashboard() {
 
           <Link
             to="/guard/leave-request"
-            className="card  hover:scale-105 transition-transform duration-300 group"
+            className="card active:opacity-90 transition-colors duration-150 group"
           >
             <div className="flex items-center">
               <div className="p-4 bg-info/20 rounded-xl mr-4 group-hover:bg-info/30 transition-colors ">

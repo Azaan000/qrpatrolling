@@ -177,11 +177,11 @@ export function AppShell({ children, role }: AppShellProps) {
   }
 
   if (role === 'guard') {
-    // Guard layout: simple top bar + bottom tab navigation
+    // Guard layout: native document scroll with sticky top bar + fixed bottom tab navigation
     return (
-      <div className="h-dvh overflow-hidden bg-page flex flex-col">
+      <div className="min-h-dvh bg-page flex flex-col">
         {/* Top bar */}
-        <header className="bg-card border-b border-border shrink-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <header className="bg-card border-b border-border sticky top-0 shrink-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <img src="/logo.png" alt="QR Patrol" className="w-7 h-7 rounded-lg object-cover" />
@@ -220,7 +220,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Content */}
-        <main className="flex-1 overflow-y-auto pb-20" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>{children}</main>
+        <main className="flex-1 pb-20" style={{ paddingBottom: 'max(5rem, env(safe-area-inset-bottom))' }}>{children}</main>
 
         <ChangePasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
 
@@ -507,7 +507,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
           {liveAlert && (
             <div className="mx-4 mt-4 sm:mx-6 lg:mx-8 p-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 flex items-center justify-between gap-3 animate-slide-in">
               <Link to={liveAlert.path} onClick={() => setLiveAlert(null)} className="text-sm font-semibold hover:underline flex items-center gap-2">

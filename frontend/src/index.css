@@ -46,6 +46,16 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Prevent expensive SVG blur filters & sticky hover shadows on touch/Android WebView */
+@media (pointer: coarse) {
+  svg [filter] {
+    filter: none !important;
+  }
+  .stat-card:hover {
+    box-shadow: none !important;
+  }
+}
+
 #root {
   width: 100%;
   min-height: 100vh;
