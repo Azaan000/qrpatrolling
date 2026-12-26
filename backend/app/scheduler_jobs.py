@@ -205,12 +205,21 @@ def job_create_scheduled_rounds():
 
 
 def _shift_bounds(schedule):
-    """Return (start_dt, end_dt) for a Schedule, handling overnight shifts."""
-    start_dt = datetime.combine(schedule.scheduled_date, schedule.start_time)
-    end_dt = datetime.combine(schedule.scheduled_date, schedule.end_time)
-    if end_dt <= start_dt:
-        end_dt += timedelta(days=1)
-    return start_dt, end_dt
+    """Return UTC (start_dt, end_dt) for a Schedule, handling site timezone and overnight shifts."""
+    import pytz
+
+    site = db.session.get(Site, schedule.site_id)
+    tz_name = site.timezone if site and site.timezone else "Asia/Karachi"
+    tz = pytz.timezone(tz_name)
+
+    local_start = datetime.combine(schedule.scheduled_date, schedule.start_time)
+    local_end = datetime.combine(schedule.scheduled_date, schedule.end_time)
+    if local_end <= local_start:
+        local_end += timedelta(days=1)
+
+    start_utc = tz.localize(local_start).astimezone(pytz.utc).replace(tzinfo=None)
+    end_utc = tz.localize(local_end).astimezone(pytz.utc).replace(tzinfo=None)
+    return start_utc, end_utc
 
 
 def job_shift_no_show():
