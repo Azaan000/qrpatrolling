@@ -82,13 +82,21 @@ export default function AdminDashboard() {
     enabled: !!user,
   })
 
+  const toUtcIso = (iso?: string | null) => {
+    if (!iso) return ''
+    return iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`
+  }
+
   const expectedRoundsToday = todaySchedules.reduce(
     (sum: number, s: any) => sum + (s.expected_rounds || s.rounds_per_shift || 1),
     0
   )
-  const completedRoundsToday = (recentRounds || []).filter(
-    (r: any) => r.status === 'complete' && (r.started_at || r.scheduled_for || '').slice(0, 10) === todayStr
-  ).length
+  const completedRoundsToday = (recentRounds || []).filter((r: any) => {
+    if (r.status !== 'complete') return false
+    const ts = r.closed_at || r.started_at || r.scheduled_for
+    if (!ts) return false
+    return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
+  }).length
 
   const { data: selectedRoundDetails, isFetching: loadingRoundDetails } = useQuery({
     queryKey: ['roundDetails', selectedRoundId],
