@@ -101,14 +101,14 @@ export default function ScheduleManagement() {
 
         const end = new Date(scheduleDate);
         // Handle overnight shifts
-        if (endHour < startHour) {
+        if (endHour < startHour || (endHour === startHour && endMin <= startMin)) {
           end.setDate(end.getDate() + 1);
         }
         end.setHours(endHour, endMin, 0, 0);
 
         return {
           id: schedule.id,
-          title: `${schedule.guard_name} - ${schedule.shift_template_name || 'Shift'}`,
+          title: `${schedule.guard_name} (${schedule.start_time}-${schedule.end_time}) - ${schedule.shift_template_name || 'Shift'}`,
           start,
           end,
           resource: schedule
@@ -202,6 +202,8 @@ export default function ScheduleManagement() {
                 onView={setView}
                 date={date}
                 onNavigate={setDate}
+                step={15}
+                timeslots={4}
                 onSelectSlot={handleSelectSlot}
                 onSelectEvent={handleSelectEvent}
                 eventPropGetter={eventStyleGetter}
