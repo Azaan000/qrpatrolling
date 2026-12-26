@@ -261,7 +261,10 @@ export default function FloorMap({
   }
 
   return (
-    <div className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-3 sm:p-4 overflow-hidden">
+    <div
+      className="relative w-full bg-card/50 rounded-2xl border-2 border-border/50 p-3 sm:p-4 overflow-hidden"
+      style={{ transform: 'translateZ(0)', contain: 'layout paint' }}
+    >
       {(enableZoom || onMapClick) && (
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">

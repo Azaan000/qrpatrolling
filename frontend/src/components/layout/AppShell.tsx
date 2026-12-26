@@ -471,9 +471,9 @@ export function AppShell({ children, role }: AppShellProps) {
       )}
 
       {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-full">
         {/* Mobile header */}
-        <header className="lg:hidden bg-card border-b border-border shrink-0 z-30">
+        <header className="lg:hidden bg-card border-b border-border sticky top-0 shrink-0 z-30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
@@ -507,7 +507,7 @@ export function AppShell({ children, role }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
+        <main className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:will-change-scroll">
           {liveAlert && (
             <div className="mx-4 mt-4 sm:mx-6 lg:mx-8 p-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 flex items-center justify-between gap-3 animate-slide-in">
               <Link to={liveAlert.path} onClick={() => setLiveAlert(null)} className="text-sm font-semibold hover:underline flex items-center gap-2">
