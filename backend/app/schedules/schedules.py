@@ -277,6 +277,31 @@ def delete_schedule(schedule_id):
             "error": f"Cannot delete {schedule.status.value} schedule"
         }), 400
 
+    # Clean up unstarted rounds generated for this schedule
+    if schedule.scheduled_date and schedule.start_time and schedule.end_time:
+        import pytz
+        from app.models.round import Round, RoundStatus
+        from app.models.site import Site
+        from app.schedules.round_generator import compute_shift_round_times
+
+        site = Site.query.get(schedule.site_id)
+        tz = pytz.timezone(site.timezone if site and site.timezone else "Asia/Karachi")
+        local_times = compute_shift_round_times(
+            schedule.scheduled_date,
+            schedule.start_time,
+            schedule.end_time,
+            schedule.effective_rounds_per_shift(),
+            schedule.effective_round_interval_minutes(),
+        )
+        utc_times = [tz.localize(dt).astimezone(pytz.utc).replace(tzinfo=None) for dt in local_times]
+        if utc_times:
+            Round.query.filter(
+                Round.site_id == schedule.site_id,
+                Round.assigned_guard_id == schedule.guard_id,
+                Round.scheduled_for.in_(utc_times),
+                Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
+            ).delete(synchronize_session=False)
+
     db.session.delete(schedule)
     db.session.commit()
 
