@@ -277,8 +277,8 @@ def delete_schedule(schedule_id):
     if schedule.site_id != user.site_id:
         return jsonify({"error": "Access denied"}), 403
 
-    # Can only delete scheduled (not completed/cancelled)
-    if schedule.status != ScheduleStatus.scheduled:
+    # Can only delete scheduled or missed (no_show) schedules (not completed/cancelled)
+    if schedule.status not in (ScheduleStatus.scheduled, ScheduleStatus.no_show):
         return jsonify({
             "error": f"Cannot delete {schedule.status.value} schedule"
         }), 400
@@ -305,7 +305,8 @@ def delete_schedule(schedule_id):
                 Round.site_id == schedule.site_id,
                 Round.assigned_guard_id == schedule.guard_id,
                 Round.scheduled_for.in_(utc_times),
-                Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
+                Round.status.in_([RoundStatus.scheduled, RoundStatus.open, RoundStatus.missed]),
+                Round.started_at.is_(None),
             ).delete(synchronize_session=False)
 
     db.session.delete(schedule)

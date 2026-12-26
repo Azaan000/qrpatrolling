@@ -486,7 +486,7 @@ export default function ScheduleManagement() {
                                 >
                                   {item.status === 'no_show' ? 'Missed' : item.status === 'completed' ? 'Completed' : item.status === 'scheduled' ? 'Scheduled' : item.status}
                                 </span>
-                                {item.status === 'scheduled' && (
+                                {(item.status === 'scheduled' || item.status === 'no_show') && (
                                   <button
                                     type="button"
                                     onClick={() => setDeleteDialog({ show: true, schedule: item })}
