@@ -347,35 +347,39 @@ def get_checkpoint_incidents(checkpoint_id):
 @jwt_required()
 def get_incident_stats():
     """Get incident statistics (admin only)"""
-    user_id = get_jwt_identity()
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
 
     if not user or user.role.value != "admin":
         return jsonify({"error": "Admin access required"}), 403
 
-    # Total incidents
-    total = Incident.query.count()
+    base_query = Incident.query.join(
+        Checkpoint, Incident.checkpoint_id == Checkpoint.id
+    ).filter(Checkpoint.site_id == user.site_id)
+
+    # Total incidents for this site
+    total = base_query.count()
 
     # By status
     by_status = {
-        status.value: Incident.query.filter_by(status=status).count()
+        status.value: base_query.filter(Incident.status == status).count()
         for status in IncidentStatus
     }
 
     # By severity
     by_severity = {
-        severity.value: Incident.query.filter_by(severity=severity).count()
+        severity.value: base_query.filter(Incident.severity == severity).count()
         for severity in IncidentSeverity
     }
 
     # By type
     by_type = {
-        itype.value: Incident.query.filter_by(incident_type=itype).count()
+        itype.value: base_query.filter(Incident.incident_type == itype).count()
         for itype in IncidentType
     }
 
     # Open incidents (not resolved or closed)
-    open_incidents = Incident.query.filter(
+    open_incidents = base_query.filter(
         Incident.status.in_([IncidentStatus.REPORTED, IncidentStatus.IN_PROGRESS])
     ).count()
 

@@ -11,7 +11,6 @@ export interface QueuedScan {
 }
 
 const QUEUE_KEY = 'patrol_scan_queue'
-const MAX_RETRIES = 3
 
 export class OfflineScanQueue {
   private queue: QueuedScan[] = []
@@ -76,14 +75,8 @@ export class OfflineScanQueue {
     const scan = this.queue.find(s => s.id === id)
     if (!scan) return false
 
+    // Keep offline scans queued across transient network failures; only 4xx removes them.
     scan.retries++
-
-    if (scan.retries >= MAX_RETRIES) {
-      // Remove from queue after max retries
-      this.removeScan(id)
-      return false
-    }
-
     this.saveQueue()
     return true
   }

@@ -14,6 +14,7 @@ auth_bp = Blueprint("auth", __name__)
 
 
 @auth_bp.route("/register", methods=["POST", "OPTIONS"])
+@limiter.limit("10 per minute")
 def register():
     if request.method == "OPTIONS":
         return jsonify({}), 200
