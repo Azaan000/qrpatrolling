@@ -18,7 +18,7 @@ def list_guards():
     if not user:
         return jsonify({"error": "User not found"}), 404
     status = request.args.get("status")
-    query = User.query.filter_by(site_id=user.site_id)
+    query = User.query.filter_by(site_id=user.site_id, role=UserRole.guard)
     if status:
         try:
             query = query.filter_by(status=UserStatus(status))

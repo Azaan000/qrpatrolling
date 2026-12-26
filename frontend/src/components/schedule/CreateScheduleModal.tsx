@@ -84,7 +84,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
       const response = await api.get('/admin/guards');
       // The endpoint returns { guards: [...] }
       const list: Guard[] = response.data.guards || [];
-      setGuards(list.filter(g => !g.status || g.status === 'approved'));
+      setGuards(list.filter((g: any) => g.role !== 'admin' && (!g.status || g.status === 'approved')));
     } catch (error) {
       console.error('Failed to fetch guards:', error);
     }

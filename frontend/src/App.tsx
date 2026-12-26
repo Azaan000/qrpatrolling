@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Component, ErrorInfo, lazy, ReactNode, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import { AppShell } from './components/layout/AppShell'
@@ -38,12 +38,58 @@ function PageFallback() {
   )
 }
 
+class AppErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('App render error:', error, info)
+    const msg = error?.message || ''
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('Loading chunk')
+    if (isChunkError && !sessionStorage.getItem('chunk_reload_attempted')) {
+      sessionStorage.setItem('chunk_reload_attempted', '1')
+      window.location.reload()
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-dvh bg-page px-4 text-center">
+          <h2 className="text-xl font-bold text-slate-50 mb-2">Something went wrong</h2>
+          <p className="text-slate-400 text-sm mb-5">
+            A page update or network hiccup interrupted loading.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="btn btn-primary px-6 py-2.5"
+          >
+            Reload App
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 function App() {
 
   return (
-    <Suspense fallback={<PageFallback />}>
-      <ToastContainer />
-      <Routes>
+    <AppErrorBoundary>
+      <Suspense fallback={<PageFallback />}>
+        <ToastContainer />
+        <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/admin/register" element={<AdminRegister />} />
@@ -75,6 +121,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
+    </AppErrorBoundary>
   )
 }
 
