@@ -77,7 +77,7 @@ export default function AdminDashboard() {
       return list.filter((s: any) => {
         if (s.scheduled_date === todayStr) return true
         const isOvernight = s.start_time && s.end_time && s.end_time <= s.start_time
-        return s.scheduled_date === yesterdayStr && (isOvernight || s.status === 'in_progress')
+        return s.scheduled_date === yesterdayStr && s.status !== 'completed' && (isOvernight || s.status === 'in_progress')
       })
     },
     retry: false,
@@ -93,12 +93,32 @@ export default function AdminDashboard() {
     (sum: number, s: any) => sum + (s.expected_rounds || s.rounds_per_shift || 1),
     0
   )
-  const completedRoundsToday = (recentRounds || []).filter((r: any) => {
-    if (r.status !== 'complete') return false
-    const ts = r.closed_at || r.started_at || r.scheduled_for
-    if (!ts) return false
-    return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
-  }).length
+  const completedRoundsToday = todaySchedules.length > 0
+    ? todaySchedules.reduce((sum: number, s: any) => {
+        const expected = s.expected_rounds || s.rounds_per_shift || 1
+        if (s.status === 'completed') return sum + expected
+        if (!s.scheduled_date || !s.start_time || !s.end_time) return sum
+        const startLocal = new Date(`${s.scheduled_date}T${s.start_time}:00`)
+        const endLocal = new Date(`${s.scheduled_date}T${s.end_time}:00`)
+        if (endLocal <= startLocal) endLocal.setDate(endLocal.getDate() + 1)
+        const winStart = startLocal.getTime() - 15 * 60 * 1000
+        const winEnd = endLocal.getTime() + 60 * 60 * 1000
+        const matched = (recentRounds || []).filter((r: any) => {
+          if (r.status !== 'complete') return false
+          if (r.assigned_guard_id !== s.guard_id && r.actual_guard_id !== s.guard_id) return false
+          const ts = r.scheduled_for || r.started_at || r.closed_at
+          if (!ts) return false
+          const t = new Date(toUtcIso(ts)).getTime()
+          return t >= winStart && t <= winEnd
+        }).length
+        return sum + Math.min(expected, matched)
+      }, 0)
+    : (recentRounds || []).filter((r: any) => {
+        if (r.status !== 'complete') return false
+        const ts = r.closed_at || r.started_at || r.scheduled_for
+        if (!ts) return false
+        return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
+      }).length
 
   const { data: selectedRoundDetails, isFetching: loadingRoundDetails } = useQuery({
     queryKey: ['roundDetails', selectedRoundId],

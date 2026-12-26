@@ -142,6 +142,14 @@ def sync_schedule_completion(site_id: int, guard_id: Optional[int] = None) -> in
             sched.status = ScheduleStatus.completed
             if not sched.actual_end_time:
                 sched.actual_end_time = now
+            # Remove any remaining unstarted rounds for this completed shift so
+            # background jobs don't re-open a patrol window later.
+            Round.query.filter(
+                Round.site_id == site_id,
+                Round.assigned_guard_id == sched.guard_id,
+                Round.scheduled_for.in_(utc_times),
+                Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
+            ).delete(synchronize_session=False)
             updated += 1
 
     return updated

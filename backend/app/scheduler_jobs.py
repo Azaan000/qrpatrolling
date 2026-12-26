@@ -31,6 +31,42 @@ def job_open_windows():
             ).all()
 
             for round_obj in scheduled_rounds:
+                # Skip/clean up if the covering schedule is already completed or cancelled
+                if round_obj.assigned_guard_id and round_obj.scheduled_for:
+                    from app.models.schedule import Schedule, ScheduleStatus
+                    from app.schedules.round_generator import compute_shift_round_times
+                    import pytz
+
+                    site = db.session.get(Site, round_obj.site_id)
+                    tz = pytz.timezone(site.timezone if site and site.timezone else "Asia/Karachi")
+                    cand_schedules = Schedule.query.filter(
+                        Schedule.site_id == round_obj.site_id,
+                        Schedule.guard_id == round_obj.assigned_guard_id,
+                        Schedule.status.in_([ScheduleStatus.completed, ScheduleStatus.cancelled]),
+                    ).all()
+                    belongs_to_closed_shift = False
+                    for sched in cand_schedules:
+                        if not (sched.scheduled_date and sched.start_time and sched.end_time):
+                            continue
+                        local_times = compute_shift_round_times(
+                            sched.scheduled_date,
+                            sched.start_time,
+                            sched.end_time,
+                            sched.effective_rounds_per_shift(),
+                            sched.effective_round_interval_minutes(),
+                        )
+                        utc_times = [
+                            tz.localize(dt).astimezone(pytz.utc).replace(tzinfo=None)
+                            for dt in local_times
+                        ]
+                        if round_obj.scheduled_for in utc_times:
+                            belongs_to_closed_shift = True
+                            break
+                    if belongs_to_closed_shift:
+                        db.session.delete(round_obj)
+                        logger.info(f"Removed stale scheduled round {round_obj.id} for completed/cancelled shift")
+                        continue
+
                 round_obj.status = RoundStatus.open
                 logger.info(f"Opened round {round_obj.id} for guard {round_obj.assigned_guard_id}")
 

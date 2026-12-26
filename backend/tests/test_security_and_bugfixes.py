@@ -112,3 +112,93 @@ def test_demo_simulate_round_works(client, seed_site, seed_admin, seed_guard, se
     assert resp.status_code == 201, resp.get_json()
     assert resp.get_json()["success"] is True
     assert resp.get_json()["checkpoints_scanned"] == len(seed_checkpoints)
+
+
+def test_completed_schedule_cleans_leftover_rounds_and_does_not_reopen(app, seed_site, seed_guard):
+    from datetime import datetime, date, time, timedelta
+    import pytz
+    from app.extensions import db
+    from app.models.schedule import Schedule, ScheduleStatus
+    from app.models.round import Round, RoundStatus
+    from app.schedules.round_generator import ensure_rounds_for_schedule, sync_schedule_completion
+    import app.scheduler_jobs as scheduler_jobs
+
+    with app.app_context():
+        tz = pytz.timezone("Asia/Karachi")
+        now_utc = datetime.utcnow()
+        now_local = pytz.utc.localize(now_utc).astimezone(tz)
+        sched_date = now_local.date()
+        start_dt = (now_local - timedelta(hours=1)).replace(second=0, microsecond=0)
+        end_dt = (now_local + timedelta(hours=3)).replace(second=0, microsecond=0)
+        if end_dt.date() != sched_date:
+            sched_date = start_dt.date()
+
+        sched = Schedule(
+            site_id=seed_site.id,
+            guard_id=seed_guard.id,
+            scheduled_date=sched_date,
+            start_time=time(start_dt.hour, start_dt.minute),
+            end_time=time(end_dt.hour, end_dt.minute),
+            rounds_per_shift=2,
+            status=ScheduleStatus.scheduled,
+        )
+        db.session.add(sched)
+        db.session.flush()
+        ensure_rounds_for_schedule(sched)
+        db.session.commit()
+
+        rounds = Round.query.filter_by(site_id=seed_site.id, assigned_guard_id=seed_guard.id).all()
+        assert len(rounds) == 2
+        second_round_scheduled_for = rounds[1].scheduled_for
+
+        # Guard completes 2 manual rounds early within the shift window
+        for idx in range(2):
+            t_start = now_utc - timedelta(minutes=20 - idx * 5)
+            db.session.add(Round(
+                site_id=seed_site.id,
+                assigned_guard_id=seed_guard.id,
+                actual_guard_id=seed_guard.id,
+                scheduled_for=t_start,
+                window_opens=t_start,
+                must_start_by=t_start + timedelta(minutes=15),
+                due_by=t_start + timedelta(minutes=20),
+                started_at=t_start,
+                closed_at=now_utc - timedelta(minutes=18 - idx * 5),
+                status=RoundStatus.complete,
+            ))
+        db.session.commit()
+
+        updated = sync_schedule_completion(seed_site.id, seed_guard.id)
+        db.session.commit()
+        assert updated == 1
+
+        db.session.refresh(sched)
+        assert sched.status == ScheduleStatus.completed
+
+        # Leftover scheduled/open rounds for that completed shift must be cleaned up
+        leftover = Round.query.filter(
+            Round.site_id == seed_site.id,
+            Round.assigned_guard_id == seed_guard.id,
+            Round.status.in_([RoundStatus.scheduled, RoundStatus.open]),
+        ).all()
+        assert leftover == []
+
+        # Even if a stale scheduled round somehow exists for a completed schedule,
+        # job_open_windows must remove it rather than opening a random patrol.
+        stale = Round(
+            site_id=seed_site.id,
+            assigned_guard_id=seed_guard.id,
+            scheduled_for=second_round_scheduled_for,
+            window_opens=now_utc - timedelta(minutes=1),
+            must_start_by=now_utc + timedelta(minutes=14),
+            due_by=now_utc + timedelta(minutes=20),
+            status=RoundStatus.scheduled,
+        )
+        db.session.add(stale)
+        db.session.commit()
+        stale_id = stale.id
+
+        scheduler_jobs._flask_app = app
+        scheduler_jobs.job_open_windows()
+        db.session.expire_all()
+        assert db.session.get(Round, stale_id) is None
