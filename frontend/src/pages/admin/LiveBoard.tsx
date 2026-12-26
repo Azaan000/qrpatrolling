@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi } from '../../api/rounds'
 import { adminApi } from '../../api/admin'
@@ -80,6 +80,15 @@ export default function LiveBoard() {
     // Removed polling - using SSE
   })
 
+  // Auto-select an active in-progress round when none is selected
+  useEffect(() => {
+    if (selectedRoundId !== null) return
+    const inProgress = activeRounds.find((r: any) => r.status === 'in_progress')
+    if (inProgress) {
+      setSelectedRoundId(inProgress.id)
+    }
+  }, [activeRounds, selectedRoundId])
+
   // Connect to SSE for real-time updates
   const { isConnected: connected } = useSSE({
     onEvent: (event) => {
@@ -91,6 +100,9 @@ export default function LiveBoard() {
         queryClient.invalidateQueries({ queryKey: ['activeRounds'] })
         queryClient.invalidateQueries({ queryKey: ['allRounds'] })
         queryClient.invalidateQueries({ queryKey: ['guards'] })
+        if (event.data?.round?.id && selectedRoundId === null) {
+          setSelectedRoundId(event.data.round.id)
+        }
       }
 
       if (event.type === 'scan' || event.type === 'scan_recorded' || event.type === 'checkpoint_scanned') {
@@ -236,11 +248,13 @@ export default function LiveBoard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {todaySchedules.map((sched: any) => {
                 const expected = sched.expected_rounds || sched.rounds_per_shift || 1
-                const guardRounds = allRounds.filter(
-                  (r: any) =>
-                    (r.assigned_guard?.id === sched.guard_id || r.actual_guard?.id === sched.guard_id) &&
-                    (r.scheduled_for || r.started_at || '').slice(0, 10) === todayStr
-                )
+                const guardRounds = allRounds.filter((r: any) => {
+                  const matchesGuard =
+                    r.assigned_guard?.id === sched.guard_id || r.actual_guard?.id === sched.guard_id
+                  if (!matchesGuard) return false
+                  const d = parseUtcDate(r.closed_at || r.started_at || r.scheduled_for)
+                  return d ? toLocalDateStr(d) === todayStr : false
+                })
                 const completed = guardRounds.filter((r: any) => r.status === 'complete').length
                 const nowHm = new Date().toTimeString().slice(0, 5)
                 const nextTime = (sched.expected_round_times || []).find((t: string) => t >= nowHm)
@@ -346,28 +360,54 @@ export default function LiveBoard() {
             </div>
 
             {/* Floor Map for Selected Round */}
-            <div className="mb-4">
-              <h3 className="text-xl font-bold text-white mb-3 flex items-center">
-                <svg className="w-6 h-6 mr-2 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                </svg>
-                Floor Map
-              </h3>
-              <FloorMap
-                checkpoints={checkpoints.map(cp => ({
-                  ...cp,
-                  x: 0,
-                  y: 0,
-                  sequence: cp.sequence || cp.id
-                }))}
-                scans={(selectedRoundDetails.scans || []).map((scan: any) => ({
-                  ...scan,
-                  timestamp: scan.server_time || scan.client_time || scan.timestamp
-                }))}
-                showRoute={true}
-                interactive={true}
-              />
-            </div>
+            {(() => {
+              const validScans = (selectedRoundDetails.scans || []).filter((s: any) => s.valid !== false)
+              const scannedIds = new Set(validScans.map((s: any) => s.checkpoint_id))
+              const orderedCps = [...checkpoints].sort(
+                (a: any, b: any) => (a.sequence || a.id) - (b.sequence || b.id)
+              )
+              const nextCp =
+                selectedRoundDetails.status === 'in_progress'
+                  ? orderedCps.find((cp: any) => !scannedIds.has(cp.id))
+                  : undefined
+              const missedIds =
+                selectedRoundDetails.status === 'incomplete' || selectedRoundDetails.status === 'missed'
+                  ? orderedCps.filter((cp: any) => !scannedIds.has(cp.id)).map((cp: any) => cp.id)
+                  : []
+              return (
+                <div className="mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-xl font-bold text-white flex items-center">
+                      <svg className="w-6 h-6 mr-2 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                      </svg>
+                      Floor Map
+                    </h3>
+                    {nextCp && (
+                      <span className="text-xs font-semibold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        Next Checkpoint: #{nextCp.sequence || nextCp.id} {nextCp.name}
+                      </span>
+                    )}
+                  </div>
+                  <FloorMap
+                    checkpoints={orderedCps.map((cp: any) => ({
+                      ...cp,
+                      x: 0,
+                      y: 0,
+                      sequence: cp.sequence || cp.id,
+                    }))}
+                    scans={validScans.map((scan: any) => ({
+                      ...scan,
+                      timestamp: scan.server_time || scan.client_time || scan.timestamp,
+                    }))}
+                    currentCheckpointId={nextCp?.id}
+                    missedCheckpointIds={missedIds}
+                    showRoute={true}
+                    interactive={true}
+                  />
+                </div>
+              )
+            })()}
 
             {/* Guard Details Card - For Completed Patrols */}
             {selectedRoundDetails.status === 'complete' && (selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard) && (
