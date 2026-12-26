@@ -133,6 +133,7 @@ def sync_schedule_completion(site_id: int, guard_id: Optional[int] = None) -> in
             (
                 Round.scheduled_for.in_(utc_times)
                 | ((Round.started_at >= start_utc - timedelta(minutes=15)) & (Round.started_at <= end_utc + timedelta(hours=1)))
+                | ((Round.closed_at >= start_utc - timedelta(minutes=15)) & (Round.closed_at <= end_utc + timedelta(hours=1)))
             ),
         ).count()
 

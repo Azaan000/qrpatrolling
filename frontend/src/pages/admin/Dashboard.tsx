@@ -48,7 +48,7 @@ export default function AdminDashboard() {
 
   const { data: recentRounds } = useQuery({
     queryKey: ['recentRounds'],
-    queryFn: () => roundsApi.getRoundHistory(10),
+    queryFn: () => roundsApi.getRoundHistory(50),
     retry: false,
     enabled: !!user,
   })
@@ -223,9 +223,20 @@ export default function AdminDashboard() {
                 <p className="text-5xl font-bold text-white mb-2">
                   {completedRoundsToday} <span className="text-2xl text-slate-400">/ {expectedRoundsToday}</span>
                 </p>
-                <p className="text-xs text-slate-400">
-                  {todaySchedules.length} shift{todaySchedules.length !== 1 ? 's' : ''} scheduled
-                </p>
+                {(() => {
+                  const completedShifts = todaySchedules.filter((s: any) => s.status === 'completed').length
+                  const allDone =
+                    todaySchedules.length > 0 &&
+                    (completedShifts === todaySchedules.length ||
+                      (expectedRoundsToday > 0 && completedRoundsToday >= expectedRoundsToday))
+                  return (
+                    <p className={`text-xs ${allDone ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
+                      {allDone
+                        ? `${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`
+                        : `${completedShifts}/${todaySchedules.length} shift${todaySchedules.length !== 1 ? 's' : ''} completed`}
+                    </p>
+                  )
+                })()}
               </div>
               <div className="p-4 bg-cyan-500/20 rounded-2xl border border-cyan-500/30 group-hover:border-cyan-400 transition-all">
                 <svg className="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
