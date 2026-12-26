@@ -9,6 +9,7 @@ from app.models.checkpoint import Checkpoint
 from app.models.round import Round, RoundStatus
 from app.models.scan import Scan
 from app.models.roster import Roster
+from app.models.schedule import Schedule, ScheduleStatus
 from app.qr import verify_checkpoint_token
 
 
@@ -150,8 +151,16 @@ def validate_scan(
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 def _guard_on_active_roster(guard: User) -> bool:
-    """Check if guard is on any shift roster."""
-    return Roster.query.filter_by(user_id=guard.id).count() > 0
+    """Check if guard is on any shift roster or has a non-cancelled shift schedule."""
+    if Roster.query.filter_by(user_id=guard.id).count() > 0:
+        return True
+    return (
+        Schedule.query.filter(
+            Schedule.guard_id == guard.id,
+            Schedule.status != ScheduleStatus.cancelled,
+        ).count()
+        > 0
+    )
 
 
 def _get_active_round(guard: User) -> Optional[Round]:

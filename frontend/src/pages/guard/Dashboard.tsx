@@ -8,24 +8,68 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { toast } from '../../components/ui/Toast'
 
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="card mb-6 text-center">
+      <div className="text-5xl font-bold text-slate-50 mb-2 font-mono">
+        {now.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })}
+      </div>
+      <div className="text-sm text-slate-400 font-medium">
+        {now.toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        })}
+      </div>
+    </div>
+  )
+}
+
+function WindowCountdown({ targetIso }: { targetIso: string }) {
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const normalized = targetIso.endsWith('Z') || targetIso.includes('+') ? targetIso : `${targetIso}Z`
+  const diffSec = Math.floor((new Date(normalized).getTime() - nowMs) / 1000)
+  let label = 'Closing soon'
+  if (diffSec > 0) {
+    const mins = Math.floor(diffSec / 60)
+    const secs = diffSec % 60
+    label = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  }
+
+  return (
+    <div className="text-right">
+      <div className="text-xs text-slate-400 uppercase tracking-wide">Window Closes In</div>
+      <div className="text-2xl font-bold font-mono text-amber-300">{label}</div>
+    </div>
+  )
+}
+
 export default function GuardDashboard() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [currentTime, setCurrentTime] = useState(new Date())
   const [showSosConfirm, setShowSosConfirm] = useState(false)
   const [showIncidentDialog, setShowIncidentDialog] = useState(false)
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
 
   const { data: roundStatus, refetch: refetchRoundStatus } = useQuery({
     queryKey: ['activeRound'],
     queryFn: roundsApi.getCurrentRound,
-    refetchInterval: 5000
+    refetchInterval: 20000
   })
 
   const { data: history } = useQuery({
@@ -88,16 +132,6 @@ export default function GuardDashboard() {
   const hasOpenRound = roundStatus?.round && roundStatus.round.status === 'open'
   const pendingOfflineCount = scanQueue.getQueueCount()
 
-  const formatCountdown = (targetIso?: string | null) => {
-    if (!targetIso) return null
-    const normalized = targetIso.endsWith('Z') || targetIso.includes('+') ? targetIso : `${targetIso}Z`
-    const diffSec = Math.floor((new Date(normalized).getTime() - currentTime.getTime()) / 1000)
-    if (diffSec <= 0) return 'Closing soon'
-    const mins = Math.floor(diffSec / 60)
-    const secs = diffSec % 60
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-  }
-
   const handleStartPatrol = () => {
     startRoundMutation.mutate()
   }
@@ -128,23 +162,7 @@ export default function GuardDashboard() {
           </button>
         </div>
         {/* Current Time */}
-        <div className="card  mb-6 text-center">
-          <div className="text-5xl font-bold text-slate-50 mb-2 font-mono">
-            {currentTime.toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit'
-            })}
-          </div>
-          <div className="text-sm text-slate-400 font-medium">
-            {currentTime.toLocaleDateString('en-US', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric'
-            })}
-          </div>
-        </div>
+        <LiveClock />
 
         {/* Pending Offline Sync Notice */}
         {pendingOfflineCount > 0 && (
@@ -171,12 +189,7 @@ export default function GuardDashboard() {
                 </p>
               </div>
               {roundStatus.round.must_start_by && (
-                <div className="text-right">
-                  <div className="text-xs text-slate-400 uppercase tracking-wide">Window Closes In</div>
-                  <div className="text-2xl font-bold font-mono text-amber-300">
-                    {formatCountdown(roundStatus.round.must_start_by)}
-                  </div>
-                </div>
+                <WindowCountdown targetIso={roundStatus.round.must_start_by} />
               )}
             </div>
             <button

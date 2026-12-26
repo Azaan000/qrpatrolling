@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta
 from typing import List, Optional
+import pytz
 from app.extensions import db
 from app.models.round import Round, RoundStatus
+from app.models.site import Site
 
 
 def compute_shift_round_times(
@@ -39,6 +41,10 @@ def compute_shift_round_times(
 
 def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: int = 20) -> int:
     """Create any missing Round rows for a Schedule based on its round count/interval."""
+    site = Site.query.get(schedule.site_id)
+    tz_name = site.timezone if site and site.timezone else "Asia/Karachi"
+    tz = pytz.timezone(tz_name)
+
     round_times = compute_shift_round_times(
         schedule.scheduled_date,
         schedule.start_time,
@@ -47,8 +53,10 @@ def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: 
         schedule.effective_round_interval_minutes(),
     )
 
+    now = datetime.utcnow()
     created = 0
-    for scheduled_for in round_times:
+    for local_dt in round_times:
+        scheduled_for = tz.localize(local_dt).astimezone(pytz.utc).replace(tzinfo=None)
         existing = Round.query.filter(
             Round.site_id == schedule.site_id,
             Round.assigned_guard_id == schedule.guard_id,
@@ -57,15 +65,22 @@ def ensure_rounds_for_schedule(schedule, window_minutes: int = 15, due_minutes: 
         if existing:
             continue
 
+        must_start_by = scheduled_for + timedelta(minutes=window_minutes)
+        initial_status = (
+            RoundStatus.open
+            if scheduled_for <= now <= must_start_by
+            else RoundStatus.scheduled
+        )
+
         new_round = Round(
             site_id=schedule.site_id,
             assigned_guard_id=schedule.guard_id,
             route_id=schedule.route_id,
             scheduled_for=scheduled_for,
             window_opens=scheduled_for,
-            must_start_by=scheduled_for + timedelta(minutes=window_minutes),
+            must_start_by=must_start_by,
             due_by=scheduled_for + timedelta(minutes=due_minutes),
-            status=RoundStatus.scheduled,
+            status=initial_status,
         )
         db.session.add(new_round)
         created += 1

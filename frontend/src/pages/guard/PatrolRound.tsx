@@ -67,6 +67,42 @@ function playPatrolSound(kind: PatrolSoundKind) {
   }
 }
 
+function WalkTimeBadge({ minWalk, lastTimeStr }: { minWalk: number; lastTimeStr: string }) {
+  const normalized = lastTimeStr.endsWith('Z') || lastTimeStr.includes('+') ? lastTimeStr : `${lastTimeStr}Z`
+  const targetMs = new Date(normalized).getTime() + minWalk * 1000
+  const [remainingSec, setRemainingSec] = useState(() =>
+    Math.max(0, Math.ceil((targetMs - Date.now()) / 1000))
+  )
+
+  useEffect(() => {
+    const update = () => Math.max(0, Math.ceil((targetMs - Date.now()) / 1000))
+    const initial = update()
+    setRemainingSec(initial)
+    if (initial <= 0) return
+
+    const timer = window.setInterval(() => {
+      const next = update()
+      setRemainingSec(next)
+      if (next <= 0) {
+        window.clearInterval(timer)
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [targetMs])
+
+  return (
+    <div className={`mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg inline-block ${
+      remainingSec > 0
+        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+    }`}>
+      {remainingSec > 0
+        ? `Min walk time: ready in ${remainingSec}s`
+        : 'Walk time satisfied — ready to scan'}
+    </div>
+  )
+}
+
 export default function PatrolRound() {
   const { roundId } = useParams<{ roundId: string }>()
   const navigate = useNavigate()
@@ -87,7 +123,6 @@ export default function PatrolRound() {
     title: string
     subtitle?: string
   } | null>(null)
-  const [nowMs, setNowMs] = useState(() => Date.now())
 
   const { data: roundStatus, refetch, isError } = useQuery({
     queryKey: ['roundStatus', roundId],
@@ -251,11 +286,6 @@ export default function PatrolRound() {
       window.removeEventListener('offline', handleOffline)
     }
   }, [syncOfflineQueue])
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNowMs(Date.now()), 1000)
-    return () => window.clearInterval(t)
-  }, [])
 
   useEffect(() => {
     if (!scanBanner) return
@@ -570,20 +600,7 @@ export default function PatrolRound() {
                   const lastScan = scans[scans.length - 1]
                   const lastTimeStr = lastScan.server_time || lastScan.client_time || lastScan.timestamp
                   if (!lastTimeStr) return null
-                  const normalized = lastTimeStr.endsWith('Z') || lastTimeStr.includes('+') ? lastTimeStr : `${lastTimeStr}Z`
-                  const elapsedSec = Math.floor((nowMs - new Date(normalized).getTime()) / 1000)
-                  const remainingSec = Math.max(0, minWalk - elapsedSec)
-                  return (
-                    <div className={`mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg inline-block ${
-                      remainingSec > 0
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    }`}>
-                      {remainingSec > 0
-                        ? `Min walk time: ready in ${remainingSec}s`
-                        : 'Walk time satisfied — ready to scan'}
-                    </div>
-                  )
+                  return <WalkTimeBadge minWalk={minWalk} lastTimeStr={lastTimeStr} />
                 })()}
               </div>
             </div>
