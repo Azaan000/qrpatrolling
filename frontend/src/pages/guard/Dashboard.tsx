@@ -96,7 +96,7 @@ export default function GuardDashboard() {
       return list.filter((s: any) => {
         if (s.scheduled_date === todayStr) return true
         const isOvernight = s.start_time && s.end_time && s.end_time <= s.start_time
-        return s.scheduled_date === yesterdayStr && (isOvernight || s.status === 'in_progress')
+        return s.scheduled_date === yesterdayStr && s.status !== 'completed' && (isOvernight || s.status === 'in_progress')
       })
     },
     retry: false,

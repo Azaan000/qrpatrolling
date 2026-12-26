@@ -46,10 +46,17 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Prevent expensive SVG blur filters & sticky hover shadows on touch/Android WebView */
+/* Prevent expensive SVG blur filters, modal backdrop blurs, infinite pulse repaints & sticky hover shadows on touch/Android WebView */
 @media (pointer: coarse) {
   svg [filter] {
     filter: none !important;
+  }
+  .backdrop-blur-sm {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .animate-pulse {
+    animation: none !important;
   }
   .stat-card:hover {
     box-shadow: none !important;

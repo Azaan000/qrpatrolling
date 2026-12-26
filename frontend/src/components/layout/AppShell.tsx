@@ -284,7 +284,7 @@ export function AppShell({ children, role }: AppShellProps) {
 
   // Admin layout: sidebar navigation
   return (
-    <div className="h-dvh overflow-hidden bg-page flex">
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden bg-page flex">
       {/* Sidebar - desktop */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:h-full bg-card border-r border-border shrink-0">
         <div className="p-6 border-b border-border flex items-start justify-between gap-2">

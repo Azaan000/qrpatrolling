@@ -13,6 +13,7 @@ export default function AdminDashboard() {
   const { user, logout } = useAuth()
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null)
   const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null)
+  const [showMobileMap, setShowMobileMap] = useState(false)
   const mapSectionRef = useRef<HTMLDivElement>(null)
 
   const { data: guards, error: guardsError } = useQuery({
@@ -287,19 +288,29 @@ export default function AdminDashboard() {
                 )}
               </div>
             </div>
-            <FloorMap
-              checkpoints={sortedCheckpoints.map(cp => ({
-                ...cp,
-                x: cp.x ?? 0,
-                y: cp.y ?? 0,
-                sequence: cp.sequence || cp.id
-              }))}
-              scans={validScans}
-              currentCheckpointId={currentCheckpointId}
-              missedCheckpointIds={missedCheckpointIds}
-              showRoute={true}
-              interactive={true}
-            />
+            <button
+              type="button"
+              onClick={() => setShowMobileMap(v => !v)}
+              className="lg:hidden w-full btn btn-secondary text-sm py-2.5 mb-3 flex items-center justify-between"
+            >
+              <span>{showMobileMap ? 'Hide Floor Map' : 'Show Floor Map'}</span>
+              <span className="text-xs text-slate-400">{showMobileMap ? '▲' : '▼'}</span>
+            </button>
+            <div className={showMobileMap ? 'block' : 'hidden lg:block'}>
+              <FloorMap
+                checkpoints={sortedCheckpoints.map(cp => ({
+                  ...cp,
+                  x: cp.x ?? 0,
+                  y: cp.y ?? 0,
+                  sequence: cp.sequence || cp.id
+                }))}
+                scans={validScans}
+                currentCheckpointId={currentCheckpointId}
+                missedCheckpointIds={missedCheckpointIds}
+                showRoute={true}
+                interactive={true}
+              />
+            </div>
 
             {/* Selected Round Info Panel */}
             {selectedRoundId && (

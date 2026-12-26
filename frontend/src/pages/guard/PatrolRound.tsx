@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { roundsApi, checkpointsApi, Checkpoint } from '../../api/rounds'
 import QRScannerFullscreen from '../../components/QRScannerFullscreen'
-import FloorMap from '../../components/FloorMap'
+const FloorMap = lazy(() => import('../../components/FloorMap'))
 import ConfirmDialog from '../../components/ConfirmDialog'
 import IncidentReportDialog from '../../components/IncidentReportDialog'
 import { toast } from '../../components/ui/Toast'
@@ -785,23 +785,25 @@ export default function PatrolRound() {
             </button>
             {showFloorMap && (
               <div className="card mt-2">
-                <FloorMap
-                  checkpoints={allCheckpoints.map(cp => ({
-                    ...cp,
-                    x: 0,
-                    y: 0,
-                    sequence: cp.sequence || cp.id
-                  }))}
-                  scans={scans.map(s => ({
-                    checkpoint_id: s.checkpoint_id,
-                    timestamp: s.server_time || s.client_time || s.timestamp || new Date().toISOString()
-                  }))}
-                  currentCheckpointId={next_checkpoint?.id}
-                  missedCheckpointIds={missed_checkpoints.map(cp => cp.id)}
-                  guardPosition={guardPosition}
-                  showRoute={true}
-                  interactive={true}
-                />
+                <Suspense fallback={<div className="py-6 text-center text-sm text-slate-400">Loading floor map...</div>}>
+                  <FloorMap
+                    checkpoints={allCheckpoints.map(cp => ({
+                      ...cp,
+                      x: 0,
+                      y: 0,
+                      sequence: cp.sequence || cp.id
+                    }))}
+                    scans={scans.map(s => ({
+                      checkpoint_id: s.checkpoint_id,
+                      timestamp: s.server_time || s.client_time || s.timestamp || new Date().toISOString()
+                    }))}
+                    currentCheckpointId={next_checkpoint?.id}
+                    missedCheckpointIds={missed_checkpoints.map(cp => cp.id)}
+                    guardPosition={guardPosition}
+                    showRoute={true}
+                    interactive={true}
+                  />
+                </Suspense>
               </div>
             )}
           </div>
