@@ -137,7 +137,7 @@ def sync_schedule_completion(site_id: int, guard_id: Optional[int] = None) -> in
             ),
         ).count()
 
-        required = max(len(utc_times), sched.effective_rounds_per_shift())
+        required = len(utc_times)
         if completed_count >= required:
             sched.status = ScheduleStatus.completed
             if not sched.actual_end_time:

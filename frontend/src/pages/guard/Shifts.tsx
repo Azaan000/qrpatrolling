@@ -1,11 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '../../api/client'
 import { checkpointsApi, roundsApi } from '../../api/rounds'
+import { parseUtcDate } from '../../utils/dateTime'
+
+function toLocalDateStr(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
 
 export default function GuardShifts() {
   const today = new Date()
-  const todayStr = today.toISOString().slice(0, 10)
-  const nextWeek = new Date(today.getTime() + 7 * 86400000).toISOString().slice(0, 10)
+  const todayStr = toLocalDateStr(today)
+  const nextWeek = toLocalDateStr(new Date(today.getTime() + 7 * 86400000))
 
   const { data: schedules = [], isLoading: loadingSchedules } = useQuery({
     queryKey: ['guardShiftsWeek', todayStr, nextWeek],
@@ -54,12 +62,22 @@ export default function GuardShifts() {
             <div className="space-y-3">
               {schedules.map((sched: any) => {
                 const expected = sched.expected_rounds || sched.rounds_per_shift || 1
-                const completedForDay = history.filter(
-                  (r: any) =>
-                    r.status === 'complete' &&
-                    (r.started_at || r.scheduled_for || '').slice(0, 10) === sched.scheduled_date
-                ).length
+                const shiftStart = new Date(`${sched.scheduled_date}T${sched.start_time}:00`)
+                const shiftEnd = new Date(`${sched.scheduled_date}T${sched.end_time}:00`)
+                if (shiftEnd <= shiftStart) {
+                  shiftEnd.setDate(shiftEnd.getDate() + 1)
+                }
+                const winStart = shiftStart.getTime() - 15 * 60 * 1000
+                const winEnd = shiftEnd.getTime() + 60 * 60 * 1000
+                const completedForShift = history.filter((r: any) => {
+                  if (r.status !== 'complete') return false
+                  const d = parseUtcDate(r.scheduled_for || r.started_at || r.closed_at)
+                  if (!d) return false
+                  const t = d.getTime()
+                  return t >= winStart && t <= winEnd
+                }).length
                 const isToday = sched.scheduled_date === todayStr
+                const isDone = sched.status === 'completed' || completedForShift >= expected
                 return (
                   <div
                     key={sched.id}
@@ -85,7 +103,7 @@ export default function GuardShifts() {
                         <div className="text-sm text-slate-300 mt-0.5">
                           {sched.start_time} – {sched.end_time}
                           <span className="text-cyan-300 ml-2">
-                            · {isToday ? `${completedForDay} / ${expected}` : `${expected}`} round{expected > 1 ? 's' : ''}
+                            · {isToday || isDone ? `${completedForShift} / ${expected}` : `${expected}`} round{expected > 1 ? 's' : ''}
                           </span>
                           {sched.round_interval_minutes && (
                             <span className="text-slate-400 ml-1">
@@ -94,7 +112,9 @@ export default function GuardShifts() {
                           )}
                         </div>
                       </div>
-                      <span className="badge badge-primary">{sched.status}</span>
+                      <span className={`badge ${isDone ? 'badge-success' : 'badge-primary'}`}>
+                        {isDone ? 'completed' : sched.status}
+                      </span>
                     </div>
 
                     {sched.notes && (

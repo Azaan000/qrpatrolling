@@ -328,7 +328,15 @@ def job_shift_summaries():
                     Round.scheduled_for < end_dt,
                 ).all()
 
-                expected = sched.effective_rounds_per_shift()
+                from app.schedules.round_generator import compute_shift_round_times
+                expected_times = compute_shift_round_times(
+                    sched.scheduled_date,
+                    sched.start_time,
+                    sched.end_time,
+                    sched.effective_rounds_per_shift(),
+                    sched.effective_round_interval_minutes(),
+                )
+                expected = len(expected_times) if expected_times else sched.effective_rounds_per_shift()
                 completed = sum(1 for r in rounds if r.status == RoundStatus.complete)
                 missed = sum(1 for r in rounds if r.status == RoundStatus.missed)
                 incomplete = sum(1 for r in rounds if r.status == RoundStatus.incomplete)
