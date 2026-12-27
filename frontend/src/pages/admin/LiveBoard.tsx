@@ -298,6 +298,14 @@ export default function LiveBoard() {
                       {!isMissed && missed > 0 && (
                         <span className="text-red-400 font-semibold"> · {missed} missed</span>
                       )}
+                      {sched.guard_phone && (
+                        <>
+                          {' · '}
+                          <a href={`tel:${sched.guard_phone}`} className="text-accent hover:underline font-mono">
+                            {sched.guard_phone}
+                          </a>
+                        </>
+                      )}
                     </p>
                   </div>
                 )
@@ -471,9 +479,16 @@ export default function LiveBoard() {
 
                     <div>
                       <p className="text-xs text-slate-400 mb-1">Phone Number</p>
-                      <p className="text-lg font-semibold text-white">
-                        {(selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.phone || 'N/A'}
-                      </p>
+                      {(() => {
+                        const phone = (selectedRoundDetails.actual_guard || selectedRoundDetails.assigned_guard)?.phone
+                        return phone ? (
+                          <a href={`tel:${phone}`} className="text-lg font-semibold text-accent hover:underline font-mono">
+                            {phone}
+                          </a>
+                        ) : (
+                          <p className="text-lg font-semibold text-white">N/A</p>
+                        )
+                      })()}
                     </div>
 
                     <div>

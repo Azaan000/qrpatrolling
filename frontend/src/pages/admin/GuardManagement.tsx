@@ -86,10 +86,12 @@ export default function GuardManagement() {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     const emailVal = (formData.get('username') as string).trim()
+    const phoneVal = ((formData.get('phone') as string) || '').trim()
     const data: any = {
       username: emailVal,
       email: emailVal,
       name: (formData.get('name') as string).trim(),
+      phone: phoneVal,
     }
 
     if (!editingGuard) {
@@ -140,6 +142,7 @@ export default function GuardManagement() {
         return (
           guard.name.toLowerCase().includes(query) ||
           emailOrUser.includes(query) ||
+          (guard.phone && guard.phone.toLowerCase().includes(query)) ||
           (guard.device_id && guard.device_id.toLowerCase().includes(query)) ||
           (guard.guard_id && guard.guard_id.toLowerCase().includes(query))
         )
@@ -173,6 +176,22 @@ export default function GuardManagement() {
       render: (guard) => (
         <span className="text-slate-300">{guard.email || guard.username || '-'}</span>
       ),
+    },
+    {
+      key: 'phone',
+      label: 'Phone',
+      render: (guard) =>
+        guard.phone ? (
+          <a
+            href={`tel:${guard.phone}`}
+            onClick={(e) => e.stopPropagation()}
+            className="text-accent hover:underline font-mono text-sm"
+          >
+            {guard.phone}
+          </a>
+        ) : (
+          <span className="text-slate-500">-</span>
+        ),
     },
     {
       key: 'device_id',
@@ -393,6 +412,19 @@ export default function GuardManagement() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-sm font-semibold text-accent mb-2">
+                    Phone Number
+                  </label>
+                  <input
+                    name="phone"
+                    type="tel"
+                    defaultValue={editingGuard?.phone || ''}
+                    className="input"
+                    placeholder="e.g., +92 300 1234567"
+                  />
+                </div>
+
                 {!editingGuard && (
                   <div>
                     <label className="block text-sm font-semibold text-accent mb-2">
@@ -452,6 +484,15 @@ export default function GuardManagement() {
                 <div>
                   <p className="font-semibold text-slate-50">{guard.name}</p>
                   <p className="text-sm text-slate-400">{guard.email || guard.username || '-'}</p>
+                  {guard.phone && (
+                    <a
+                      href={`tel:${guard.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-xs font-mono text-accent hover:underline mt-0.5 inline-block"
+                    >
+                      {guard.phone}
+                    </a>
+                  )}
                 </div>
                 <span className="font-mono text-xs text-accent">
                   {guard.guard_id || `GRD-${String(guard.id).padStart(4, '0')}`}

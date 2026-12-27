@@ -70,6 +70,7 @@ class Schedule(db.Model):
             'site_id': self.site_id,
             'guard_id': self.guard_id,
             'guard_name': self.guard.name if self.guard else None,
+            'guard_phone': self.guard.phone if self.guard else None,
             'shift_template_id': self.shift_template_id,
             'shift_template_name': self.shift_template.name if self.shift_template else None,
             'shift_template_color': self.shift_template.color if self.shift_template else '#3B82F6',
