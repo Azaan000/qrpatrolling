@@ -292,3 +292,64 @@ def test_orphan_unassigned_round_deleted_without_alert(app, seed_site):
 
         assert db.session.get(Round, orphan_id) is None
         assert Notification.query.filter_by(round_id=orphan_id, event_type="round_missed").first() is None
+
+
+def test_shift_summary_waits_for_in_progress_round_and_counts_missed(app, seed_site, seed_guard):
+    from datetime import datetime, time, timedelta
+    import pytz
+    from app.extensions import db
+    from app.models.schedule import Schedule, ScheduleStatus
+    from app.models.round import Round, RoundStatus
+    from app.models.notification import Notification
+    import app.scheduler_jobs as scheduler_jobs
+
+    with app.app_context():
+        tz = pytz.timezone("Asia/Karachi")
+        now_utc = datetime.utcnow()
+        now_local = pytz.utc.localize(now_utc).astimezone(tz)
+        # Shift ended 2 minutes ago (e.g. 05:02 - 05:10, now 05:12)
+        start_dt = (now_local - timedelta(minutes=10)).replace(second=0, microsecond=0)
+        end_dt = (now_local - timedelta(minutes=2)).replace(second=0, microsecond=0)
+        sched = Schedule(
+            site_id=seed_site.id,
+            guard_id=seed_guard.id,
+            scheduled_date=start_dt.date(),
+            start_time=time(start_dt.hour, start_dt.minute),
+            end_time=time(end_dt.hour, end_dt.minute),
+            rounds_per_shift=2,
+            status=ScheduleStatus.scheduled,
+        )
+        db.session.add(sched)
+        db.session.flush()
+
+        # Guard started a round 1 min before shift end and is still walking
+        active_round = Round(
+            site_id=seed_site.id,
+            assigned_guard_id=seed_guard.id,
+            actual_guard_id=seed_guard.id,
+            scheduled_for=now_utc - timedelta(minutes=3),
+            window_opens=now_utc - timedelta(minutes=3),
+            must_start_by=now_utc + timedelta(minutes=12),
+            due_by=now_utc + timedelta(minutes=17),
+            started_at=now_utc - timedelta(minutes=3),
+            status=RoundStatus.in_progress,
+        )
+        db.session.add(active_round)
+        db.session.commit()
+
+        scheduler_jobs._flask_app = app
+        # Must NOT send shift summary while round is still in_progress
+        scheduler_jobs.job_shift_summaries()
+        assert Notification.query.filter_by(guard_id=seed_guard.id, event_type="shift_summary").first() is None
+
+        # Guard finishes the round at 05:12
+        active_round.status = RoundStatus.complete
+        active_round.closed_at = now_utc
+        db.session.commit()
+
+        scheduler_jobs.job_shift_summaries()
+        notif = Notification.query.filter_by(guard_id=seed_guard.id, event_type="shift_summary").first()
+        assert notif is not None
+        assert "1/2 complete" in notif.message
+        assert "1 missed" in notif.message
+        assert "0 incomplete" in notif.message

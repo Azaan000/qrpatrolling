@@ -324,10 +324,11 @@ def job_shift_no_show():
 
             now = datetime.utcnow()
             yesterday = (now - timedelta(days=1)).date()
+            tomorrow = (now + timedelta(days=1)).date()
             schedules = Schedule.query.filter(
                 Schedule.status == ScheduleStatus.scheduled,
                 Schedule.scheduled_date >= yesterday,
-                Schedule.scheduled_date <= now.date(),
+                Schedule.scheduled_date <= tomorrow,
             ).all()
 
             for sched in schedules:
@@ -387,11 +388,14 @@ def job_shift_summaries():
 
             now = datetime.utcnow()
             yesterday = (now - timedelta(days=1)).date()
+            tomorrow = (now + timedelta(days=1)).date()
             schedules = Schedule.query.filter(
-                Schedule.status.in_([ScheduleStatus.scheduled, ScheduleStatus.completed]),
+                Schedule.status.in_([ScheduleStatus.scheduled, ScheduleStatus.completed, ScheduleStatus.no_show]),
                 Schedule.scheduled_date >= yesterday,
-                Schedule.scheduled_date <= now.date(),
+                Schedule.scheduled_date <= tomorrow,
             ).all()
+
+            from app.schedules.round_generator import compute_shift_round_times, sync_schedule_completion
 
             for sched in schedules:
                 start_dt, end_dt = _shift_bounds(sched)
@@ -409,12 +413,31 @@ def job_shift_summaries():
 
                 rounds = Round.query.filter(
                     Round.site_id == sched.site_id,
-                    Round.assigned_guard_id == sched.guard_id,
-                    Round.scheduled_for >= start_dt,
-                    Round.scheduled_for < end_dt,
+                    (Round.assigned_guard_id == sched.guard_id) | (Round.actual_guard_id == sched.guard_id),
+                    (
+                        ((Round.scheduled_for >= start_dt - timedelta(minutes=15)) & (Round.scheduled_for < end_dt + timedelta(minutes=15)))
+                        | ((Round.started_at >= start_dt - timedelta(minutes=15)) & (Round.started_at <= end_dt + timedelta(hours=1)))
+                        | ((Round.closed_at >= start_dt - timedelta(minutes=15)) & (Round.closed_at <= end_dt + timedelta(hours=1)))
+                    ),
                 ).all()
 
-                from app.schedules.round_generator import compute_shift_round_times
+                # Wait if the guard is still finishing an in_progress round
+                if any(r.status == RoundStatus.in_progress for r in rounds):
+                    continue
+
+                # Ensure schedule and any leftover unstarted rounds are finalized before summarizing
+                if sync_schedule_completion(sched.site_id, sched.guard_id) > 0:
+                    db.session.commit()
+                    rounds = Round.query.filter(
+                        Round.site_id == sched.site_id,
+                        (Round.assigned_guard_id == sched.guard_id) | (Round.actual_guard_id == sched.guard_id),
+                        (
+                            ((Round.scheduled_for >= start_dt - timedelta(minutes=15)) & (Round.scheduled_for < end_dt + timedelta(minutes=15)))
+                            | ((Round.started_at >= start_dt - timedelta(minutes=15)) & (Round.started_at <= end_dt + timedelta(hours=1)))
+                            | ((Round.closed_at >= start_dt - timedelta(minutes=15)) & (Round.closed_at <= end_dt + timedelta(hours=1)))
+                        ),
+                    ).all()
+
                 expected_times = compute_shift_round_times(
                     sched.scheduled_date,
                     sched.start_time,
@@ -423,14 +446,16 @@ def job_shift_summaries():
                     sched.effective_round_interval_minutes(),
                 )
                 expected = len(expected_times) if expected_times else sched.effective_rounds_per_shift()
-                completed = sum(1 for r in rounds if r.status == RoundStatus.complete)
-                missed = sum(1 for r in rounds if r.status == RoundStatus.missed)
+                completed = min(expected, sum(1 for r in rounds if r.status == RoundStatus.complete))
                 incomplete = sum(1 for r in rounds if r.status == RoundStatus.incomplete)
+                missed = sum(1 for r in rounds if r.status == RoundStatus.missed)
+                unaccounted = max(0, expected - completed - incomplete - missed)
+                missed += unaccounted
 
                 incidents_count = Incident.query.filter(
                     Incident.reported_by == sched.guard_id,
                     Incident.created_at >= start_dt,
-                    Incident.created_at <= end_dt,
+                    Incident.created_at <= end_dt + timedelta(hours=1),
                 ).count()
 
                 guard = db.session.get(User, sched.guard_id)
