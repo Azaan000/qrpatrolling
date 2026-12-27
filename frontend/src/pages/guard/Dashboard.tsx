@@ -109,6 +109,9 @@ export default function GuardDashboard() {
       queryClient.invalidateQueries({ queryKey: ['roundHistory'] })
       refetchRoundStatus()
       navigate(`/guard/patrol/${data.id}`)
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || 'Cannot start patrol round right now')
     }
   })
 
@@ -336,7 +339,7 @@ export default function GuardDashboard() {
         )}
 
         {/* Start New Patrol */}
-        {!hasActiveRound && !hasOpenRound && (
+        {!hasActiveRound && !hasOpenRound && !allTodayCompleted && (
           <div className="card  mb-6 text-center">
             <div className="mb-6">
               <div className="inline-block p-5 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-3xl mb-4 ">

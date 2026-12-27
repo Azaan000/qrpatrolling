@@ -245,12 +245,23 @@ export default function AdminDashboard() {
                   }
                   const completedShifts = todaySchedules.filter((s: any) => s.status === 'completed').length
                   const missedShifts = todaySchedules.filter((s: any) => s.status === 'no_show').length
-                  const missedRoundsToday = (recentRounds || []).filter((r: any) => {
-                    if (r.status !== 'missed') return false
-                    const ts = r.scheduled_for || r.closed_at || r.started_at
-                    if (!ts) return false
-                    return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
-                  }).length
+                  const missedRoundsToday = todaySchedules.reduce((sum: number, s: any) => {
+                    if (s.status === 'completed' || !s.scheduled_date || !s.start_time || !s.end_time) return sum
+                    const startLocal = new Date(`${s.scheduled_date}T${s.start_time}:00`)
+                    const endLocal = new Date(`${s.scheduled_date}T${s.end_time}:00`)
+                    if (endLocal <= startLocal) endLocal.setDate(endLocal.getDate() + 1)
+                    const winStart = startLocal.getTime() - 15 * 60 * 1000
+                    const winEnd = endLocal.getTime() + 60 * 60 * 1000
+                    const matchedMissed = (recentRounds || []).filter((r: any) => {
+                      if (r.status !== 'missed') return false
+                      if (r.assigned_guard_id !== s.guard_id && r.actual_guard_id !== s.guard_id) return false
+                      const ts = r.scheduled_for || r.closed_at || r.started_at
+                      if (!ts) return false
+                      const t = new Date(toUtcIso(ts)).getTime()
+                      return t >= winStart && t <= winEnd
+                    }).length
+                    return sum + matchedMissed
+                  }, 0)
                   const allDone =
                     completedShifts === todaySchedules.length ||
                     (expectedRoundsToday > 0 && completedRoundsToday >= expectedRoundsToday)

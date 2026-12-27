@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from app.extensions import db
@@ -163,6 +163,42 @@ def _guard_on_active_roster(guard: User) -> bool:
     )
 
 
+def guard_shift_all_completed(guard: User) -> bool:
+    """Return True if the guard has schedules for today/active shift and all are already completed."""
+    import pytz
+    from app.models.site import Site
+
+    site = db.session.get(Site, guard.site_id)
+    tz_name = site.timezone if site and site.timezone else "Asia/Karachi"
+    tz = pytz.timezone(tz_name)
+    now_local = pytz.utc.localize(datetime.utcnow()).astimezone(tz)
+    today_local = now_local.date()
+    yesterday_local = today_local - timedelta(days=1)
+
+    candidates = Schedule.query.filter(
+        Schedule.site_id == guard.site_id,
+        Schedule.guard_id == guard.id,
+        Schedule.status != ScheduleStatus.cancelled,
+        Schedule.scheduled_date >= yesterday_local,
+        Schedule.scheduled_date <= today_local,
+    ).all()
+
+    relevant = []
+    for s in candidates:
+        if s.scheduled_date == today_local:
+            relevant.append(s)
+        elif s.scheduled_date == yesterday_local and s.start_time and s.end_time and s.end_time <= s.start_time:
+            if s.status == ScheduleStatus.scheduled:
+                relevant.append(s)
+
+    if not relevant:
+        return False
+    return (
+        any(s.status == ScheduleStatus.completed for s in relevant)
+        and all(s.status != ScheduleStatus.scheduled for s in relevant)
+    )
+
+
 def _get_active_round(guard: User) -> Optional[Round]:
     """Return the guard's current in_progress round, if any."""
     return (Round.query
@@ -181,7 +217,9 @@ def _start_round(guard: User, checkpoint: Checkpoint, server_time: datetime) -> 
                  .order_by(Round.window_opens)
                  .first())
     if round_obj is None:
-        # Allow any open round (takeover)
+        if guard_shift_all_completed(guard):
+            return None
+        # Allow any open round (takeover) only if this guard isn't already done with their shift
         round_obj = (Round.query
                      .filter_by(site_id=guard.site_id, status=RoundStatus.open)
                      .order_by(Round.window_opens)

@@ -353,3 +353,84 @@ def test_shift_summary_waits_for_in_progress_round_and_counts_missed(app, seed_s
         assert "1/2 complete" in notif.message
         assert "1 missed" in notif.message
         assert "0 incomplete" in notif.message
+
+
+def test_completed_guard_cannot_start_extra_round_or_steal_other_guards_round(app, client, seed_site, seed_guard, seed_checkpoints):
+    from datetime import datetime, time, timedelta
+    import pytz
+    from app.extensions import db
+    from app.models.user import User, UserRole, UserStatus
+    from app.models.schedule import Schedule, ScheduleStatus
+    from app.models.round import Round, RoundStatus
+    from app.qr import sign_checkpoint_token
+
+    with app.app_context():
+        guard2 = User(
+            site_id=seed_site.id,
+            name="Guard Two",
+            email="guard2@test.com",
+            role=UserRole.guard,
+            status=UserStatus.approved,
+        )
+        guard2.set_password("Guard1234!")
+        db.session.add(guard2)
+        db.session.flush()
+
+        tz = pytz.timezone("Asia/Karachi")
+        now_utc = datetime.utcnow()
+        now_local = pytz.utc.localize(now_utc).astimezone(tz)
+        sched1 = Schedule(
+            site_id=seed_site.id,
+            guard_id=seed_guard.id,
+            scheduled_date=now_local.date(),
+            start_time=time(now_local.hour, now_local.minute),
+            end_time=time((now_local + timedelta(hours=2)).hour, (now_local + timedelta(hours=2)).minute),
+            rounds_per_shift=1,
+            status=ScheduleStatus.completed,
+        )
+        sched2 = Schedule(
+            site_id=seed_site.id,
+            guard_id=guard2.id,
+            scheduled_date=now_local.date(),
+            start_time=time(now_local.hour, now_local.minute),
+            end_time=time((now_local + timedelta(hours=2)).hour, (now_local + timedelta(hours=2)).minute),
+            rounds_per_shift=1,
+            status=ScheduleStatus.scheduled,
+        )
+        db.session.add_all([sched1, sched2])
+        guard2_open_round = Round(
+            site_id=seed_site.id,
+            assigned_guard_id=guard2.id,
+            scheduled_for=now_utc,
+            window_opens=now_utc - timedelta(minutes=1),
+            must_start_by=now_utc + timedelta(minutes=14),
+            due_by=now_utc + timedelta(minutes=20),
+            status=RoundStatus.open,
+        )
+        db.session.add(guard2_open_round)
+        db.session.commit()
+        guard2_id = guard2.id
+        guard2_round_id = guard2_open_round.id
+
+    token = _login(client, "guard1@test.com", "Guard1234!")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Guard 1 cannot start another round after completing shift
+    start_resp = client.post("/api/rounds/start", headers=headers)
+    assert start_resp.status_code == 400
+
+    # Guard 1 scanning CP1 must NOT steal Guard 2's open round
+    cp1 = seed_checkpoints[0]
+    qr_token, qr_nonce = sign_checkpoint_token(cp1)
+    scan_resp = client.post("/api/rounds/scan", json={
+        "checkpoint_id": cp1.id,
+        "token": qr_token,
+        "nonce": qr_nonce,
+    }, headers=headers)
+    assert scan_resp.status_code in (400, 422)
+    assert scan_resp.get_json().get("valid") is False
+
+    with app.app_context():
+        r2 = db.session.get(Round, guard2_round_id)
+        assert r2.status == RoundStatus.open
+        assert r2.assigned_guard_id == guard2_id

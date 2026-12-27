@@ -360,6 +360,10 @@ def start_round():
     if existing:
         return jsonify({"error": "You already have an active round"}), 400
 
+    from app.rounds.validator import guard_shift_all_completed
+    if guard_shift_all_completed(user):
+        return jsonify({"error": "All scheduled rounds for your shift are already completed"}), 400
+
     # Create new round with proper scheduling window
     now = datetime.utcnow()
     from app.notifications.queue import get_site_round_timing
