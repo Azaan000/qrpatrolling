@@ -434,3 +434,36 @@ def test_completed_guard_cannot_start_extra_round_or_steal_other_guards_round(ap
         r2 = db.session.get(Round, guard2_round_id)
         assert r2.status == RoundStatus.open
         assert r2.assigned_guard_id == guard2_id
+
+
+def test_delete_completed_schedule_requires_force_flag(app, client, seed_site, seed_admin, seed_guard):
+    from datetime import date, time
+    from app.extensions import db
+    from app.models.schedule import Schedule, ScheduleStatus
+
+    with app.app_context():
+        sched = Schedule(
+            site_id=seed_site.id,
+            guard_id=seed_guard.id,
+            scheduled_date=date(2026, 12, 27),
+            start_time=time(9, 0),
+            end_time=time(17, 0),
+            rounds_per_shift=1,
+            status=ScheduleStatus.completed,
+        )
+        db.session.add(sched)
+        db.session.commit()
+        sched_id = sched.id
+
+    token = _login(client, "admin@test.com", "Admin1234!")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Default delete refuses completed schedule to prevent accidents
+    resp1 = client.delete(f"/api/schedules/{sched_id}", headers=headers)
+    assert resp1.status_code == 400
+
+    # Force delete succeeds when explicitly enabled
+    resp2 = client.delete(f"/api/schedules/{sched_id}?force=true", headers=headers)
+    assert resp2.status_code == 200
+    with app.app_context():
+        assert db.session.get(Schedule, sched_id) is None

@@ -277,10 +277,12 @@ def delete_schedule(schedule_id):
     if schedule.site_id != user.site_id:
         return jsonify({"error": "Access denied"}), 403
 
-    # Can only delete scheduled or missed (no_show) schedules (not completed/cancelled)
-    if schedule.status not in (ScheduleStatus.scheduled, ScheduleStatus.no_show):
+    force = request.args.get("force", "false").lower() == "true"
+
+    # By default only scheduled shifts can be deleted; completed/missed require ?force=true
+    if schedule.status != ScheduleStatus.scheduled and not force:
         return jsonify({
-            "error": f"Cannot delete {schedule.status.value} schedule"
+            "error": f"Cannot delete {schedule.status.value} schedule unless force delete is enabled"
         }), 400
 
     # Clean up unstarted rounds generated for this schedule

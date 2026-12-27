@@ -83,7 +83,8 @@ export default function ScheduleManagement() {
   const [date, setDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'completed'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'completed' | 'no_show'>('all');
+  const [allowHistoryDelete, setAllowHistoryDelete] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [deleteDialog, setDeleteDialog] = useState<{ show: boolean; schedule: Schedule | null }>({
@@ -214,7 +215,10 @@ export default function ScheduleManagement() {
   const confirmDeleteSchedule = async () => {
     if (!deleteDialog.schedule) return;
     try {
-      await api.delete(`/schedules/${deleteDialog.schedule.id}`);
+      const isHistory = deleteDialog.schedule.status !== 'scheduled';
+      await api.delete(`/schedules/${deleteDialog.schedule.id}`, {
+        params: isHistory && allowHistoryDelete ? { force: 'true' } : undefined,
+      });
       setDeleteDialog({ show: false, schedule: null });
       toast.success('Schedule deleted');
       fetchSchedules();
@@ -352,6 +356,23 @@ export default function ScheduleManagement() {
               <option value="no_show">Missed</option>
             </select>
 
+            <label
+              className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm rounded-lg border cursor-pointer select-none transition-colors ${
+                allowHistoryDelete
+                  ? 'bg-red-500/15 border-red-500/50 text-red-200'
+                  : 'bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-500'
+              }`}
+              title="Enable deleting Completed or Missed shifts (disabled by default to prevent accidents)"
+            >
+              <input
+                type="checkbox"
+                checked={allowHistoryDelete}
+                onChange={(e) => setAllowHistoryDelete(e.target.checked)}
+                className="accent-red-500 w-4 h-4 rounded"
+              />
+              <span>Allow deleting Completed / Missed</span>
+            </label>
+
             {/* View Toggle */}
             <div className="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
               <button
@@ -486,7 +507,7 @@ export default function ScheduleManagement() {
                                 >
                                   {item.status === 'no_show' ? 'Missed' : item.status === 'completed' ? 'Completed' : item.status === 'scheduled' ? 'Scheduled' : item.status}
                                 </span>
-                                {(item.status === 'scheduled' || item.status === 'no_show') && (
+                                {(item.status === 'scheduled' || allowHistoryDelete) && (
                                   <button
                                     type="button"
                                     onClick={() => setDeleteDialog({ show: true, schedule: item })}
@@ -527,7 +548,13 @@ export default function ScheduleManagement() {
                   setSelectedDate(start);
                   setShowCreateModal(true);
                 }}
-                onSelectEvent={(ev) => setDeleteDialog({ show: true, schedule: ev.resource })}
+                onSelectEvent={(ev) => {
+                  if (ev.resource.status !== 'scheduled' && !allowHistoryDelete) {
+                    toast.info('Enable "Allow deleting Completed / Missed" above to delete past shifts');
+                    return;
+                  }
+                  setDeleteDialog({ show: true, schedule: ev.resource });
+                }}
                 eventPropGetter={eventStyleGetter}
                 selectable
                 popup
@@ -614,7 +641,7 @@ export default function ScheduleManagement() {
         title="Delete Schedule"
         message={
           deleteDialog.schedule
-            ? `Schedule Details:\n\nGuard: ${deleteDialog.schedule.guard_name}\nShift: ${deleteDialog.schedule.shift_template_name || 'Custom'}\nDate: ${deleteDialog.schedule.scheduled_date}\nTime: ${formatTime12h(deleteDialog.schedule.start_time)} – ${formatTime12h(deleteDialog.schedule.end_time)}${isOvernightShift(deleteDialog.schedule.start_time, deleteDialog.schedule.end_time) ? ' (+1 day)' : ''}\nStatus: ${deleteDialog.schedule.status}\n\nAre you sure you want to delete this schedule?`
+            ? `Schedule Details:\n\nGuard: ${deleteDialog.schedule.guard_name}\nShift: ${deleteDialog.schedule.shift_template_name || 'Custom'}\nDate: ${deleteDialog.schedule.scheduled_date}\nTime: ${formatTime12h(deleteDialog.schedule.start_time)} – ${formatTime12h(deleteDialog.schedule.end_time)}${isOvernightShift(deleteDialog.schedule.start_time, deleteDialog.schedule.end_time) ? ' (+1 day)' : ''}\nStatus: ${deleteDialog.schedule.status === 'no_show' ? 'Missed' : deleteDialog.schedule.status}${deleteDialog.schedule.status !== 'scheduled' ? '\n\n⚠️ This shift is already ' + (deleteDialog.schedule.status === 'no_show' ? 'Missed' : deleteDialog.schedule.status) + '. Deleting it removes it from the schedule (completed patrol logs remain in Reports).' : ''}\n\nAre you sure you want to delete this schedule?`
             : ''
         }
         confirmText="Yes, Delete"
