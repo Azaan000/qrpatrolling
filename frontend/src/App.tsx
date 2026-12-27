@@ -13,6 +13,7 @@ const PatrolRound = lazy(() => import('./pages/guard/PatrolRound'))
 const GuardLeaveRequest = lazy(() => import('./pages/guard/LeaveRequest'))
 const GuardIncidents = lazy(() => import('./pages/guard/Incidents'))
 const GuardShifts = lazy(() => import('./pages/guard/Shifts'))
+const GuardProfile = lazy(() => import('./pages/guard/Profile'))
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const CheckpointManagement = lazy(() => import('./pages/admin/Checkpoints'))
 const QRCodeDownload = lazy(() => import('./pages/admin/QRCodeDownload'))
@@ -100,6 +101,7 @@ function App() {
         <Route path="/guard/patrol/:roundId" element={<ProtectedRoute useShell={false}><PatrolRound /></ProtectedRoute>} />
         <Route path="/guard/incidents" element={<ProtectedRoute><GuardIncidents /></ProtectedRoute>} />
         <Route path="/guard/leave-request" element={<ProtectedRoute><GuardLeaveRequest /></ProtectedRoute>} />
+        <Route path="/guard/profile" element={<ProtectedRoute><GuardProfile /></ProtectedRoute>} />
 
         <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/checkpoints" element={<AdminRoute><CheckpointManagement /></AdminRoute>} />

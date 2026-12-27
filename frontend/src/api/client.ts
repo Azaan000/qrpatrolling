@@ -86,11 +86,14 @@ apiClient.interceptors.response.use(
 
 export interface User {
   id: number
+  guard_id?: string
   email: string
   name: string
   role: 'guard' | 'admin'
   phone?: string
   status?: string
+  created_at?: string | null
+  last_seen_at?: string | null
 }
 
 export interface LoginRequest {
@@ -119,6 +122,11 @@ export const authApi = {
 
   me: async (): Promise<User> => {
     const response = await apiClient.get('/auth/me')
+    return response.data.user
+  },
+
+  updateProfile: async (data: { phone: string }): Promise<User> => {
+    const response = await apiClient.patch('/auth/me', data)
     return response.data.user
   },
 }

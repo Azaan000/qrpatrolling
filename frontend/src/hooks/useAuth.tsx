@@ -9,6 +9,7 @@ interface AuthContextType {
   loading: boolean
   login: (data: LoginRequest) => Promise<void>
   logout: () => Promise<void>
+  updateUserState: (updated: User) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -109,8 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navigate('/login', { replace: true })
   }
 
+  const updateUserState = (updated: User) => {
+    localStorage.setItem(CACHED_USER_KEY, JSON.stringify(updated))
+    setUser(updated)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUserState }}>
       {children}
     </AuthContext.Provider>
   )

@@ -467,3 +467,14 @@ def test_delete_completed_schedule_requires_force_flag(app, client, seed_site, s
     assert resp2.status_code == 200
     with app.app_context():
         assert db.session.get(Schedule, sched_id) is None
+
+
+def test_guard_can_update_own_phone_via_me(client, seed_site, seed_guard):
+    token = _login(client, "guard1@test.com", "Guard1234!")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    resp = client.patch("/api/auth/me", json={"phone": "+92 300 9998877"}, headers=headers)
+    assert resp.status_code == 200, resp.get_json()
+    user = resp.get_json()["user"]
+    assert user["phone"] == "+92 300 9998877"
+    assert user["guard_id"].startswith("GRD-")

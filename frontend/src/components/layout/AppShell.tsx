@@ -4,7 +4,7 @@ import { useQueryClient, useIsFetching, useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard, Radio, MapPin, Route, QrCode,
   AlertTriangle, Users, UserCheck, Calendar,
-  Clock, FileText, Menu, X, LogOut, RefreshCw, Bell, ShieldCheck, KeyRound
+  Clock, FileText, Menu, X, LogOut, RefreshCw, Bell, ShieldCheck, KeyRound, User as UserIcon
 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { useAuth } from '../../hooks/useAuth'
@@ -41,6 +41,7 @@ const guardNavItems = [
   { icon: Calendar, label: 'Shifts', path: '/guard/shifts' },
   { icon: AlertTriangle, label: 'Incidents', path: '/guard/incidents' },
   { icon: FileText, label: 'Leave', path: '/guard/leave-request' },
+  { icon: UserIcon, label: 'Profile', path: '/guard/profile' },
 ]
 
 export function AppShell({ children, role }: AppShellProps) {

@@ -204,7 +204,7 @@ def logout():
     return jsonify({"message": "Logged out"})
 
 
-@auth_bp.route("/me", methods=["GET"])
+@auth_bp.route("/me", methods=["GET", "PATCH", "PUT"])
 def me():
     try:
         verify_jwt_in_request()
@@ -216,6 +216,13 @@ def me():
         return jsonify({"error": "User not found"}), 404
     if user.status != UserStatus.approved:
         return jsonify({"error": "Account not active"}), 403
+    if request.method in ("PATCH", "PUT"):
+        data = request.get_json(silent=True) or {}
+        if "phone" in data:
+            phone = (data.get("phone") or "").strip()
+            if len(phone) > 30:
+                return jsonify({"error": "Phone number must be 30 characters or fewer"}), 400
+            user.phone = phone
     user.last_seen_at = datetime.utcnow()
     db.session.commit()
     return jsonify({"user": user.to_dict()})
