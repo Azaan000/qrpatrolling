@@ -147,6 +147,12 @@ def _permanently_delete_guard(guard: User, admin: User):
         {Schedule.created_by: None}, synchronize_session=False
     )
     Roster.query.filter(Roster.user_id == guard_id).delete(synchronize_session=False)
+    from app.models.round import RoundStatus
+    Round.query.filter(
+        Round.assigned_guard_id == guard_id,
+        Round.status == RoundStatus.scheduled,
+        Round.started_at.is_(None),
+    ).delete(synchronize_session=False)
     Round.query.filter(Round.assigned_guard_id == guard_id).update(
         {Round.assigned_guard_id: None}, synchronize_session=False
     )

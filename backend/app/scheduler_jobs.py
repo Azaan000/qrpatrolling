@@ -31,8 +31,14 @@ def job_open_windows():
             ).all()
 
             for round_obj in scheduled_rounds:
-                # Skip/clean up if the covering schedule is already completed or cancelled
-                if round_obj.assigned_guard_id and round_obj.scheduled_for:
+                # Every scheduled round must belong to an active (scheduled) Schedule
+                # with an assigned guard; otherwise it is an orphan from a deleted/completed shift.
+                if not round_obj.assigned_guard_id:
+                    db.session.delete(round_obj)
+                    logger.info(f"Removed orphaned scheduled round {round_obj.id} (no assigned guard)")
+                    continue
+
+                if round_obj.scheduled_for:
                     from app.models.schedule import Schedule, ScheduleStatus
                     from app.schedules.round_generator import compute_shift_round_times
                     import pytz
@@ -42,9 +48,9 @@ def job_open_windows():
                     cand_schedules = Schedule.query.filter(
                         Schedule.site_id == round_obj.site_id,
                         Schedule.guard_id == round_obj.assigned_guard_id,
-                        Schedule.status.in_([ScheduleStatus.completed, ScheduleStatus.cancelled]),
+                        Schedule.status == ScheduleStatus.scheduled,
                     ).all()
-                    belongs_to_closed_shift = False
+                    has_active_schedule = False
                     for sched in cand_schedules:
                         if not (sched.scheduled_date and sched.start_time and sched.end_time):
                             continue
@@ -60,11 +66,11 @@ def job_open_windows():
                             for dt in local_times
                         ]
                         if round_obj.scheduled_for in utc_times:
-                            belongs_to_closed_shift = True
+                            has_active_schedule = True
                             break
-                    if belongs_to_closed_shift:
+                    if not has_active_schedule:
                         db.session.delete(round_obj)
-                        logger.info(f"Removed stale scheduled round {round_obj.id} for completed/cancelled shift")
+                        logger.info(f"Removed orphaned scheduled round {round_obj.id} (no active schedule)")
                         continue
 
                 round_obj.status = RoundStatus.open
@@ -138,6 +144,11 @@ def job_miss_rounds():
                                 if start_utc - timedelta(minutes=15) <= round_obj.scheduled_for <= end_utc + timedelta(minutes=15):
                                     if sched.guard and sched.guard.name and sched.guard.name not in guard_names:
                                         guard_names.append(sched.guard.name)
+                        if not guard_names and not round_obj.actual_guard_id:
+                            # Orphaned round with no guard and no covering schedule (e.g. deleted guard/schedule)
+                            db.session.delete(round_obj)
+                            logger.info(f"Removed orphaned open round {round_obj.id} instead of alerting")
+                            continue
                         guard_label = ", ".join(guard_names) if guard_names else "Unassigned Guard"
 
                     send_notification(

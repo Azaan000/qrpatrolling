@@ -261,3 +261,34 @@ def test_missed_round_names_assigned_guard_in_local_time_and_marks_shift_no_show
         db.session.commit()
         db.session.refresh(sched)
         assert sched.status == ScheduleStatus.no_show
+
+
+def test_orphan_unassigned_round_deleted_without_alert(app, seed_site):
+    from datetime import datetime, timedelta
+    from app.extensions import db
+    from app.models.round import Round, RoundStatus
+    from app.models.notification import Notification
+    import app.scheduler_jobs as scheduler_jobs
+
+    with app.app_context():
+        now_utc = datetime.utcnow()
+        orphan = Round(
+            site_id=seed_site.id,
+            assigned_guard_id=None,
+            actual_guard_id=None,
+            scheduled_for=now_utc - timedelta(minutes=20),
+            window_opens=now_utc - timedelta(minutes=20),
+            must_start_by=now_utc - timedelta(minutes=5),
+            due_by=now_utc,
+            status=RoundStatus.open,
+        )
+        db.session.add(orphan)
+        db.session.commit()
+        orphan_id = orphan.id
+
+        scheduler_jobs._flask_app = app
+        scheduler_jobs.job_miss_rounds()
+        db.session.expire_all()
+
+        assert db.session.get(Round, orphan_id) is None
+        assert Notification.query.filter_by(round_id=orphan_id, event_type="round_missed").first() is None
