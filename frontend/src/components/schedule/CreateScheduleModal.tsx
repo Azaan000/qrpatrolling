@@ -51,6 +51,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
   const [repeatEnabled, setRepeatEnabled] = useState(false);
   const [repeatEndDate, setRepeatEndDate] = useState(() => format(addDays(new Date(), 6), 'yyyy-MM-dd'));
   const [repeatDays, setRepeatDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
+  const [roundMode, setRoundMode] = useState<'split' | 'per_guard'>('split');
 
   const [formData, setFormData] = useState({
     guard_ids: [] as number[],
@@ -186,19 +187,41 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     setLoading(true);
 
     try {
+      const selectedTemplate = shiftTemplates.find(t => String(t.id) === formData.shift_template_id);
+      const effectiveRounds = formData.rounds_per_shift
+        ? parseInt(formData.rounds_per_shift)
+        : selectedTemplate?.rounds_per_shift || null;
+      const guardCount = formData.guard_ids.length;
+
+      if (guardCount > 1 && roundMode === 'split' && effectiveRounds !== null && effectiveRounds < guardCount) {
+        setError(`To split across ${guardCount} guards (min 1 round each), enter at least ${guardCount} rounds or switch to "Per Guard".`);
+        setLoading(false);
+        return;
+      }
+
       const basePayload = {
         shift_template_id: formData.shift_template_id ? parseInt(formData.shift_template_id) : null,
         route_id: formData.route_id ? parseInt(formData.route_id) : null,
         start_time: formData.start_time,
         end_time: formData.end_time,
-        rounds_per_shift: formData.rounds_per_shift ? parseInt(formData.rounds_per_shift) : null,
         round_interval_minutes: formData.round_interval_minutes ? parseInt(formData.round_interval_minutes) : null,
         notes: formData.notes || null
       };
 
-      const schedulesToCreate = formData.guard_ids.flatMap(guardId =>
-        dates.map(d => ({ ...basePayload, guard_id: guardId, scheduled_date: d }))
-      );
+      const schedulesToCreate = formData.guard_ids.flatMap((guardId, idx) => {
+        let guardRounds = effectiveRounds;
+        if (guardCount > 1 && roundMode === 'split' && effectiveRounds !== null) {
+          const base = Math.floor(effectiveRounds / guardCount);
+          const extra = idx < effectiveRounds % guardCount ? 1 : 0;
+          guardRounds = base + extra;
+        }
+        return dates.map(d => ({
+          ...basePayload,
+          rounds_per_shift: guardRounds,
+          guard_id: guardId,
+          scheduled_date: d,
+        }));
+      });
 
       if (schedulesToCreate.length === 1) {
         await api.post('/schedules', schedulesToCreate[0]);
@@ -231,6 +254,7 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
     setRepeatEnabled(false);
     setRepeatEndDate(format(addDays(new Date(), 6), 'yyyy-MM-dd'));
     setRepeatDays([0, 1, 2, 3, 4, 5, 6]);
+    setRoundMode('split');
     setError('');
   };
 
@@ -482,7 +506,9 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Rounds per Shift</label>
+              <label className="block text-sm font-medium mb-1">
+                {formData.guard_ids.length > 1 && roundMode === 'split' ? 'Total Shift Rounds' : 'Rounds per Shift'}
+              </label>
               <input
                 type="number"
                 min="1"
@@ -506,6 +532,53 @@ export default function CreateScheduleModal({ isOpen, onClose, onSuccess, select
               />
             </div>
           </div>
+
+          {formData.guard_ids.length > 1 && (
+            <div className="p-2.5 rounded-lg bg-slate-800/80 border border-slate-700 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-300 font-medium">Multiple Guards Selected ({formData.guard_ids.length}):</span>
+                <div className="inline-flex rounded-md bg-slate-900 p-0.5 border border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setRoundMode('split')}
+                    className={`px-2 py-0.5 rounded font-medium ${roundMode === 'split' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'}`}
+                  >
+                    Split Shift Total
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRoundMode('per_guard')}
+                    className={`px-2 py-0.5 rounded font-medium ${roundMode === 'per_guard' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'}`}
+                  >
+                    Per Guard
+                  </button>
+                </div>
+              </div>
+              {(() => {
+                const tpl = shiftTemplates.find(t => String(t.id) === formData.shift_template_id);
+                const r = formData.rounds_per_shift ? parseInt(formData.rounds_per_shift) : (tpl?.rounds_per_shift || 1);
+                const g = formData.guard_ids.length;
+                if (Number.isNaN(r) || r <= 0) return null;
+                if (roundMode === 'split') {
+                  if (r < g) {
+                    return <p className="text-xs text-amber-300">Enter at least {g} rounds so each guard has 1 round, or switch to &quot;Per Guard&quot;.</p>;
+                  }
+                  const base = Math.floor(r / g);
+                  const rem = r % g;
+                  return (
+                    <p className="text-xs text-cyan-300">
+                      {r} total round{r > 1 ? 's' : ''} across {g} guards ({rem === 0 ? `${base} each` : `${base}–${base + 1} each`}).
+                    </p>
+                  );
+                }
+                return (
+                  <p className="text-xs text-cyan-300">
+                    {r} round{r > 1 ? 's' : ''} per guard = {r * g} total rounds per shift.
+                  </p>
+                );
+              })()}
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium mb-1">Notes</label>
