@@ -113,12 +113,7 @@ export default function AdminDashboard() {
         }).length
         return sum + Math.min(expected, matched)
       }, 0)
-    : (recentRounds || []).filter((r: any) => {
-        if (r.status !== 'complete') return false
-        const ts = r.closed_at || r.started_at || r.scheduled_for
-        if (!ts) return false
-        return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
-      }).length
+    : 0
 
   const { data: selectedRoundDetails, isFetching: loadingRoundDetails } = useQuery({
     queryKey: ['roundDetails', selectedRoundId],
@@ -245,6 +240,9 @@ export default function AdminDashboard() {
                   {completedRoundsToday} <span className="text-2xl text-slate-400">/ {expectedRoundsToday}</span>
                 </p>
                 {(() => {
+                  if (todaySchedules.length === 0) {
+                    return <p className="text-xs text-slate-400">No shifts scheduled today</p>
+                  }
                   const completedShifts = todaySchedules.filter((s: any) => s.status === 'completed').length
                   const missedShifts = todaySchedules.filter((s: any) => s.status === 'no_show').length
                   const missedRoundsToday = (recentRounds || []).filter((r: any) => {
@@ -254,9 +252,8 @@ export default function AdminDashboard() {
                     return toLocalDateStr(new Date(toUtcIso(ts))) === todayStr
                   }).length
                   const allDone =
-                    todaySchedules.length > 0 &&
-                    (completedShifts === todaySchedules.length ||
-                      (expectedRoundsToday > 0 && completedRoundsToday >= expectedRoundsToday))
+                    completedShifts === todaySchedules.length ||
+                    (expectedRoundsToday > 0 && completedRoundsToday >= expectedRoundsToday)
                   return (
                     <div className="space-y-0.5">
                       <p className={`text-xs ${allDone ? 'text-emerald-400 font-semibold' : 'text-slate-400'}`}>
